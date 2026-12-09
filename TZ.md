@@ -1,7 +1,7 @@
 # Техническое задание: `my-modx-starter`
 
 **Статус:** черновик для обсуждения  
-**Дата:** 2026-12-08  
+**Дата:** 2026-12-08 (обновлено 2026-12-09)  
 **Основа:** [`modx-starter`](../modx-starter/) (MODX Revolution 3.2.4, Deploy Local, Docker)  
 **Цель:** новый стартовый набор для быстрого развёртывания проектов на MODX 3 с преднастройками, Fenom, ClientConfig, готовыми `robots.txt` / `sitemap.xml` и инструкциями для ИИ-агентов по интеграции вёрстки.
 
@@ -11,14 +11,15 @@
 
 Стартер должен делать «из коробки»:
 
-1. Скачивать актуальную официальную **Advanced**-сборку MODX Revolution 3 и устанавливать её локально через Deploy Local (`dl`) + Docker, с переименованными служебными каталогами и своим префиксом таблиц.
-2. Применять набор системных настроек: ЧПУ, шаблон по умолчанию, часовой пояс, Fenom, кэш, SEO-базис.
+1. Стартер поставляется **без MODX**. При первом запуске проекта скачивать официальную **Advanced**-сборку MODX Revolution 3, устанавливать её локально через Deploy Local (`dl`) + Docker с переименованными служебными каталогами и своим префиксом таблиц, а после установки коммитить полученную раскладку (`core/`, `manager`/`connectors`, корневые файлы) в Git проекта. Установщик в Git не попадает.
+2. Применять набор системных настроек: ЧПУ, шаблон по умолчанию, часовой пояс, Fenom, кэш, SEO-базис, схема URL - full.
 3. Включать **Fenom** для шаблонов и чанков (через pdoTools 3) и использовать его как основной синтаксис сайта.
-4. Создавать **ClientConfig** с группами «Контакты» (все, что относится к контактам - телефоны, почта, соцсети), «SEO», «Шаблон» и выводить значения в шаблоне через `{$_modx->config.*}`.
+4. Создавать **ClientConfig** с группами «Контакты» (все, что относится к контактам - телефоны, почта, соцсети), «SEO» (должно быть поле с галочкой для запрета индексации всего сайта), «Шаблон» (поля для редактирования чего-то типа копирайта) и выводить значения в шаблоне через `{$_modx->config.*}`. Точный список полей для ClientConfig будет согласован после анализа макета с помощью ИИ перед интеграцией.
 5. Создавать ресурсы **`robots.txt`** (content-type `text/plain`) и **`sitemap.xml`** (content-type `XML`, на базе `pdoSitemap` из pdoTools).
 6. Хранить шаблоны, чанки и сниппеты в Git как static elements.
 7. Содержать тонкие `README.md` и `AGENTS.md` в корне, полные правила и справочники в `docs/`, правила `.cursor/rules/` и отдельный промпт для ИИ-агента по интеграции вёрстки из `verstka/`.
 8. Сохранять подходы `modx-starter`: Docker/`dl`, отвязка Git от стартера, дампы БД для переноса офис ↔ дом, идемпотентные bootstrap-скрипты.
+9. Формализовать интеграцию вёрстки как двухфазный процесс: агент анализирует `verstka/` и готовит отдельное **ТЗ на интеграцию**, разработчик утверждает его статусом в шапке, и только после этого создаются чанки, поля и пр. (§20).
 
 **Про Advanced:** Advanced — та же MODX, но установщик поддерживает нестандартные пути `manager/` и `connectors/`, имя config-файла и размещение `core/`. Это то, что нужно для переименования служебных каталогов и своего префикса таблиц. Advanced-архив самодостаточен: на верхнем уровне в нём `core/` и `setup/`, а файлы `manager/`/`connectors/`/корня устанавливаются из `core/packages/core.transport.zip` в заданные пути при `inplace=0`. Traditional не нужен. Подробности — §3.
 
@@ -34,7 +35,7 @@
 | `PACKAGES.md` с матрицей MODX 3 | Переносим в `docs/packages.md`, расширяем пояснениями по Fenom/ClientConfig/pdoSitemap |
 | `AGENTS.md` и `.cursor/rules/` | Полные правила — `docs/agents.md`, в корне — короткий `AGENTS.md`-указатель |
 | Static elements + sync | Сохраняем путь `assets/static/elements/` |
-| `tools/*.sh` | Сохраняем `db-dump.sh`, `db-restore.sh`, `sync-static.sh`, добавляем `fetch-modx.sh`, `verify.sh` |
+| `tools/*.sh` | Сохраняем `db-dump.sh`, `db-restore.sh`, `sync-static.sh`, добавляем `fetch-modx.sh` (первичная заливка и обновление ядра) и `verify.sh` |
 | Идемпотентные bootstrap-скрипты | Развиваем в модульный `tools/site-bootstrap.php` |
 | Перенос БД офис ↔ дом | Сохраняем через `dumps/` |
 | `.env.example` | Расширяем: версия/сборка MODX, `MODX_MANAGER_DIR`, `MODX_CONNECTORS_DIR`, `MODX_TABLE_PREFIX`, `MODX_CONFIG_KEY`, `APP_ENV`, имя сайта |
@@ -43,13 +44,13 @@
 
 ## 2. Что меняем принципиально
 
-1. **MODX больше не хранится в Git.** Ядро и setup скачиваются advanced-архивом; `manager/`/`connectors/`/корневые файлы установщик создаёт из `core.transport.zip` под именами `${MODX_MANAGER_DIR}`/`${MODX_CONNECTORS_DIR}` при `inplace=0`. В Git — только проект: элементы, ассеты, настройки, bootstrap, документация, pinned extras.
+1. **Стартер без MODX, проект — с MODX в Git (решение 2026-12-09).** Исходный стартер содержит только проект: элементы, ассеты, настройки, bootstrap, документацию, transport.zip extras. При первом запуске `fetch-modx.sh` скачивает advanced-архив, `first-run.sh` устанавливает MODX, после чего `start-local.sh` коммитит полученную раскладку: `core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`, корневые `index.php`/`config.core.php`/`ht.access`. Установщик `setup/` в Git не хранится и удаляется после установки. Не коммитятся runtime и секреты: `core/config/${MODX_CONFIG_KEY}.inc.php`, `core/cache/`, `setup/`, `.env`, дампы. Клон уже инициализированного проекта содержит ядро и не скачивает его; установщик доставляется только чтобы выполнить install/upgrade.
 2. **Новая структура внутри `assets/static/elements/`.** Путь остаётся как в `modx-starter`; меняется внутренняя раскладка папок (см. §11).
 3. **Fenom как основной синтаксис.** Шаблоны и чанки сайта пишутся на Fenom; MODX-теги `[[...]]` в них не используются (кроме документированных исключений вроде FormIt).
-4. **ClientConfig — единый источник клиентских настроек.** Телефоны, соцсети, SEO, логотип, тексты подвала, email форм — не хардкодятся в чанках.
+4. **ClientConfig — единый источник клиентских настроек.** Телефоны, соцсети, SEO, логотип, тексты подвала — не хардкодятся в чанках. Email/тема форм добавляются отдельной группой только если формы есть в макете.
 5. **`robots.txt` и `sitemap.xml` — ресурсы MODX,** а не физические файлы. Это позволяет редактировать их из manager и строить sitemap динамически.
 6. **Появляется слой документации для ИИ:** `docs/agents.md`, `docs/fenom.md`, `docs/clientconfig.md`, `docs/seo.md`, `docs/ai/layout-integration.md`, обновлённые `.cursor/rules/`.
-7. **Меняется `.gitignore`:** ядро MODX и runtime не коммитятся; изображения и ассеты сайта — коммитятся (исправляем известную ловушку старого стартера).
+7. **Меняется `.gitignore`:** ядро MODX, появившееся после первого запуска проекта, и изображения сайта коммитятся; установщик (`setup/`) не коммитится — скачивается по требованию и удаляется; исключаются runtime и секреты (`core/config/*.inc.php`, `core/cache/`, `.env`, дампы). Это исправляет известную ловушку старого стартера с картинками.
 
 ---
 
@@ -85,17 +86,19 @@
 
 ### 3.3. Как это делает стартер
 
-1. Скачивает **только advanced**-архив.
-2. Распаковывает `core/` и `setup/`.
+1. Стартер не содержит MODX. При первом запуске `fetch-modx.sh` скачивает advanced-архив и распаковывает `core/` и `setup/`; после install `start-local.sh` коммитит `core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/` и корневые файлы в Git проекта.
+2. При отсутствии config-файла `first-run.sh` использует runtime `/setup/`, доставленный `fetch-modx.sh` (или `MODX_ZIP_PATH`), и удаляет его после установки.
 3. Генерирует `setup/config.xml` с:
    - `context_mgr_path` / `context_mgr_url` (из `MODX_MANAGER_DIR`);
    - `context_connectors_path` / `context_connectors_url` (из `MODX_CONNECTORS_DIR`);
    - `table_prefix` из `MODX_TABLE_PREFIX`;
    - `core_path`, `context_web_path` и остальными путями;
-   - **`inplace=0`** — установщик должен создать manager/connectors/корневые файлы;
-   - **`unpacked=0`** — установщик сам распакует `core.transport.zip`.
+   - **`inplace=0`** — при первой установке установщик создаёт manager/connectors/корневые файлы;
+   - **`unpacked=0`** — при первой установке установщик распаковывает `core.transport.zip`.
 4. Запускает advanced-установщик (`@advanced@`) в CLI: `php setup/index.php --installmode=new --config=setup/config.xml`.
-5. Проверяет: `${MODX_MANAGER_DIR}/` открывается, `${MODX_CONNECTORS_DIR}/system/phpthumb.php` существует, `${MODX_CONNECTORS_DIR}/config.core.php` существует; если имена не `manager`/`connectors`, старые `/manager/` и `/connectors/` отсутствуют.
+5. Удаляет runtime `/setup/` и проверяет: `${MODX_MANAGER_DIR}/` открывается, `${MODX_CONNECTORS_DIR}/system/phpthumb.php` существует, `${MODX_CONNECTORS_DIR}/config.core.php` существует; если имена не `manager`/`connectors`, старые `/manager/` и `/connectors/` отсутствуют.
+
+> В клоне уже инициализированного проекта (`core/` и manager/connectors есть, а config-файл — нет, он не в Git) first-run использует `inplace=1`/`unpacked=1`; `inplace=0`/`unpacked=0` — только при первой установке или восстановлении manager/connectors из `core.transport.zip`.
 
 ### 3.4. Префикс таблиц
 
@@ -136,6 +139,8 @@ MODX_CONFIG_KEY=config-LicVSn
 
 ## 4. Целевая структура репозитория
 
+Ниже — состояние **после первого запуска проекта**. Исходный стартер этих каталогов не содержит: `start-local.sh` скачивает и устанавливает MODX, после чего раскладка коммитится в проект (см. §5–§6).
+
 ```
 my-modx-starter/
 ├── .env.example
@@ -143,6 +148,13 @@ my-modx-starter/
 ├── README.md                     # краткий вход: что это, быстрый старт, ссылки
 ├── AGENTS.md                     # краткий AI-указатель на docs/agents.md
 ├── start-local.sh
+│
+├── core/                         # MODX core (появляется после первого запуска, коммитится)
+├── ${MODX_MANAGER_DIR}/          # manager, переименованный (после init, в Git)
+├── ${MODX_CONNECTORS_DIR}/       # connectors, переименованный (после init, в Git)
+├── index.php                     # корневые файлы установки (после init, в Git)
+├── config.core.php
+├── ht.access
 │
 ├── assets/                       # публичные ассеты
 │   ├── css/
@@ -153,13 +165,14 @@ my-modx-starter/
 │   └── static/
 │       ├── .htaccess             # deny direct HTTP access to sources
 │       └── elements/             # static elements (источник правды)
-│           ├── templates/
-│           │   └── base.template.tpl
+│           ├── templates/        # шаблоны для разных типов страниц
+│           │   ├── base.template.tpl
+│           │   ├── home.template.tpl
+│           │   └── contacts.template.tpl
 │           ├── chunks/
 │           │   ├── layout/       # head, header, footer, scripts
-│           │   ├── menu/         # menu_outer, menu_row, menu_parent
-│           │   ├── blocks/       # переиспользуемые секции (hero, faq, cta)
-│           │   ├── pages/        # секции страниц (home, contacts, …)
+│           │   ├── menu/         # menu_outer, menu_row, menu_parent (если меню на pdoMenu)
+│           │   ├── blocks/       # секции страниц и переиспользуемые блоки (home_*, contacts_*, hero, faq, cta)
 │           │   ├── forms/        # FormIt markup + emailTpl
 │           │   ├── tpl/          # row-tpl для getImageList/pdoResources
 │           │   └── common/       # крошки, disclaimer, общие куски
@@ -167,7 +180,7 @@ my-modx-starter/
 │           │   └── site/         # только свои сниппеты сайта
 │           └── manifest.json
 │
-├── packages/                     # pinned transport.zip для extras
+├── packages/                     # transport.zip extras (последние MODX 3-совместимые версии)
 │   ├── pdotools-3.1.0-pl.transport.zip
 │   └── ...
 │
@@ -185,7 +198,7 @@ my-modx-starter/
 │   │   ├── fenom.php             # pdotools_fenom_*
 │   │   ├── clientconfig.php      # группы и ключи ClientConfig
 │   │   ├── content-types.php     # HTML/Text/XML расширения
-│   │   ├── resources.php         # robots, sitemap, menu, privacy
+│   │   ├── resources.php         # robots, sitemap, privacy (ресурс menu не создаётся)
 │   │   └── tvs.php               # опционально: базовые TV
 │   ├── post-install.php          # home, default_template, HTTPS proxy
 │   ├── db-dump.sh
@@ -205,7 +218,8 @@ my-modx-starter/
 │   ├── packages.md               # бывший PACKAGES.md
 │   ├── static-elements.md        # бывший STATIC_ELEMENTS.md
 │   ├── ai/
-│   │   └── layout-integration.md # бывший PROMPT_LAYOUT.md
+│   │   ├── layout-integration.md # бывший PROMPT_LAYOUT.md
+│   │   └── integration-tz-template.md # шаблон ТЗ на интеграцию (Приложение G)
 │   └── decisions/
 │       └── tz.md                 # это ТЗ в итоговом стартере
 │
@@ -217,7 +231,7 @@ my-modx-starter/
 │   ├── seo.mdc
 │   └── verstka-integration.mdc
 │
-├── verstka/.gitkeep              # эталон вёрстки для интеграции
+├── verstka/.gitkeep              # эталон вёрстки; удаляется после приёмки интеграции
 └── dumps/.gitkeep                # SQL-дампы, в Git не коммитятся
 ```
 
@@ -228,26 +242,26 @@ my-modx-starter/
 
 Полные правила и справочники — в `docs/`. `.cursor/rules/modx-starter.mdc` с `alwaysApply: true` явно отправляет агента в `docs/agents.md`. Рабочая копия этого ТЗ лежит в `my-modx-starter/TZ.md`; в итоговом стартере — `docs/decisions/tz.md`.
 
-### 4.1. Что не хранится в Git
+### 4.1. Что хранится и что не хранится в Git (проект после первого запуска)
+
+После первого запуска проекта в Git коммитится раскладка MODX: `core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`, корневые `index.php`/`config.core.php`/`ht.access`. В исходном стартере этих каталогов нет. Установщик в Git не хранится: `fetch-modx.sh` доставляет `setup/` во временный runtime `/setup/`, который удаляется после install/upgrade. Исключаются runtime и секреты:
 
 ```
-core/
-manager/
-connectors/
-xf44GrsdzKvq/          # дефолт MODX_MANAGER_DIR
-PS7YoOo80/             # дефолт MODX_CONNECTORS_DIR
-setup/
-index.php
-config.core.php
-ht.access
+setup/                              # runtime-установщик, удаляется после install
 core/config/${MODX_CONFIG_KEY}.inc.php
+core/cache/
+core/export/
+core/import/
+core/xpdo/cache/
+assets/cache_image/
+assets/components/*
+uploads/
 .env
 .docker/
 dumps/*.sql
-assets/components/*
 ```
 
-`packages/*.transport.zip` — хранятся. Это осознанный компромисс: ~13 МБ бинарников, зато extras воспроизводимы и доступны offline.
+`core/packages/*.transport.zip` — хранятся вместе с ядром. Это осознанный компромисс: ~13 МБ бинарников, зато extras воспроизводимы и доступны offline. Распакованные `core/packages/<signature>/` не коммитятся (кроме `core/packages/core/`, нужного установщику).
 
 ### 4.2. Решение по структуре (согласовано 2026-12-08)
 
@@ -262,7 +276,6 @@ assets/static/elements/
 │   ├── layout/
 │   ├── menu/
 │   ├── blocks/
-│   ├── pages/
 │   ├── forms/
 │   ├── tpl/
 │   └── common/
@@ -274,7 +287,9 @@ assets/static/elements/
 
 ---
 
-## 5. Получение и версионирование MODX
+## 5. Хранение, первичная заливка и обновление MODX
+
+Исходный стартер не содержит MODX. При первом запуске `fetch-modx.sh` скачивает и распаковывает advanced-архив, `first-run.sh` устанавливает MODX, после чего `start-local.sh` коммитит раскладку в проект (см. §4.1). Клон уже инициализированного проекта ядро не скачивает; установщик доставляется только когда нужно выполнить install/upgrade.
 
 ### 5.1. Переменные `.env`
 
@@ -306,6 +321,8 @@ SITE_NAME=MODX Starter
 
 ### 5.2. Как определяется «последняя версия»
 
+Используется только `fetch-modx.sh` / `update-modx.sh` при первом запуске проекта или обновлении. В уже инициализированном проекте версия берётся из закоммиченного `core/` и `.env`.
+
 1. Если `MODX_VERSION` — конкретная версия (например `3.2.4`), используем её.
 2. Если `MODX_VERSION=latest`:
    - запрашиваем `https://api.github.com/repos/modxcms/revolution/tags?per_page=100`;
@@ -324,32 +341,42 @@ Traditional: ${MODX_DOWNLOAD_BASE}/${version}/modx-${version}-pl.zip
 
 > Проверено 2026-12-08: последний стабильный тег — `v3.2.4-pl` (2026-08-26), S3-URL отдаёт `200 OK`.
 
-### 5.3. Скачивание и распаковка
+### 5.3. Скачивание, установка и обновление
 
 `tools/fetch-modx.sh`:
 
 1. Читает `.env`.
-2. Если `core/config/${MODX_CONFIG_KEY}.inc.php` уже есть и версия совпадает — выходит без действий.
+2. Режимы:
+   - **по умолчанию** (`core/` отсутствует) — первый запуск: скачать архив, распаковать `core/` и runtime `setup/`;
+   - **`--setup`** — доставить только установщик в runtime `setup/` (клон проекта без config-файла);
+   - **`--force`** — заменить ядро (обновление версии или восстановление).
 3. Определяет версию (`MODX_VERSION` или `latest`).
 4. Скачивает zip в `.cache/modx/` (`curl -fL --retry 3`):
    - `advanced`: только advanced;
    - `traditional`: только traditional (fallback).
 5. Проверяет целостность: `unzip -t`.
 6. Распаковывает во временную папку.
-7. Для `advanced`:
-   - копирует `core/` и `setup/` из advanced-архива;
-   - `manager/`, `connectors/`, `index.php`, `config.core.php`, `ht.access` **не копирует** — их создаст установщик из `core/packages/core.transport.zip` при `inplace=0`;
-   - патчит `MODX_CONFIG_KEY` в `setup/includes/config.core.php`; корневые/manager/connectors `config.core.php` создаст установщик уже с нужным ключом.
-   Для `traditional`: копирует `core/`, `manager/`, `connectors/`, `setup/`, корневые файлы как есть.
-8. Проверяет `core/docs/version.inc.php` и пишет версию в `.modx-version` (gitignored).
-9. Не перезаписывает существующие `core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`, `assets/` без `--force`.
-10. Валидирует имена каталогов: только `[a-zA-Z0-9_-]`, без `/`, `..`, пустых значений.
+7. Первый запуск:
+   - копирует `core/` → `core/`;
+   - копирует `setup/` → runtime `/setup/` (gitignored, удаляется после install);
+   - manager/connectors и корневые файлы создаст установщик при `inplace=0`/`unpacked=0`;
+   - **ничего не коммитит** — коммит делает `start-local.sh` после успешной установки.
+8. `--setup`: копирует только `setup/` → runtime `/setup/`; ядро, manager/connectors и config не трогает.
+9. `--force` (обновление):
+   - заменяет `core/` и manager/connectors из нового архива/`core.transport.zip`;
+   - при необходимости доставляет runtime `setup/` для upgrade;
+   - патчит `MODX_CONFIG_KEY` в runtime `setup/includes/config.core.php` и корневом `config.core.php`;
+   - коммит обновления — отдельный (`chore: update MODX to X.Y.Z`).
+   Для `traditional`: копирует `core/`, `manager/`, `connectors/`, корневые файлы; `setup/` доставляется так же.
+10. Проверяет `core/docs/version.inc.php` и пишет версию в `.modx-version` (gitignored).
+11. Не трогает `core/config/${MODX_CONFIG_KEY}.inc.php`, `core/cache/`, `.env`, `assets/`.
+12. Валидирует имена каталогов: только `[a-zA-Z0-9_-]`, без `/`, `..`, пустых значений.
 
-**Критично для advanced:** в `setup/config.xml` должно быть `inplace=0` и `unpacked=0`. Иначе установщик не будет устанавливать `manager/`/`connectors/`/корневые файлы из `core.transport.zip` в заданные пути. Для traditional — наоборот, `inplace=1` и `unpacked=1`.
+**Критично:** при первой установке — `inplace=0`/`unpacked=0` (установщик создаёт manager/connectors/корневые файлы). В клоне уже инициализированного проекта, где эти файлы есть, а config-файла нет (он не в Git), — `inplace=1`/`unpacked=1`. Для traditional — `inplace=1`/`unpacked=1`.
 
 **Важно:** все PHP/скрипты (`first-run.sh`, `install-extras.php`, `post-install.php`, sync, bootstrap) должны читать config-файл как `core/config/${MODX_CONFIG_KEY}.inc.php`, а не хардкодить `config.inc.php`.
 
-**Требования к хосту:** `bash`, `curl`, `unzip`, `git`, `docker`, `dl`. Для Windows — WSL2/Git Bash.
+**Требования к хосту:** `bash`, `git`, `docker`, `dl`; `curl`/`unzip` — только для `fetch-modx.sh`/`update-modx.sh`. Для Windows — WSL2/Git Bash.
 
 ### 5.4. Обновление MODX
 
@@ -358,10 +385,55 @@ Traditional: ${MODX_DOWNLOAD_BASE}/${version}/modx-${version}-pl.zip
 - делает дамп БД и предупреждает;
 - скачивает новую версию;
 - заменяет `core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`, не трогая `core/config/${MODX_CONFIG_KEY}.inc.php` и `assets/components/`;
-- запускает `setup/` в режиме upgrade;
-- прогоняет extras и bootstrap.
+- доставляет `setup/` во временный runtime-каталог и запускает его в режиме upgrade;
+- удаляет runtime `setup/` после обновления;
+- прогоняет extras и bootstrap;
+- коммитит обновление отдельным коммитом (`chore: update MODX to X.Y.Z`). Установщик в коммит не попадает.
 
-Автоматическое обновление при каждом `start-local.sh` **не делаем**: это ломает воспроизводимость. Версия фиксируется в `.env`.
+Автоматическое обновление при каждом `start-local.sh` **не делаем**: это ломает воспроизводимость. Версия фиксируется в `.env` и в закоммиченном `core/`.
+
+### 5.5. Переносимые конфиги (без абсолютных путей)
+
+Все конфиги, которые попадают в Git, должны быть переносимы между машинами: никаких `/Users/...`, `/var/www/...`, `C:\...`. Пути считаются от расположения самого файла.
+
+1. `config.core.php` в корне:
+
+```php
+define('MODX_CORE_PATH', __DIR__ . '/core/');
+define('MODX_CONFIG_KEY', 'config-LicVSn');
+```
+
+2. `${MODX_MANAGER_DIR}/config.core.php` и `${MODX_CONNECTORS_DIR}/config.core.php` — на уровень выше:
+
+```php
+define('MODX_CORE_PATH', dirname(__DIR__) . '/core/');
+define('MODX_CONFIG_KEY', 'config-LicVSn');
+```
+
+3. `core/config/${MODX_CONFIG_KEY}.inc.php` (в Git не хранится) установщик генерирует с абсолютными путями. `tools/post-install.php` переписывает блок путей на относительный:
+
+```php
+/* Пути считаются от расположения core/config/<key>.inc.php */
+$modx_base_path = dirname(__DIR__, 2) . '/';
+$modx_core_path = defined('MODX_CORE_PATH')
+    ? rtrim(MODX_CORE_PATH, '/') . '/'
+    : $modx_base_path . 'core/';
+
+$modx_assets_path = $modx_base_path . 'assets/';
+$modx_assets_url = '/assets/';
+$modx_manager_path = $modx_base_path . '${MODX_MANAGER_DIR}/';
+$modx_manager_url = '/${MODX_MANAGER_DIR}/';
+$modx_connectors_path = $modx_base_path . '${MODX_CONNECTORS_DIR}/';
+$modx_connectors_url = '/${MODX_CONNECTORS_DIR}/';
+$modx_processors_path = $modx_core_path . 'src/Revolution/Processors/';
+```
+
+`MODX_BASE_PATH`/`MODX_BASE_URL`, `MODX_ASSETS_PATH`/`URL`, `MODX_MANAGER_PATH`/`URL`, `MODX_CONNECTORS_PATH`/`URL`, `MODX_CORE_PATH`, `MODX_PROCESSORS_PATH` определяются по тому же принципу и только если ещё не заданы (`if (!defined(...))`).
+
+4. `MODX_CONFIG_KEY` одинаковый во всех трёх `config.core.php`; при смене ключа меняются все три файла и имя `core/config/<key>.inc.php`.
+5. Установщик может перезаписать `config.core.php` абсолютными путями — после install/upgrade `post-install.php` заново применяет переносимые шаблоны.
+6. `verify.sh` проверяет: в отслеживаемых конфигах нет абсолютных путей, `MODX_CORE_PATH` задан через `__DIR__`/`dirname`, ключ совпадает во всех файлах.
+7. `site_url` и `http_host` — это данные окружения, а не пути: при переносе их по-прежнему проверяем (§14.3), но конфиги править не нужно.
 
 ---
 
@@ -370,15 +442,21 @@ Traditional: ${MODX_DOWNLOAD_BASE}/${version}/modx-${version}-pl.zip
 ### 6.1. `./start-local.sh`
 
 ```text
-1. Проверить dl, docker, curl, unzip, git.
+1. Проверить dl, docker, git; curl/unzip — только если нужен fetch-modx.sh.
 2. Создать .env из .env.example, если нет.
 3. Подставить HTTP_HOST=<папка>.localhost, если пусто.
-4. Вызвать tools/fetch-modx.sh (если core/ нет или версия не совпадает; manager/connectors создаёт установщик).
+4. Если core/ нет — первый запуск: tools/fetch-modx.sh (скачает advanced-архив,
+   распакует core/ и runtime setup/; curl/unzip или MODX_ZIP_PATH).
+   Если core/ есть, но нет core/config/${MODX_CONFIG_KEY}.inc.php — доставить
+   установщик: tools/fetch-modx.sh --setup → runtime setup/.
 5. dl up.
 6. dl exec "bash tools/first-run.sh".
 7. Проверить core/config/${MODX_CONFIG_KEY}.inc.php.
 8. Отвязать Git от стартера (если нужно).
-9. Напечатать summary: URL, `/${MODX_MANAGER_DIR}/`, логин/пароль, версия MODX, следующие шаги.
+9. Если MODX был установлен в этом запуске — закоммитить раскладку:
+   core/, ${MODX_MANAGER_DIR}/, ${MODX_CONNECTORS_DIR}/, index.php, config.core.php, ht.access
+   (commit: chore: add MODX ${MODX_VERSION} distribution). setup/ не коммитится.
+10. Напечатать summary: URL, `/${MODX_MANAGER_DIR}/`, логин/пароль, версия MODX, следующие шаги.
 ```
 
 ### 6.2. `tools/first-run.sh` (внутри контейнера)
@@ -391,23 +469,29 @@ Traditional: ${MODX_DOWNLOAD_BASE}/${version}/modx-${version}-pl.zip
    MODX_CONFIG_KEY (иначе настройки установки не сохранятся).
 3. Дождаться MySQL.
 4. Если config-файла нет:
-   a. подготовить setup/ (из .modx-setup/ или из скачанного advanced-архива);
-   b. убедиться, что ${MODX_MANAGER_DIR}/ и ${MODX_CONNECTORS_DIR}/
-      отсутствуют или пусты — их создаст установщик;
+   a. убедиться, что установщик доставлен start-local в runtime setup/
+      (иначе вызвать tools/fetch-modx.sh --setup: advanced-архив или MODX_ZIP_PATH);
+      в Git setup/ не попадает;
+   b. убедиться, что core/ на месте; определить режим:
+      если ${MODX_MANAGER_DIR}/index.php уже есть — inplace=1, unpacked=1
+      (клон инициализированного проекта: файлы в Git, не хватает только config);
+      иначе — inplace=0, unpacked=0 (первая установка: установщик создаёт
+      manager/connectors/корневые файлы из core.transport.zip);
    c. сгенерировать setup/config.xml с context_mgr_path/url,
-      context_connectors_path/url, table_prefix;
-      для advanced — inplace=0, unpacked=0;
+      context_connectors_path/url, table_prefix и выбранными inplace/unpacked;
       для traditional — inplace=1, unpacked=1;
    d. выполнить php setup/index.php --installmode=new --config=setup/config.xml
       (advanced setup key @advanced@ включает advanced-тесты);
    e. проверить core/config/${MODX_CONFIG_KEY}.inc.php и наличие
       ${MODX_MANAGER_DIR}/index.php, ${MODX_CONNECTORS_DIR}/index.php,
       их config.core.php.
-5. Удалить setup/ (runtime), оставить .modx-setup/ вне Git или удалить совсем.
+5. Удалить runtime setup/ (в Git его нет; при следующем install скачается заново).
 6. Установить extras из packages/.
 7. Импортировать static elements из assets/static/elements/.
 8. Запустить tools/site-bootstrap.php.
-9. Запустить tools/post-install.php (или включить его логику в bootstrap).
+9. Запустить tools/post-install.php: переписать пути в config.core.php и
+   core/config/${MODX_CONFIG_KEY}.inc.php на переносимые (§5.5), настроить
+   HTTP_HOST/HTTPS и default_template.
 10. Очистить кэш.
 ```
 
@@ -486,7 +570,8 @@ Traditional: ${MODX_DOWNLOAD_BASE}/${version}/modx-${version}-pl.zip
 
 - `site_url`, `http_host`, `base_url` — их выставляет установщик под `HTTP_HOST` (и патч `X-Forwarded-Proto`).
 - `manager_url`, `connectors_url`, `manager_path`, `connectors_path` — определяются именами каталогов `MODX_MANAGER_DIR` / `MODX_CONNECTORS_DIR`; вручную не править.
-- `core/config/${MODX_CONFIG_KEY}.inc.php` — генерируется, в Git не хранится.
+- `core/config/${MODX_CONFIG_KEY}.inc.php` — генерируется установщиком, в Git не хранится (содержит доступы к БД).
+- Само ядро (`core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`) — наоборот, в Git хранится; править его файлы руками нельзя, обновление — только через `fetch-modx.sh`/`update-modx.sh`. Установщик `setup/` в Git не хранится и удаляется после install/upgrade.
 - `MODX_TABLE_PREFIX` — задаётся при установке, не системная настройка; менять после установки нельзя без миграции.
 - Пароли, SMTP, API-ключи — только `.env` / окружение, не ClientConfig.
 
@@ -534,7 +619,7 @@ pdotools_fenom_modx = 0;        // в шаблонах доступен $_modx, 
 
 ### 8.3. Правила
 
-1. В шаблонах и чанках сайта — только Fenom. Не смешивать `[[...]]` и `{...}` в одном файле.
+1. В шаблонах и чанках сайта — только Fenom, кроме чанка формы (§8.4). Не смешивать `[[...]]` и `{...}` в одном файле.
 2. ClientConfig и системные настройки — `{$_modx->config.key}`.
 3. TV — через `getResource(..., ['includeTVs' => '...'])`; не рассчитывать, что TV уже в объекте ресурса.
 4. `!` перед сниппетом — «не кэшировать»: `{'!pdoMenu' | snippet : [...]}`.
@@ -549,13 +634,12 @@ pdotools_fenom_modx = 0;        // в шаблонах доступен $_modx, 
 
 FormIt устанавливает плейсхолдеры `fi.*` в `$modx->placeholders`, а не передаёт их как переменные Fenom. Поэтому:
 
-- **Разметка формы** в чанке:
-  - либо `{$_modx->getPlaceholder('fi.field')}` / `{$_modx->getPlaceholder('fi.error.field')}`;
-  - либо классические `[[!+fi.field]]` / `[[!+fi.error.field]]` (только в этом чанке).
+- **Разметка формы** в чанке — классические MODX-плейсхолдеры `[[!+fi.field]]` / `[[!+fi.error.field]]`. Это единственное разрешённое место MODX-синтаксиса в шаблонах и чанках сайта.
+- Вариант `{$_modx->getPlaceholder('fi.field')}` не используем: форма остаётся на одном синтаксисе, как в документации FormIt/FetchIt.
 - **emailTpl** обрабатывается FormIt через `pdoTools->getChunk($tpl, $fields)`, поэтому там работают обычные Fenom-переменные: `{$name}`, `{$phone}`, `{$message}`.
-- Если FetchIt в конкретной версии не отдаёт `fi.*` в нужный момент — для формы допускается MODX-синтаксис. Это должно быть явно описано в `docs/fenom.md` и `.cursor/rules/fenom.mdc`.
+- Если FetchIt в конкретной версии не отдаёт `fi.*` в нужный момент — разбираемся в рамках того же исключения, не переписывая форму на Fenom. Это должно быть явно описано в `docs/fenom.md` и `.cursor/rules/fenom.mdc`.
 
-**Правило для ИИ:** «Fenom везде, кроме формы, если иначе не работает; форму не переписывать на Fenom ценой потери валидации/ошибок».
+**Правило для ИИ:** «Fenom везде, кроме чанка формы; форму не переписывать на Fenom ценой потери валидации/ошибок». Решено 2026-12-09.
 
 ### 8.5. Пример `head` (Fenom)
 
@@ -588,8 +672,10 @@ ClientConfig — единственное место для клиентских
 
 - контакты, соцсети, адрес, график;
 - бренд, логотип, цвета, тексты кнопок;
-- SEO-подтверждения, OG-картинка, глобальный noindex;
-- email/тема форм, юридический текст подвала.
+- SEO-подтверждения, OG-картинка по-умолчанию, глобальный noindex;
+- юридический текст подвала.
+
+Данные форм (email получателя, тема письма и т. п.) в базовый набор не входят: если в макете есть формы, для них заводится отдельная группа после анализа макета перед интеграцией. Также после анализа могут появиться другие группы — базовые три не догма, но и не создаются «на всякий случай».
 
 Ресурсы, ID, технические флаги — в системных настройках, не в ClientConfig.
 
@@ -600,9 +686,8 @@ ClientConfig — единственное место для клиентских
 | 1 | Контакты | `contact_phone`, `contact_phone_link`, `contact_email`, `contact_address`, `contact_schedule`, `social_telegram`, `social_whatsapp`, `social_vk`, `social_youtube`, `social_max` | textfield / textarea |
 | 2 | SEO | `seo_title_suffix`, `seo_default_description`, `seo_og_image`, `seo_yandex_verification`, `seo_google_verification`, `seo_noindex_site` | textfield / textarea / image / checkbox |
 | 3 | Шаблон | `brand_name`, `brand_tagline`, `brand_logo`, `brand_logo_alt`, `layout_theme_color`, `layout_header_cta_text`, `layout_header_cta_url`, `layout_footer_text`, `footer_copyright`, `footer_legal`, `footer_tagline` | textfield / textarea / image |
-| 4 | Формы | `form_email_to`, `form_email_from`, `form_subject`, `form_success_message` | textfield / textarea |
 
-Финальный список утверждается отдельно; ключи и группы легко добавить в `tools/bootstrap/clientconfig.php`.
+Базовые группы зафиксированы: «Контакты» (включая соцсети), «SEO», «Шаблон». Группа «Формы» (`form_email_to`, `form_subject`, …) и любые другие заранее не создаются — добавляются после анализа макета, если в нём есть формы или соответствующие данные. Ключи и группы легко добавить в `tools/bootstrap/clientconfig.php`.
 
 ### 9.3. Правила bootstrap
 
@@ -655,7 +740,9 @@ $phone = $modx->getOption('contact_phone');
 |-----|------|-----------------|---------------|
 | HTML | `text/html` | `.html` → ставим пусто | Страницы сайта, ЧПУ |
 | Text | `text/plain` | `.txt` | `robots.txt` |
-| XML | `text/xml` | `.xml` | `sitemap.xml` |
+| XML | `application/xml` | `.xml` | `sitemap.xml` |
+
+MODX по умолчанию отдаёт для XML content type `text/xml`; стартер меняет `mime_type` на `application/xml` в `tools/bootstrap/content-types.php` (решение 2026-12-09).
 
 MODX сам добавляет расширение к alias по content type (`modResource::getAliasPath()`). Поэтому:
 
@@ -695,6 +782,8 @@ Disallow: /setup/
 Sitemap: [[++site_url]]sitemap.xml
 ```
 
+Содержимое статическое: bootstrap создаёт и при необходимости обновляет текст; динамический `Disallow: /` при `seo_noindex_site` не делаем (решение 2026-12-09). При этом `seo_noindex_site` продолжает управлять meta robots через сниппет `site_robots_meta`, но на текст `robots.txt` не влияет.
+
 Если имена каталогов изменены, bootstrap должен обновить `robots` (при `--force`), иначе в тексте останутся старые пути. `[[++site_url]]` обрабатывается MODX-парсером; `site_url` всегда с завершающим слешем. Если хочется полностью Fenom-подход — можно использовать `{$_modx->config.site_url}` (но контент ресурса — не шаблон, поэтому надёжнее MODX-тег).
 
 ### 10.3. Ресурс `sitemap`
@@ -703,7 +792,7 @@ Sitemap: [[++site_url]]sitemap.xml
 |------|----------|
 | `pagetitle` | `sitemap.xml` |
 | `alias` | `sitemap` |
-| `content_type` | XML (`text/xml`) |
+| `content_type` | XML (`application/xml`) |
 | `template` | `0` |
 | `parent` | `0` |
 | `published` | `1` |
@@ -715,7 +804,6 @@ Sitemap: [[++site_url]]sitemap.xml
 
 `pdoSitemap` входит в pdoTools 3. Он:
 
-- по умолчанию исключает ресурсы с `hidemenu=1` (поэтому robots/sitemap не попадут);
 - строит абсолютные URL (`scheme=full`);
 - добавляет `lastmod`, `changefreq`, `priority`;
 - отдаёт XML с корректным declaration.
@@ -724,14 +812,20 @@ Sitemap: [[++site_url]]sitemap.xml
 
 ```text
 [[!pdoSitemap?
-  &scheme=`full`
-  &context=`web`
-  &cache=`0`
-  &showHidden=`0`
+    &parents=`0`
+    &showHidden=`1`
+    &hideUnsearchable=`1`
+    &resources=`-27,-28`
+    &scheme=`full`
+    &forceXML=`0`
 ]]
 ```
 
+`&hideUnsearchable=`1`` — исключает ресурсы с `searchable=0`: pdoFetch добавляет условие `searchable=1`. При этом сами `robots`/`sitemap` тоже имеют `searchable=0` и уже не попадут в карту; `&resources=`-27,-28`` — дополнительная страховка, если у них изменят флаг. ID в примере зависят от проекта; в стартере их лучше брать из системных настроек, а не хардкодить. Параметр `&searchable` не использовать: pdoSitemap преобразует его в `showUnsearchable`, который pdoFetch не обрабатывает.
+
 Если `pdoSitemap` не установлен/не найден — bootstrap должен упасть с понятной ошибкой, а не создавать пустой sitemap.
+
+Решено (2026-12-09): используем штатный `pdoSitemap`; свой шаблон или сниппет для sitemap не делаем.
 
 ### 10.4. Проверка
 
@@ -743,20 +837,34 @@ curl -s https://<host>/robots.txt
 # User-agent: * ...
 
 curl -sI https://<host>/sitemap.xml | grep -i content-type
-# text/xml или application/xml
+# application/xml
 
 curl -s https://<host>/sitemap.xml | head
 # <?xml version="1.0" encoding="UTF-8"?>
 # <urlset ...>
 ```
 
-В sitemap не должно быть `/${MODX_MANAGER_DIR}/`, `/${MODX_CONNECTORS_DIR}/`, `/core/`, `/robots.txt`, `/sitemap.xml`.
+В sitemap не должно быть `/${MODX_MANAGER_DIR}/`, `/${MODX_CONNECTORS_DIR}/`, `/core/`, `/robots.txt`, `/sitemap.xml`, а также ресурсов с `searchable=0` (проверить на тестовом скрытом ресурсе).
 
-### 10.5. Открытые вопросы
+### 10.5. Решения
 
-- `text/xml` (по умолчанию MODX) или принудительно `application/xml`?
-- Нужен ли динамический robots (например, `Disallow: /` при `seo_noindex_site=1`) или достаточно статического текста?
-- Исключать ли из sitemap ресурсы с `searchable=0` (сейчас фильтр по `hidemenu`, а не `searchable`)?
+- **robots:** статический текст, динамика (например, `Disallow: /` при `seo_noindex_site`) не нужна. Решено 2026-12-09.
+- **sitemap и `searchable=0`:** такие ресурсы исключаются. Реализация — `&hideUnsearchable=`1`` в `pdoSitemap`. Решено 2026-12-09.
+- **sitemap-движок:** штатный `pdoSitemap`, без своего шаблона/сниппета. Решено 2026-12-09.
+- **MIME для sitemap:** `application/xml`. Решено 2026-12-09. MODX по умолчанию ставит `text/xml`; меняем `mime_type` XML content type в bootstrap на `application/xml`. `&forceXML=`1`` не использовать: pdoSitemap в этом режиме жёстко отдаёт `text/xml`.
+
+#### Почему `application/xml`
+
+Оба типа зарегистрированы для XML (RFC 7303), оба принимаются браузерами и поисковиками; на индексацию sitemap разница не влияет.
+
+| Критерий | `text/xml` | `application/xml` |
+|---|---|---|
+| Назначение | исторически XML «для чтения человеком» | общий тип для XML как данных |
+| Кодировка при отсутствии `charset` | по legacy-правилам подразумевается US-ASCII | определяется XML-декларацией (`<?xml ... encoding="UTF-8"?>`) |
+| Рекомендация RFC 7303 | для человекочитаемого XML | предпочтителен для общего XML |
+| В MODX | дефолтный mime для content type XML | нужно поменять `mime_type` у XML content type |
+
+Выбран `application/xml` как формально более корректный тип для машинных данных. XML-декларация с UTF-8 сохраняется, так что кодировка определяется однозначно.
 
 ---
 
@@ -766,12 +874,14 @@ curl -s https://<host>/sitemap.xml | head
 
 ```
 assets/static/elements/
-├── templates/
-│   └── base.template.tpl
+├── templates/        # по шаблону на тип страницы
+│   ├── base.template.tpl
+│   ├── home.template.tpl
+│   └── contacts.template.tpl
 ├── chunks/
 │   ├── layout/       # head, header, footer, scripts
-│   ├── menu/         # menu_outer, menu_row, menu_parent
-│   ├── blocks/       # переиспользуемые секции: hero, faq, cta, advantages
+│   ├── menu/         # menu_outer, menu_row, menu_parent (если меню на pdoMenu)
+│   ├── blocks/       # секции страниц и переиспользуемые блоки: home_hero, home_faq, contacts_map, cta
 │   ├── forms/        # form_callback, form_callback_email
 │   ├── tpl/          # tpl_faq, tpl_card, tpl_menu_item
 │   └── common/       # crumbs, disclaimer, pagination
@@ -779,6 +889,8 @@ assets/static/elements/
 │   └── site/         # site_asset, site_canonical, site_robots_meta, site_year
 └── manifest.json
 ```
+
+Папки `chunks/pages/` нет. Секции страниц — обычные чанки в `chunks/blocks/`; тип страницы задаётся шаблоном в `templates/`, который собирает нужные чанки через `{include}`.
 
 ### 11.2. Категории в manager
 
@@ -788,14 +900,12 @@ assets/static/elements/
 | `chunks/layout/` | `Каркас` |
 | `chunks/menu/` | `Меню` |
 | `chunks/blocks/` | `Блоки` |
-| `chunks/pages/home/` | `Главная` |
-| `chunks/pages/contacts/` | `Контакты` |
 | `chunks/forms/` | `Формы` |
-| `chunks/tpl/` | `MIGX tpl` |
+| `chunks/tpl/` | `tpl` |
 | `chunks/common/` | `Общие` |
 | `snippets/site/` | `Сайт` |
 
-У каждого сайт-элемента в `manifest.json` обязателен `category`.
+Отдельных категорий «Главная»/«Контакты» нет: секции страниц лежат в `chunks/blocks/` с префиксом `home_*`, `contacts_*` и т. п. У каждого сайт-элемента в `manifest.json` обязателен `category`.
 
 ### 11.3. Именование
 
@@ -825,6 +935,8 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 ### 11.5. Что запрещено
 
 - Плоский список чанков в корне `chunks/`.
+- Папка `chunks/pages/` и любые чанки «по страницам»: секции страниц живут в `chunks/blocks/`, тип страницы задаётся шаблоном.
+- Секционная разметка прямо в шаблоне вместо чанков.
 - Элементы extras (pdoTools, FormIt, MIGX, Ace, pThumb) в static.
 - Смешивание Fenom и MODX-тегов в одном файле (кроме формы).
 - Ручные правки в manager как источник правды без `export`.
@@ -834,7 +946,11 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 
 ## 12. Базовые шаблоны и чанки
 
-### 12.1. `base.template.tpl` (Fenom)
+### 12.1. Шаблоны типов страниц (Fenom)
+
+`templates/` — по шаблону на **тип страницы** (`base`, `home`, `contacts`, `privacy`, …), а не на каждую отдельную страницу. Шаблон только собирает чанки; собственной разметки секций в нём нет.
+
+`base.template.tpl` — каркас для простых страниц с редакторским контентом:
 
 ```fenom
 {include 'head'}
@@ -844,6 +960,40 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 </main>
 {include 'footer'}
 ```
+
+`home.template.tpl` — главная, собранная из чанков-секций:
+
+```fenom
+{include 'head'}
+{include 'header'}
+<main id="main" class="site-main">
+  {include 'home_hero'}
+  {include 'home_advantages'}
+  {include 'home_faq'}
+  {include 'home_cta'}
+</main>
+{include 'footer'}
+```
+
+`contacts.template.tpl` — контакты:
+
+```fenom
+{include 'head'}
+{include 'header'}
+<main id="main" class="site-main">
+  {include 'contacts_hero'}
+  {include 'contacts_map'}
+</main>
+{include 'footer'}
+```
+
+Правила:
+
+- шаблон = тип страницы; новая страница того же типа — новый ресурс, шаблон не дублируется;
+- секции страниц — чанки в `chunks/blocks/` с префиксом страницы (`home_*`, `contacts_*`);
+- в шаблоне только `{include}` каркаса и секций, без «простыни» HTML;
+- общий каркас (`head`, `header`, `footer`) подключается в каждом шаблоне;
+- если блок повторяется на разных типах страниц, чанк делается без префикса страницы и переиспользуется.
 
 ### 12.2. `head`
 
@@ -859,7 +1009,7 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 
 - логотип/бренд из ClientConfig;
 - телефон/CTA из ClientConfig;
-- меню через `pdoMenu` от `menu_parent`;
+- меню — по решению ТЗ на интеграцию: `pdoMenu` от `menu_parent` для многостраничного дерева; для лендинга допустимы якорные ссылки/другой вариант;
 - мобильное меню (если нужно).
 
 ### 12.4. `footer`
@@ -904,7 +1054,7 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 2. Источник правды (таблица: `assets/static/elements/`, `tools/bootstrap/`, `packages/`, `assets/`).
 3. Локальный контур (`start-local.sh`, `dl`, `sync-static.sh`).
 4. Обязательная архитектура контента:
-   - меню — `pdoMenu`;
+   - меню — по ТЗ на интеграцию: `pdoMenu` для многостраничного дерева, для лендинга — якоря/другой вариант; пункты не хардкодятся;
    - формы — FormIt/FetchIt;
    - повторяемые блоки — MIGX + `getImageList`;
    - простые поля — TV;
@@ -918,7 +1068,8 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 
 ### 13.2. `docs/packages.md`
 
-- Матрица MODX 3-совместимых версий.
+- Матрица MODX 3-совместимых версий; политика — последние совместимые, проверенные на стенде.
+- Проверенные фактические версии, установленные в `packages/`.
 - Пояснение: Fenom — внутри pdoTools 3, отдельно не ставить.
 - `pdoSitemap` — часть pdoTools.
 - ClientConfig — для клиентских настроек.
@@ -945,7 +1096,7 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 | `fenom.mdc` | Синтаксис, примеры, ловушки, FormIt-исключение |
 | `clientconfig.mdc` | Группы/ключи, `{$_modx->config.*}`, запрет хардкода |
 | `seo.mdc` | Title/description/OG/canonical/robots/sitemap |
-| `verstka-integration.mdc` | Пошаговая интеграция вёрстки; ссылка на `docs/ai/layout-integration.md` |
+| `verstka-integration.mdc` | Аудит макета → ТЗ на интеграцию → утверждение → реализация; ссылка на `docs/ai/layout-integration.md` |
 
 ### 13.5. `docs/ai/layout-integration.md`
 
@@ -966,17 +1117,34 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 
 Задача: интегрировать вёрстку из `verstka/` в сайт.
 
-Обязательно:
+Работа в два этапа. Между ними — утверждение разработчиком (статус `approved` в шапке).
+
+Этап A. Анализ и ТЗ (код не писать):
+- проведи аудит макета по чек-листу §20.3 (файлы, страницы, секции,
+  повторяемые блоки, формы, меню, JS-хуки, изображения, SEO);
+- заполни `docs/ai/integration-tz-template.md` → `docs/tz-integration.md`;
+- для каждого редактируемого поля укажи источник:
+  ClientConfig / TV / MIGX / ресурс / системная настройка / статика;
+- вынеси открытые вопросы в раздел «Решения»;
+- статус документа — `draft`. Ждать, пока разработчик поставит `approved` и заполнит `Утвердил`/`Дата утверждения`.
+
+Этап B. Реализация (только после статуса `approved`):
 - шаблоны и чанки — в `assets/static/elements/`, Fenom-синтаксис;
-- меню — pdoMenu от `menu_parent`;
+- имена полей, чанков, ключей и ресурсов — строго из ТЗ;
+- меню — по решению ТЗ на интеграцию: pdoMenu + `menu_parent` для многостраничника, для лендинга — якоря/другой вариант без отдельного ресурса-контейнера;
 - формы — FormIt/FetchIt, emailTpl, privacy;
 - повторяемые блоки — MIGX TV + getImageList;
 - контакты/соцсети/SEO/логотип — ClientConfig, не хардкод;
 - SEO — title/description/OG/canonical;
+- поля и ресурсы — bootstrap-скриптами, не руками в manager;
 - после правок: `./tools/sync-static.sh import` и `dl exec "php tools/site-bootstrap.php"`;
 - проверить меню, форму, MIGX, robots.txt, sitemap.xml.
 
-Не сдавай «красивый HTML в чанках». В конце — чеклист из docs/agents.md.
+Отклонение от утверждённого ТЗ — повод вернуться к ТЗ (новая версия
+и повторное утверждение), а не молчаливая правка кода.
+
+Не сдавай «красивый HTML в чанках». В конце — чеклист из docs/agents.md
+и критерии приёмки §20.8.
 ```
 
 ### 13.6. `docs/`
@@ -988,11 +1156,13 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 - `docs/fenom.md` — синтаксис, примеры, ловушки, FormIt.
 - `docs/clientconfig.md` — группы/ключи, как добавить, кэш.
 - `docs/seo.md` — title/description/OG/canonical/robots/sitemap, SEO Suite.
-- `docs/deploy.md` — прод, ядро не в Git, CI, БД.
+- `docs/deploy.md` — прод: файлы из Git, ручной `core/config/<key>.inc.php` (БД), CI, БД.
 - `docs/troubleshooting.md` — типовые ошибки.
 - `docs/packages.md` — матрица extras (бывший `PACKAGES.md`).
 - `docs/static-elements.md` — структура static elements (бывший `STATIC_ELEMENTS.md`).
 - `docs/ai/layout-integration.md` — промпт и порядок интеграции вёрстки (бывший `PROMPT_LAYOUT.md`).
+- `docs/ai/integration-tz-template.md` — шаблон ТЗ на интеграцию (Приложение G).
+- `docs/tz-integration.md` — заполненное и утверждённое ТЗ конкретного проекта; создаётся после клона стартера, в самом стартере отсутствует.
 - `docs/decisions/tz.md` — это ТЗ в итоговом стартере.
 
 ---
@@ -1014,21 +1184,22 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 Ключевые правила:
 
 ```gitignore
-# MODX runtime / downloaded core
-/core/
-/manager/
-/connectors/
-/xf44GrsdzKvq/
-/PS7YoOo80/
-/setup/
-/index.php
-/config.core.php
-/ht.access
-/.htaccess
+# MODX runtime / generated (ядро и manager/connectors после первого запуска — коммитятся)
+/setup/                  # runtime-установщик, удаляется после install
 /core/config/*.inc.php
-/.modx-setup/
+/core/cache/
+/core/export/
+/core/import/
+/core/xpdo/cache/
+/assets/cache_image/
+/.htaccess               # генерируется first-run из ht.access
 /.modx-version
 /.cache/
+
+# распакованные extras; core/ нужен установщику
+/core/packages/*/
+!/core/packages/core/
+!/core/packages/core/**
 
 # env / docker
 .env
@@ -1037,6 +1208,9 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 # extras runtime
 /assets/components/*
 !/assets/components/.gitkeep
+
+# uploads
+/uploads/
 
 # dumps
 /dumps/*
@@ -1049,31 +1223,36 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 .DS_Store
 ```
 
-**Не игнорировать** `assets/**/*.png|jpg|svg|webp` — иначе новые картинки не попадут в Git (известная ловушка старого стартера). Игнорировать только `uploads/` и `assets/components/`.
+**Не игнорировать** ядро (`core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`, корневые файлы), появившееся после первого запуска, и `assets/**/*.png|jpg|svg|webp` — иначе клон останется без MODX и картинок (известная ловушка старого стартера). Игнорировать только runtime (`core/cache/`, `core/config/*.inc.php`, `/setup/`), `uploads/` и `assets/components/`.
 
-`packages/*.transport.zip` — коммитить.
+`packages/*.transport.zip` и `core/packages/*.transport.zip` — коммитить.
 
 ### 14.3. Перенос офис ↔ дом
 
 1. На текущей машине: `./tools/db-dump.sh` → `dumps/modx-YYYYMMDD-HHMMSS.sql`.
 2. Забрать дамп (флешка/облако).
-3. На другой машине: `./start-local.sh` (скачает ту же версию MODX, установит, импортирует элементы).
+3. На другой машине: `./start-local.sh` (ядро уже в Git, `first-run.sh` установит его в БД и импортирует элементы).
 4. `./tools/db-restore.sh dumps/modx-….sql`.
-5. Если имя папки/хост отличается — проверить `site_url` / `http_host` в System Settings. Если отличаются `MODX_MANAGER_DIR` / `MODX_CONNECTORS_DIR`, проверить `manager_url` / `connectors_url` в `core/config/${MODX_CONFIG_KEY}.inc.php`.
+5. Если имя папки/хост отличается — проверить `site_url` / `http_host` в System Settings. Пути в конфигах переносимые (§5.5), править их не нужно; `manager_url` / `connectors_url` считаются от имён каталогов.
 6. `MODX_VERSION`, `MODX_MANAGER_DIR`, `MODX_CONNECTORS_DIR`, `MODX_TABLE_PREFIX` в `.env` должны совпадать на обеих машинах.
 
 ### 14.4. Production
 
-Так как `core/` больше не в Git:
+Деплой:
 
-- на сервере MODX устанавливается/обновляется отдельно (`fetch-modx.sh` или вручную), включая `${MODX_MANAGER_DIR}/` и `${MODX_CONNECTORS_DIR}/`;
-- Git деплоит `assets/` (включая `assets/static/elements/`), `tools/`, `packages/`, документацию;
-- post-deploy — `tools/modx-sync-static-elements.php --no-delete --clear-cache`;
-- bootstrap на проде — отдельный шаг, с `--force` только осознанно;
-- `.env`/`core/config/${MODX_CONFIG_KEY}.inc.php`/дампы не деплоить;
-- CI `POST_DEPLOY_SCRIPT` проверить: путь static elements не изменился.
+1. **Основные файлы — из Git:** `core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`, корневые файлы, `assets/` (включая `assets/static/elements/`), `tools/`, `packages/`, документация. Отдельная установка ядра на сервере не нужна.
+2. **`core/config/${MODX_CONFIG_KEY}.inc.php` переносится вручную** (в Git не хранится — содержит доступы). В нём настраивается подключение к БД:
+   - `$database_type`, `$database_server`, `$database_connection_charset`;
+   - `$dbase`, `$database_user`, `$database_password`, `$database_dsn`;
+   - `$table_prefix` — должен совпадать с фактическим префиксом таблиц на сервере;
+   - `$site_id`, `$site_sessionname`, `$uuid` — из перенесённого конфига/дампа либо сгенерированные при чистой установке.
+3. **Пути в конфиге менять не нужно** — они переносимые (§5.5). `MODX_CONFIG_KEY` в корневом/manager/connectors `config.core.php` должен совпадать с именем файла конфига.
+4. **`site_url` и `http_host` — это настройки в БД (System Settings), а не в конфиге.** Если БД развёрнута из локального дампа, выставить прод-домен и протокол.
+5. **`.env` на проде — только для инструментов** (`tools/*`), не для рантайма MODX; секреты не коммитить.
+6. **После деплоя:** очистить кэш, `tools/modx-sync-static-elements.php --no-delete --clear-cache`, bootstrap с `--force` только осознанно. CI `POST_DEPLOY_SCRIPT` проверить: путь static elements не изменился.
+7. **Обновление ядра MODX** приходит коммитом из Git; конфиг сохраняется. Если нужен upgrade — временный `setup/` доставляется и удаляется после (§5.4).
 
-Это важное изменение по сравнению с текущим стартером: раньше ядро ехало в Git, теперь — нет. Нужно подтвердить, что прод-деплой это выдержит.
+Компромисс: репозиторий тяжелее (ядро ~15–25 МБ + packages), зато клон, локальный стенд и прод используют одну и ту же раскладку без отдельной установки ядра. Риск конфликтов при обновлении закрывается тем, что ядро меняется только `update-modx.sh` отдельным коммитом, а runtime/секреты исключены из Git.
 
 ---
 
@@ -1081,9 +1260,9 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 
 ### 15.1. Базовый набор
 
-Из `modx-starter` (проверить актуальность версий при реализации):
+Политика: берём **последние версии, совместимые с MODX 3**, на момент сборки стартера/проекта. Версии в таблице — ориентир из `modx-starter`, а не жёсткий пин; фактические версии проверяются при реализации и фиксируются в `docs/packages.md`.
 
-| Пакет | Версия в стартере | Зачем |
+| Пакет | Версия-ориентир | Зачем |
 |-------|-------------------|-------|
 | pdoTools | 3.1.0-pl | pdoMenu, pdoResources, pdoPage, pdoSitemap, Fenom |
 | FormIt | 5.2.4-pl | Формы |
@@ -1112,10 +1291,14 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 
 ### 15.3. Обновление
 
+- Проверить, что новая версия совместима с MODX 3 и не является мажорным несовместимым апдейтом.
 - Скачать новый zip, положить в `packages/`, удалить старый.
-- Обновить `docs/packages.md`.
-- Прогнать `install-extras.php` (на чистом стенде) или reinstall в manager.
+- Прогнать `install-extras.php` на чистом стенде или reinstall в manager.
+- Прогнать регресс: меню, формы, MIGX, Fenom, sitemap.
+- После проверки обновить `docs/packages.md`, зафиксировав фактические версии.
 - Не коммитить распакованные `core/packages/<signature>/`.
+
+Обновляем до последних MODX 3-совместимых версий осознанно, а не вслепую: совместимость и регресс проверяются до коммита `packages/`.
 
 ---
 
@@ -1124,7 +1307,7 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 - `core/` защищён `core/.htaccess` (deny).
 - `assets/static/` защищён собственным `.htaccess` (deny): исходники элементов не должны отдаваться по HTTP.
 - `setup/` удаляется после установки.
-- `core/config/${MODX_CONFIG_KEY}.inc.php`, `.env`, дампы — не в Git.
+- `core/config/${MODX_CONFIG_KEY}.inc.php`, `.env`, дампы — не в Git; ядро (`core/`, manager/connectors) появляется после первого запуска и коммитится, а установщик `setup/` — нет (решения 2026-12-09).
 - `manager/` и `connectors/` переименованы в `${MODX_MANAGER_DIR}` / `${MODX_CONNECTORS_DIR}`; старые `/manager/` и `/connectors/` не существуют.
 - Админ по умолчанию — только локально; в проде сменить пароль, включить 2FA/ограничение доступа.
 - ClientConfig — не для секретов.
@@ -1152,23 +1335,25 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 - Fenom-настройки включены;
 - `friendly_urls`, `use_alias_path`, `link_tag_scheme`;
 - HTML content type без `.html`;
-- ресурсы `robots` и `sitemap` существуют, опубликованы, правильный content type;
+- ресурсы `robots`, `sitemap` и `privacy` существуют; `robots`/`sitemap` опубликованы и имеют правильный content type;
 - `robots.txt` отдаёт 200 `text/plain`;
-- `sitemap.xml` отдаёт 200 XML и валидный XML;
-- в sitemap нет `/${MODX_MANAGER_DIR}/`, `/${MODX_CONNECTORS_DIR}/`, `/core/`, `/robots.txt`, `/sitemap.xml`;
-- ClientConfig группы/ключи существуют;
+- `sitemap.xml` отдаёт 200, `Content-Type: application/xml` и валидный XML;
+- в sitemap нет `/${MODX_MANAGER_DIR}/`, `/${MODX_CONNECTORS_DIR}/`, `/core/`, `/robots.txt`, `/sitemap.xml` и ресурсов с `searchable=0`;
+- ClientConfig группы «Контакты», «SEO», «Шаблон» и их ключи существуют; группа «Формы» проверяется только если она есть в ТЗ на интеграцию;
 - шаблон `Base` существует и назначен default;
 - `site_start=1`;
+- конфиги переносимые: в `config.core.php`, `${MODX_MANAGER_DIR}/config.core.php`, `${MODX_CONNECTORS_DIR}/config.core.php` и `core/config/${MODX_CONFIG_KEY}.inc.php` нет абсолютных путей; `MODX_CORE_PATH` задан через `__DIR__`/`dirname`; `MODX_CONFIG_KEY` совпадает во всех файлах;
 - static elements импортированы (выборочно);
 - `${MODX_MANAGER_DIR}/` открывается, `${MODX_CONNECTORS_DIR}/` отвечает, старые `/manager/` и `/connectors/` дают 404;
-- в `robots.txt` закрыты `/${MODX_MANAGER_DIR}/` и `/${MODX_CONNECTORS_DIR}/`.
+- в `robots.txt` закрыты `/${MODX_MANAGER_DIR}/` и `/${MODX_CONNECTORS_DIR}/`;
+- в Git есть ядро (`core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`), но нет установщика `setup/`, `core/config/*.inc.php`, `core/cache/`, `.env` и дампов.
 
 ### 17.2. Ручные проверки
 
 - `https://<host>/` открывается, тема/шаблон применяется.
 - `https://<host>/${MODX_MANAGER_DIR}/` открывается, логин из `.env` работает; `https://<host>/manager/` — 404.
 - В manager → Elements: шаблоны/чанки в категориях, нет плоской свалки.
-- В manager → ClientConfig: группы «Контакты» (телефоны, почта, соцсети), «SEO», «Шаблон», «Формы».
+- В manager → ClientConfig: группы «Контакты» (телефоны, почта, соцсети), «SEO», «Шаблон»; группа «Формы» появляется только если она предусмотрена ТЗ на интеграцию.
 - Изменение телефона в ClientConfig меняет его на сайте после сброса кэша.
 - `robots.txt` и `sitemap.xml` открываются в браузере.
 - `./tools/sync-static.sh export` / `import` работают.
@@ -1177,15 +1362,15 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 
 ### 17.3. Критерии приёмки стартера
 
-1. Новый клон + `./start-local.sh` = рабочий сайт и manager без ручных шагов.
-2. Версия MODX фиксируется в `.env`, ядро не в Git; `${MODX_MANAGER_DIR}`/`${MODX_CONNECTORS_DIR}` работают, старые `/manager/`/`/connectors/` — 404.
+1. Исходный стартер не содержит MODX; первый `./start-local.sh` скачивает, ставит и коммитит раскладку, после чего сайт и manager работают без ручных шагов.
+2. Версия MODX фиксируется в `.env` и в закоммиченном `core/`; клон инициализированного проекта не скачивает ядро; `${MODX_MANAGER_DIR}`/`${MODX_CONNECTORS_DIR}` работают, старые `/manager/`/`/connectors/` — 404.
 3. Fenom работает в шаблонах и чанках.
 4. ClientConfig создаётся и выводится в шаблоне.
 5. `robots.txt` и `sitemap.xml` работают как ресурсы.
 6. Новая структура `assets/static/elements/` работает с sync.
 7. Документация для ИИ полная и непротиворечивая.
 8. `docs/packages.md` актуален.
-9. Нет секретов, ядра и дампов в Git.
+9. После первого запуска в Git есть ядро (`core/`, manager/connectors, корневые файлы), но нет установщика `setup/`, `core/config/*.inc.php`, `core/cache/`, `.env` и дампов.
 10. Повторные запуски идемпотентны.
 
 ---
@@ -1195,12 +1380,12 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 | Этап | Что делаем | Результат |
 |------|------------|-----------|
 | 0 | Утвердить ТЗ, ответить на открытые вопросы | Согласованная спецификация |
-| 1 | Скелет репозитория, `.gitignore`, `.env.example`, README | Чистый каркас без ядра |
-| 2 | `fetch-modx.sh` (advanced, `inplace=0`/`unpacked=0`), `first-run.sh`, advanced-установка | Пустой MODX поднимается с `${MODX_MANAGER_DIR}`/`${MODX_CONNECTORS_DIR}` |
+| 1 | Скелет репозитория без MODX, `.gitignore`, `.env.example`, README | Каркас репозитория |
+| 2 | `fetch-modx.sh` (первый запуск скачивает advanced; `--setup` доставляет установщик; `--force` обновляет), `first-run.sh` (`inplace=0`/`unpacked=0` при первой установке), `post-install.php` (переносимые пути), коммит раскладки в проект | MODX скачан, установлен и лежит в Git проекта; конфиги без абсолютных путей; установщик не коммитится; повторный клон поднимается |
 | 3 | `settings.php`, `fenom.php`, content types | Базовые настройки и Fenom |
 | 4 | `clientconfig.php`, `resources.php` | ClientConfig + robots/sitemap |
-| 5 | `assets/static/elements/`, базовые шаблоны/чанки, sync | Рабочий Base-шаблон |
-| 6 | `docs/agents.md`, `docs/packages.md`, `docs/static-elements.md`, `.cursor/rules/`, `docs/ai/layout-integration.md`, тонкие `README.md`/`AGENTS.md` | Документация для ИИ |
+| 5 | `assets/static/elements/`, шаблоны типов страниц и чанки, sync | Рабочие `Base`/`Home`-шаблоны, собранные из чанков |
+| 6 | `docs/agents.md`, `docs/packages.md`, `docs/static-elements.md`, `.cursor/rules/`, `docs/ai/layout-integration.md`, `docs/ai/integration-tz-template.md`, тонкие `README.md`/`AGENTS.md` | Документация для ИИ и шаблон ТЗ на интеграцию |
 | 7 | `verify.sh` / `verify.php`, тесты, отладка | Приёмка |
 | 8 | Перенос/адаптация наработок из `newskiywrap.ru` (Fenom, ClientConfig, SEO) | Проверенные паттерны |
 
@@ -1210,41 +1395,222 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 
 | Риск | Мера |
 |------|------|
-| После advanced-установки не появились manager/connectors | Проверить `inplace=0`/`unpacked=0`, наличие `core/packages/core.transport.zip`; проверка в `verify.sh` |
+| manager/connectors отсутствуют в закоммиченной раскладке | Проверить наличие в Git; восстановить `fetch-modx.sh` с `inplace=0`/`unpacked=0`; проверка в `verify.sh` |
 | Переименование каталогов ломает ссылки/доки | Все URL брать из `MODX_MANAGER_DIR`/`MODX_CONNECTORS_DIR`, проверка в `verify.sh` |
-| Пользовательские имена каталогов не попадут в `.gitignore` | Дефолты `xf44GrsdzKvq`/`PS7YoOo80` в `.gitignore`; при смене — обновить `.gitignore`/`.git/info/exclude` |
-| Если выставить `inplace=1`, установщик не создаст manager/connectors | Генератор `config.xml` всегда ставит `inplace=0`/`unpacked=0` для advanced |
+| `inplace=1` при отсутствующих manager/connectors оставит сайт без админки | `first-run.sh` проверяет наличие каталогов; при отсутствии — `fetch-modx.sh` с `inplace=0`/`unpacked=0` |
+| Нет сети при первой установке: установщик не доставлен | `MODX_ZIP_PATH` с заранее скачанным advanced-архивом, кэш `.cache/modx/`, понятная ошибка `fetch-modx.sh --setup` |
+| Установщик попал в Git | `.gitignore` (`/setup/`) и проверка в `verify.sh` |
 | Нестандартный `MODX_CONFIG_KEY` ломает путь кэша setup | `first-run.sh` создаёт `core/cache/${MODX_CONFIG_KEY}/setup/` до запуска setup |
 | CLI advanced-установка может не принять `context_*` из `config.xml` | Проверить на этапе 2; fallback — web-установка или traditional-режим |
 | Fenom ломает inline-JS/CSS | Внешние ассеты, `{ignore}`, документация |
-| FormIt не отдаёт `fi.*` как Fenom-переменные | Документированное исключение: `[[!+fi.*]]` или `getPlaceholder` |
+| FormIt не отдаёт `fi.*` как Fenom-переменные | Документированное исключение: `[[!+fi.*]]` только в чанке формы |
 | Content type/URI для robots/sitemap | Проверка в `verify.sh`, fallback на `uri_override` |
 | ClientConfig кэширует старые значения | Явный сброс кэша в bootstrap |
 | pdoSitemap кэширует sitemap | `&cache=`0`` |
-| Ядро не в Git ломает прод-деплой | Отдельная установка ядра на сервере; CI синхронизирует только элементы/ассеты |
+| Ядро в Git раздувает репозиторий и риск конфликтов при обновлении | Обновление только `update-modx.sh` отдельным коммитом; runtime и секреты в `.gitignore`; `verify.sh` проверяет чистоту |
+| Секреты или кэш ядра попали в Git | `.gitignore` и `verify.sh`: нет `core/config/*.inc.php`, `core/cache/`, `/setup/`, `.env`, дампов |
 | `.gitignore` игнорирует картинки | Не игнорировать `assets/**`, только uploads/components |
 | Исходники в `assets/static/` доступны по HTTP | `assets/static/.htaccess` с `Require all denied`, проверка в `verify.sh` |
 | Разные версии MODX на машинах | `MODX_VERSION` в `.env`, `.modx-version` |
+| Абсолютные пути в конфигах ломают перенос между машинами | `post-install.php` переписывает `config.core.php` и `core/config/<key>.inc.php` на `__DIR__`/`dirname`; `verify.sh` проверяет отсутствие абсолютных путей |
+| Ручной `core/config/<key>.inc.php` на проде расходится с БД | Чек-лист §14.4: host, db, user, password, DSN, table_prefix; после деплоя проверить подключение и очистить кэш |
 | Смена `MODX_TABLE_PREFIX` после установки | Задавать до install; после — только миграция БД |
-| Обновление extras ломает MODX 3 | Pinned-версии, матрица, тесты |
+| Обновление extras ломает MODX 3 | Перед обновлением проверять совместимость, прогонять регресс (меню, формы, MIGX, Fenom, sitemap); проверенные версии фиксировать в `docs/packages.md` |
+| Интеграция начата без утверждённого ТЗ | Gate в `.cursor/rules/verstka-integration.mdc` и `docs/agents.md`; статус в шапке ТЗ; ревью коммитов |
+| Код разошёлся с утверждённым ТЗ | Изменения только через новую версию ТЗ и повторное утверждение; отчёт об отклонениях |
+| Аудит макета пропустил JS-рендер, дубли или фиксированные количества | Чек-лист §20.3, проверка страницы без JS, поиск повторяющихся значений |
 | Нет `unzip` на Windows | WSL2/Git Bash, документация |
 
 ---
 
-## 20. Открытые вопросы для обсуждения
+## 20. Пайплайн интеграции вёрстки: анализ → ТЗ → реализация
+
+### 20.1. Зачем отдельное ТЗ на интеграцию
+
+Стартер даёт исполнительную среду: развёрнутый MODX с преднастройками (§6–§7), Fenom, ClientConfig, static elements, bootstrap. Но решения о том, **что** из макета станет TV, что — MIGX, что — ClientConfig, а что — отдельным ресурсом, принимаются при интеграции и задним числом меняются дорого: переименование поля ломает шаблоны, неверный источник порождает дубли контактов, а «HTML, разложенный по чанкам» проходит как готовый сайт.
+
+Поэтому интеграция делится на две фазы с явным gate:
+
+1. **Анализ и ТЗ.** Агент разбирает `verstka/` и пишет отдельный документ — ТЗ на интеграцию: страницы, секции, поля, источники данных, повторяемые блоки, формы, меню, SEO, шаблоны и чанки.
+2. **Утверждение и реализация.** Разработчик утверждает ТЗ, меняя статус в шапке документа на `approved`; только после этого создаются чанки, поля, TV/MIGX, ресурсы и формы — строго по ТЗ.
+
+ТЗ на интеграцию — это контракт между анализом и кодом. Оно версионируется в Git вместе с проектом.
+
+### 20.2. Этапы и роли
+
+| № | Этап | Кто | Вход | Выход | Gate |
+|---|------|-----|------|-------|------|
+| 0 | Развёртывание стартера | разработчик/агент | `.env`, `verstka/` | рабочий MODX, пустой `Base`, manager | сайт и manager открываются |
+| 1 | Аудит макета | агент | `verstka/` | инвентаризация (§20.3) в черновике ТЗ | проект не меняется |
+| 2 | Проектирование ТЗ | агент | аудит + правила стартера | `docs/tz-integration.md`, статус `draft` | все поля и источники описаны, вопросы вынесены |
+| 3 | Утверждение | разработчик | draft ТЗ | статус `approved`, заполнены `Утвердил` и дата утверждения | **без `approved` код интеграции не пишется** |
+| 4 | Реализация | агент | approved ТЗ | элементы, поля, ресурсы, формы, меню | sync + bootstrap + чеклист |
+| 5 | Приёмка | разработчик/агент | реализация | отчёт, статус `implemented`; `verstka/` можно удалить | критерии §20.8 |
+
+Этап 0 — это уже описанный `./start-local.sh` (§6). Пайплайн начинается, когда стартер поднят, а `verstka/` лежит в проекте.
+
+### 20.3. Этап 1: аудит макета
+
+Агент работает **только на чтение**: не правит `verstka/`, не создаёт элементы, не запускает код из макета. Результат — таблицы в ТЗ.
+
+Обязательный инвентарь:
+
+1. **Файлы.** `index.html` и другие страницы, внешние и инлайн CSS/JS, шрифты, изображения, favicon, `robots.txt`/`sitemap.xml`, `.htaccess`. Отметить дубли (например, CSS и в `<head>`, и в `style.css`) и версии вида `?v=`.
+2. **Страницы и секции.** Для каждой страницы: заголовок, назначение, шаблон, якоря, родитель. Для одностраничника — таблица секций с `id`.
+3. **Статично/динамично.** Что уже редактируется, что сейчас рисует JS, что жёстко зашито в HTML.
+4. **Повторяемые блоки.** Карточки, пункты, шаги, отзывы, галереи, прайс-строки. Сколько элементов, фиксировано ли количество, есть ли вложенность; если блок собирается JS — какие массивы и поля он использует.
+5. **Формы.** Поля, типы, обязательность, валидация, куда уходит заявка, согласие на ПДн, сообщения об успехе и ошибке. Если форм нет — зафиксировать явно.
+6. **Меню и ссылки.** Пункты, якоря/URL, внешние ссылки, `target`, мобильное меню.
+7. **JS-хуки.** `id`, классы, `data-*`, которые нельзя менять; что JS собирает сам и что должно приходить с сервера.
+8. **Изображения.** Количество, имена, форматы, `alt`, размеры, соотношения сторон; что и когда оптимизируется.
+9. **SEO.** `title`, `description`, canonical, OG, JSON-LD, robots, sitemap, язык.
+10. **Жёсткие параметры.** Фиксированные количества (4 шага, 4 колонки), порядок, анимации, ограничения длины, якоря.
+11. **Риски.** Инлайн-CSS, JS-рендер без серверного HTML, дубли контактов, неиспользуемые стили, тяжёлые изображения, сторонние скрипты.
+
+### 20.4. Этап 2: структура ТЗ на интеграцию
+
+Файл — `docs/tz-integration.md` **проекта** (не стартера). В шапке:
+
+```markdown
+**Статус:** draft | approved | implemented
+**Версия:** 1
+**Дата:** YYYY-MM-DD
+**Автор:** агент
+**Утвердил:** — (разработчик)
+**Дата утверждения:** —
+**Макет:** `verstka/`
+```
+
+Факт утверждения — это статус `approved` в шапке плюс заполненные `Утвердил` и `Дата утверждения`; отдельная подпись не нужна.
+
+Формат — Markdown. Отдельный машиночитаемый JSON-план полей/чанков не требуется: полнота проверяется по таблицам разделов 4–12 и критериям §20.8.
+
+Структура (шаблон — `docs/ai/integration-tz-template.md`, Приложение G):
+
+| № | Раздел | Что фиксирует |
+|---|--------|---------------|
+| 1 | Исходные данные | файлы, версии, что в макете, что вне его |
+| 2 | Карта страниц и секций | таблица из §20.3 |
+| 3 | Динамика | что редактируется, что статично, почему |
+| 4 | Поля по блокам | имя, тип, где выводится, источник, обязательность, дефолт, поведение при пустом |
+| 5 | Повторяемые блоки | схема полей, вложенность, количество, сортировка, публикация |
+| 6 | ClientConfig | группы, ключи, значения по умолчанию, где используются |
+| 7 | Ресурсы и меню | дерево, alias, шаблон, parent, `hidemenu`, системные настройки |
+| 8 | Шаблоны, чанки, сниппеты | файл → имя в MODX → category → назначение |
+| 9 | Формы | поля, валидация, hooks, emailTpl, privacy, success/error |
+| 10 | Ассеты | что переносится, что генерируется, шрифты, изображения, версионирование |
+| 11 | SEO и поведение | title/description/OG/canonical/JSON-LD, JS-хуки, неизменяемые id/классы |
+| 12 | Статичные элементы | что сознательно не редактируется и почему |
+| 13 | План реализации | порядок шагов и зависимости |
+| 14 | Критерии приёмки | проверяемые пункты |
+| 15 | Открытые вопросы и решения | вопрос → варианты → решение → кто и когда утвердил |
+
+Правила для полей раздела 4:
+
+- имя поля — `snake_case`, стабильное; оно попадает в TV/ключи/шаблоны;
+- тип — в терминах админки: текст, многострочный, изображение, список, флаг, ссылка;
+- источник — один из §20.5;
+- для необязательного поля описано поведение при пустом значении (не выводить тег, подставить общее значение, скрыть блок);
+- поля, которые нельзя редактировать (якоря, id секций, классы-хуки), перечислены в разделе 12 с причиной.
+
+### 20.5. Правила выбора источника данных
+
+| Что | Источник | Почему |
+|-----|----------|--------|
+| Контакты, соцсети, бренд, логотип, общие тексты; email форм — если формы есть в макете | ClientConfig | одно значение на весь сайт, меняется без правки шаблонов |
+| Заголовки, тексты, картинки одной страницы | TV | привязано к странице/шаблону |
+| Повторяемый блок внутри страницы (FAQ, преимущества, шаги, прайс-строки) | MIGX TV + row-tpl + `getImageList` | список редактируется без дублирования HTML |
+| Сущности с отдельными страницами и связями (работы → авто → фото) | ресурсы + Collections (или компонент) | нужны URL, дерево и связи |
+| Меню | по ТЗ на интеграцию: `menu_parent` + `pdoMenu` для многостраничника; якоря/иной вариант для лендинга | не хардкодить пункты; для лендинга дерево ресурсов может быть избыточным |
+| SEO страницы | поля ресурса + TV-fallback | `longtitle`, `description`, OG |
+| Технические значения (id ресурсов, лимиты, флаги) | системные настройки | это не клиентские данные |
+| Разметка, CSS, JS, иконки | static elements / `assets/` | это код, а не контент |
+
+Запрещено:
+
+- дублировать телефон, адрес или соцсети одновременно в TV и ClientConfig;
+- отдавать редактору один HTML-блок вместо набора полей;
+- оставлять повторяемый блок статичным HTML «пока так»;
+- выбирать MIGX для сущностей, которым нужны собственные URL (это ресурсы/Collections);
+- придумывать поля, которых нет в макете, без явного решения в ТЗ.
+
+### 20.6. Этап 3: утверждение
+
+1. Агент показывает краткое резюме: страницы, повторяемые блоки, формы, список полей и ключей ClientConfig, открытые вопросы.
+2. Разработчик отвечает по каждому вопросу; ответы фиксируются в разделе «Решения» с датой.
+3. Разработчик утверждает ТЗ: ставит в шапке статус `approved`, заполняет `Утвердил` и `Дата утверждения`. Коммит `docs: approve integration TZ` делается для истории, но источник истины — статус в шапке.
+4. Пока статус не `approved`, запрещены изменения в `assets/static/elements/`, bootstrap-скриптах, ассетах и ресурсах, относящиеся к интеграции. Разрешены только развёртывание стартера и аудит.
+5. Изменение макета после утверждения — новая версия ТЗ (`Версия: 2`) и повторное утверждение затронутых разделов. Молчаливое расхождение кода и ТЗ запрещено.
+
+### 20.7. Этап 4: реализация по ТЗ
+
+Порядок:
+
+1. Ассеты: `verstka/` → `assets/css|js|fonts|images`.
+2. Каркас: `head`, `header`, `footer`, `scripts`.
+3. Секции страниц — чанки в `chunks/blocks/` по разделу 8 ТЗ на интеграцию.
+4. Шаблоны типов страниц в `templates/`, собирающие нужные секции через `{include}`.
+5. Поля: bootstrap (`upsertTv`, ClientConfig, MIGX) — не руками в manager.
+6. Ресурсы и privacy: bootstrap; меню — по ТЗ на интеграцию (`pdoMenu` или иной вариант).
+7. Формы: FormIt/FetchIt, emailTpl, privacy.
+8. SEO: meta, OG, canonical, JSON-LD.
+9. `./tools/sync-static.sh import`, bootstrap, очистка кэша.
+10. Проверка по критериям §20.8 и чеклисту `docs/agents.md`.
+
+Правила:
+
+- каждый элемент и поле — из ТЗ; отклонение оформляется правкой ТЗ, а не «так удобнее»;
+- имена полей, чанков, ключей и ресурсов — как в ТЗ, без самовольного переименования;
+- контент не дублируется между ClientConfig, TV и чанками;
+- JS-хуки и `id` секций сохраняются, если ТЗ не разрешает иное;
+- после реализации — отчёт: что сделано, отклонения, что осталось, статус `implemented`;
+- после приёмки `verstka/` больше не нужна: удалить отдельным коммитом (`chore: remove verstka after integration`). До приёмки она остаётся эталоном и не удаляется.
+
+### 20.8. Критерии приёмки интеграции
+
+1. ТЗ утверждено до первого коммита интеграции.
+2. Все поля из ТЗ существуют и редактируются; пустое необязательное поле не оставляет пустых тегов.
+3. Все повторяемые блоки — MIGX/Collections, а не статичный HTML; количество и сортировка соответствуют ТЗ.
+4. Меню реализовано по утверждённому ТЗ; при `pdoMenu` — от `menu_parent`, пункты не хардкодятся; для лендинга допускается якорное меню без отдельного ресурса-контейнера.
+5. Формы — FormIt/FetchIt с emailTpl и согласием на ПДн; success/error работают.
+6. Контакты, соцсети и бренд — только ClientConfig; дублей в чанках нет.
+7. Шаблоны/чанки/сниппеты — в `assets/static/elements/` с `category`; плоского списка нет.
+8. SEO: title/description/OG/canonical на каждой странице, JSON-LD из общих данных.
+9. `sync-static.sh import` и bootstrap идемпотентны; повторный запуск не создаёт дублей.
+10. `tools/verify.sh` проходит; ручные проверки §17.2 — тоже.
+11. `verstka/` сохраняется до приёмки и не переписывается под MODX; после статуса `implemented` её можно удалить — история остаётся в Git.
+
+### 20.9. Пример уровня детализации
+
+В проекте `newskiywrap.ru` (вне стартера) лежит `docs/tz-modx-admin.html` — ТЗ на интеграцию, сделанное по этому принципу для одностраничника: 15 блоков, 2 блока рисуются из JS-массивов, форм нет, контакты продублированы 8 раз, есть таблица «поле → место в вёрстке» и схема данных «работы → авто → фото». Это ориентир по глубине: не «список чанков», а разбор макета и решение по каждому полю.
+
+---
+
+## 21. Открытые вопросы для обсуждения
 
 Решено: имена каталогов, префикс таблиц и `MODX_CONFIG_KEY` — см. §3.6.
 
-1. **Структура чанков:** устраивает `layout/menu/blocks/pages/forms/tpl/common`?
-2. **Список системных настроек:** какой финальный набор? (ТЗ даёт базовый.)
-3. **Группы ClientConfig:** подтвердить «Контакты» (включая соцсети), «SEO», «Шаблон», «Формы».
-4. **Базовые ресурсы:** создавать ли сразу `menu` (скрытый контейнер) и `privacy`?
-5. **Sitemap:** только `pdoSitemap` или свой шаблон/сниппет?
-6. **Robots:** статический текст или динамический (noindex при `seo_noindex_site`)?
-7. **FormIt:** оставляем MODX-плейсхолдеры только в форме или пытаемся полностью Fenom?
-8. **Прод-деплой:** как устанавливается/обновляется ядро на сервере, если его нет в Git?
-9. **Extras:** фиксируем текущие версии или обновляем до последних MODX 3-совместимых?
-10. **Меню:** базовый шаблон сразу на `pdoMenu` или оставить заглушку до интеграции вёрстки?
+Решено (2026-12-09): ТЗ на интеграцию хранится в `docs/tz-integration.md` проекта; формат — Markdown; отдельный машиночитаемый JSON-план не нужен, полнота проверяется по таблицам разделов 4–12 и критериям §20.8.
+
+Решено (2026-12-09): стартер поставляется без MODX. При первом запуске проекта ядро скачивается, устанавливается и коммитится в Git проекта (`core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`, корневые файлы); установщик `setup/` и runtime/секреты (`core/config/*.inc.php`, `core/cache/`, `.env`, дампы) не хранятся (§2.1, §4.1, §5).
+
+Решено (2026-12-09): структура чанков — `layout/menu/blocks/forms/tpl/common`, без `chunks/pages/`. Шаблоны типов страниц лежат в `templates/` и собираются из чанков; секции страниц — чанки в `chunks/blocks/` с префиксами `home_*`, `contacts_*` (§11–§12).
+
+Решено (2026-12-09): `robots.txt` — статический текст без динамики; `sitemap.xml` — `application/xml`, исключает `searchable=0`, строится штатным `pdoSitemap` без своего шаблона/сниппета (§10.5).
+
+Решено (2026-12-09): базовые группы ClientConfig — «Контакты» (включая соцсети), «SEO», «Шаблон». Группа «Формы» и другие группы не создаются заранее, а добавляются после анализа макета перед интеграцией (§9.2).
+
+Решено (2026-12-09): ресурс `privacy` создаётся bootstrap-скриптом; отдельный ресурс-контейнер `menu` и настройка `menu_parent` в базовый набор не входят. Реализация меню определяется после анализа макета в ТЗ на интеграцию: `pdoMenu` для многостраничного дерева, для лендинга — якорные ссылки или другой вариант.
+
+Решено (2026-12-09): MODX-плейсхолдеры `[[!+fi.*]]` остаются только в чанке формы; все остальные шаблоны и чанки — Fenom (§8.4).
+
+Решено (2026-12-09): extras обновляем до последних версий, совместимых с MODX 3; совместимость и регресс проверяются до коммита, проверенные версии фиксируются в `docs/packages.md` (§15).
+
+Решено (2026-12-09): ТЗ на интеграцию утверждает разработчик, меняя статус в шапке на `approved` и заполняя `Утвердил` и `Дата утверждения`; отдельная подпись не нужна, коммит — для истории (§20.6).
+
+Решено (2026-12-09): прод-деплой — основные файлы из Git, `core/config/<key>.inc.php` переносится вручную и в нём настраивается подключение к БД; пути не правятся (переносимые), `site_url`/`http_host` — в System Settings (§14.4).
+
+1. **Список системных настроек:** какой финальный набор? (ТЗ даёт базовый.)
 
 ---
 
@@ -1268,11 +1634,11 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 | `TZ.md` | Перенести в `docs/decisions/tz.md` |
 | `.cursor/rules/` | Переписать + добавить `fenom.mdc`, `clientconfig.mdc`, `seo.mdc`; `modx-starter.mdc` ссылается на `docs/agents.md` |
 | `assets/static/elements/` | Оставить путь, переструктурировать папки внутри |
-| `modx-setup/` | Убрать из Git (setup скачивается) |
-| `core/`, `manager/`, `connectors/` | Убрать из Git; advanced: `core/`+`setup/` из advanced, `manager/`/`connectors/`/корневые файлы установщик создаёт из `core.transport.zip` под именами `${MODX_MANAGER_DIR}`/`${MODX_CONNECTORS_DIR}` |
-| `config.core.php`, `index.php`, `ht.access` | Скачивать вместе с MODX |
-| `.gitignore` | Переписать (не игнорировать картинки сайта) |
-| `verstka/` | Сохранить как папку для эталона |
+| `modx-setup/` / `setup/` | Старый `modx-setup/` не нужен. Установщик скачивается по требованию в runtime `/setup/` и удаляется после install/upgrade; в стартере и проекте не хранится |
+| `core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/` | Хранить в Git (распакованная advanced-раскладка); исключаются `core/config/*.inc.php`, `core/cache/`, `core/export/`, `core/import/` |
+| `config.core.php`, `index.php`, `ht.access` | Хранить в Git вместе с раскладкой; `config.core.php` — с переносимыми путями (`__DIR__`/`dirname`) |
+| `.gitignore` | Переписать: не игнорировать ядро и картинки сайта; игнорировать runtime и секреты |
+| `verstka/` | Сохранить как эталон на время интеграции; после приёмки можно удалить (история в Git) |
 | `dumps/` | Сохранить |
 
 ---
@@ -1343,12 +1709,8 @@ $groups = [
         'layout_header_cta_url' => ['Ссылка CTA в шапке', 'textfield', '#'],
         'footer_legal' => ['Юридический текст', 'textarea', ''],
     ],
-    'Формы' => [
-        'form_email_to' => ['Email получателя', 'textfield', ''],
-        'form_email_from' => ['Email отправителя', 'textfield', ''],
-        'form_subject' => ['Тема письма', 'textfield', 'Заявка с сайта'],
-        'form_success_message' => ['Сообщение после отправки', 'textarea', 'Спасибо! Мы свяжемся с вами.'],
-    ],
+    // «Формы» и другие группы добавляются после анализа макета
+    // перед интеграцией, если в нём есть формы/соответствующие данные.
 ];
 ```
 
@@ -1381,6 +1743,7 @@ Sitemap: [[++site_url]]sitemap.xml
   &context=`web`
   &cache=`0`
   &showHidden=`0`
+  &hideUnsearchable=`1`
 ]]
 ```
 
@@ -1394,6 +1757,10 @@ Sitemap: [[++site_url]]sitemap.xml
     "assets/static/elements/templates/base.template.tpl": {
       "name": "Base",
       "category": "Шаблоны"
+    },
+    "assets/static/elements/templates/home.template.tpl": {
+      "name": "Home",
+      "category": "Шаблоны"
     }
   },
   "chunks": {
@@ -1404,9 +1771,12 @@ Sitemap: [[++site_url]]sitemap.xml
     "menu_outer": { "category": "Меню" },
     "menu_row": { "category": "Меню" },
     "menu_parent": { "category": "Меню" },
+    "home_hero": { "category": "Блоки" },
+    "home_faq": { "category": "Блоки" },
+    "home_cta": { "category": "Блоки" },
     "form_callback": { "category": "Формы" },
     "form_callback_email": { "category": "Формы" },
-    "tpl_faq": { "category": "MIGX tpl" }
+    "tpl_faq": { "category": "tpl" }
   },
   "snippets": {
     "site_asset": { "category": "Сайт" },
@@ -1422,18 +1792,176 @@ Sitemap: [[++site_url]]sitemap.xml
 
 ## Приложение F. Чек-лист обсуждения
 
-- [x] Выбран Advanced; `manager/`/`connectors/` создаются установщиком из `core.transport.zip` (`inplace=0`), traditional не нужен.
+- [x] Выбран Advanced; `manager/`/`connectors/` создаются установщиком из `core.transport.zip` при первичной заливке (`inplace=0`) и коммитятся; `first-run.sh` работает с `inplace=1`.
+- [x] Стартер без MODX; при первом запуске ядро скачивается, ставится и коммитится в проект (`core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`, корневые файлы); установщик `setup/` не хранится, runtime и секреты — нет (решение 2026-12-09).
+- [x] Конфиги переносимые: `MODX_CORE_PATH` через `__DIR__`/`dirname`, в `core/config/<key>.inc.php` пути считаются от `dirname(__DIR__, 2)`, абсолютных путей нет (решение 2026-12-09).
 - [x] Согласовать имена каталогов по умолчанию: `xf44GrsdzKvq` (manager) и `PS7YoOo80` (connectors).
 - [x] Согласовать `MODX_TABLE_PREFIX`: `aR4huh_`.
 - [x] Согласовать `MODX_CONFIG_KEY`: `config-LicVSn`.
 - [x] Подтвердить путь `assets/static/elements/` и структуру папок. Решено: путь остаётся, меняется внутренняя структура.
+- [x] Структура чанков: `layout/menu/blocks/forms/tpl/common`, без `chunks/pages/`; шаблоны типов страниц в `templates/`, собираются из чанков (решение 2026-12-09).
 - [x] Перенести документацию в `docs/`; в корне — тонкие `README.md` и `AGENTS.md`.
 - [ ] Утвердить список системных настроек.
-- [ ] Утвердить группы/ключи ClientConfig («Контакты» с соцсетями, «SEO», «Шаблон», «Формы»).
-- [ ] Решить, создавать ли `menu` и `privacy` автоматически.
-- [ ] Решить судьбу FormIt-чанков (Fenom vs MODX-плейсхолдеры).
-- [ ] Утвердить формат `robots.txt` и `sitemap.xml`.
-- [ ] Согласовать прод-деплой без ядра в Git.
-- [ ] Согласовать версии extras.
+- [x] Утвердить базовые группы ClientConfig: «Контакты» (включая соцсети), «SEO», «Шаблон»; «Формы» и другие — после анализа макета перед интеграцией (решение 2026-12-09).
+- [x] Базовые ресурсы: `privacy` создаётся автоматически; отдельный ресурс-контейнер `menu` не создаётся, реализация меню — после анализа макета (решение 2026-12-09).
+- [x] MODX-плейсхолдеры `[[!+fi.*]]` — только в чанке формы, остальное на Fenom (решение 2026-12-09).
+- [x] `robots.txt` — статический текст без динамики; `sitemap.xml` исключает ресурсы с `searchable=0` через `&hideUnsearchable=`1`` (решение 2026-12-09).
+- [x] MIME для `sitemap.xml` — `application/xml` (решение 2026-12-09); XML content type переопределяется в bootstrap, `&forceXML` не использовать.
+- [x] Sitemap строится штатным `pdoSitemap`, без своего шаблона/сниппета (решение 2026-12-09).
+- [x] Прод-деплой: основные файлы из Git; `core/config/<key>.inc.php` переносится вручную и настраивается подключение к БД; пути переносимые, `site_url`/`http_host` — в System Settings (решение 2026-12-09; §14.4).
+- [x] Extras: обновляем до последних MODX 3-совместимых версий, проверяем совместимость и регресс, фиксируем проверенные версии в `docs/packages.md` (решение 2026-12-09).
 - [ ] Определить, нужен ли `tools/update-modx.sh` в v1.
-```
+- [x] Утвердить место ТЗ на интеграцию: `docs/tz-integration.md` (решение 2026-12-09); статусы `draft/approved/implemented`; интеграция без `approved` запрещена.
+- [x] Утверждение ТЗ на интеграцию — разработчик через статус `approved` в шапке + `Утвердил` и `Дата утверждения` (решение 2026-12-09).
+- [x] Утвердить формат ТЗ на интеграцию: Markdown по шаблону Приложения G; отдельный JSON-план не нужен (решение 2026-12-09).
+
+---
+
+## Приложение G. Шаблон ТЗ на интеграцию
+
+Файл `docs/ai/integration-tz-template.md` в стартере; при работе над проектом копируется в `docs/tz-integration.md`.
+
+````markdown
+# ТЗ на интеграцию: <название проекта>
+
+**Статус:** draft
+**Версия:** 1
+**Дата:** YYYY-MM-DD
+**Автор:** <агент>
+**Утвердил:** — (разработчик)
+**Дата утверждения:** —
+**Макет:** `verstka/`
+
+## 1. Исходные данные
+
+| Файл / папка | Что это | Важно для интеграции |
+|--------------|---------|----------------------|
+| `index.html` | ... | ... |
+| `style.css` | ... | ... |
+| `script.js` | ... | ... |
+| `fonts/`, `images/` | ... | ... |
+| `robots.txt`, `sitemap.xml` | ... | ... |
+
+## 2. Карта страниц и секций
+
+| № | Страница / секция | Якорь / id | Содержимое | Сейчас | Источник после интеграции |
+|---|-------------------|------------|------------|--------|---------------------------|
+| — | ... | ... | ... | HTML / JS | TV / MIGX / ClientConfig / ресурс / статика |
+
+## 3. Динамика
+
+| Блок | Статично | Редактируется | Почему |
+|------|----------|---------------|--------|
+| ... | ... | ... | ... |
+
+## 4. Редактируемые поля по блокам
+
+### 4.1. <Блок>
+
+| Поле | Тип | Где выводится | Источник | Обяз. | По умолчанию | При пустом |
+|------|-----|---------------|----------|-------|--------------|------------|
+| `field_name` | текст / многострочный / изображение / список / флаг / ссылка | ... | TV / MIGX / ClientConfig | да/нет | ... | не выводить / fallback / скрыть блок |
+
+## 5. Повторяемые блоки
+
+### 5.1. <Блок>
+
+| Поле | Тип | Описание | Обяз. |
+|------|-----|----------|-------|
+| ... | ... | ... | ... |
+
+- Количество: фиксировано (N) / произвольное.
+- Сортировка: поле `sort` / порядок создания.
+- Публикация: флаг `published`.
+- Вложенность: ... (например, работа → авто → фото).
+
+## 6. ClientConfig
+
+| Группа | Ключ | Тип | Значение по умолчанию | Где используется |
+|--------|------|-----|----------------------|------------------|
+| Контакты | `contact_phone` | textfield | ... | header, footer, booking |
+
+## 7. Ресурсы, меню, системные настройки
+
+| Ресурс | Alias | Шаблон | Parent | Hidemenu | Назначение |
+|--------|-------|--------|--------|----------|------------|
+| ... | ... | ... | ... | ... | ... |
+
+| Настройка | Значение | Зачем |
+|-----------|----------|-------|
+| `menu_parent` | ... | только если меню реализуется на pdoMenu; для лендинга настройка не нужна |
+
+## 8. Шаблоны, чанки, сниппеты
+
+| Файл | Имя в MODX | Category | Назначение |
+|------|------------|----------|------------|
+| `templates/base.template.tpl` | `Base` | Шаблоны | каркас простой страницы |
+| `templates/home.template.tpl` | `Home` | Шаблоны | главная, собирает `home_*` чанки |
+| `chunks/layout/header.chunk.tpl` | `header` | Каркас | шапка |
+| `chunks/blocks/home_hero.chunk.tpl` | `home_hero` | Блоки | секция главной |
+| ... | ... | ... | ... |
+
+## 9. Формы
+
+| Форма | Поля | Валидация | Hooks | EmailTpl | Privacy | Success / Error |
+|-------|------|-----------|-------|----------|---------|----------------|
+| ... | ... | ... | spam, email | ... | `privacy` | ... |
+
+## 10. Ассеты
+
+| Что | Откуда | Куда | Примечание |
+|-----|--------|------|------------|
+| CSS | `verstka/style.css` | `assets/css/site.css` | убрать дубль с инлайном |
+| JS | `verstka/script.js` | `assets/js/site.js` | ... |
+| Шрифты | `verstka/fonts/` | `assets/fonts/` | ... |
+| Изображения | `verstka/images/` | `assets/images/` | ... |
+
+## 11. SEO и поведение
+
+| Страница | Title | Description | OG | Canonical | JSON-LD |
+|----------|-------|-------------|----|-----------|---------|
+| ... | ... | ... | ... | ... | ... |
+
+Неизменяемые JS-хуки: `#works-grid`, `.nav-toggle`, `data-...`.
+
+## 12. Статичные элементы и жёсткие параметры
+
+| Что | Почему не редактируется |
+|-----|-------------------------|
+| Якоря секций | ломают навигацию |
+| Количество колонок таблицы | завязано на CSS |
+| ... | ... |
+
+## 13. План реализации
+
+1. Ассеты → `assets/`.
+2. Каркас: `head`, `header`, `footer`, `scripts`.
+3. Секции страниц — чанки в `blocks/`.
+4. Шаблоны типов страниц, собирающие секции.
+5. Поля: bootstrap (TV, ClientConfig, MIGX).
+6. Ресурсы и `privacy`; меню — по решению ТЗ (pdoMenu или иной вариант).
+7. Формы.
+8. SEO.
+9. Sync, bootstrap, проверка.
+
+## 14. Критерии приёмки
+
+- [ ] Все поля из раздела 4 существуют и редактируются.
+- [ ] Повторяемые блоки — MIGX/Collections, количество и сортировка по ТЗ.
+- [ ] Меню реализовано по ТЗ (pdoMenu для многостраничника или якоря для лендинга), формы — FormIt/FetchIt.
+- [ ] Контакты и бренд — только ClientConfig.
+- [ ] SEO заполнено, `verify.sh` проходит.
+
+## 15. Открытые вопросы и решения
+
+| № | Вопрос | Варианты | Решение | Кто / когда |
+|---|--------|----------|---------|-------------|
+| 1 | ... | ... | ... | ... |
+
+## Журнал версий
+
+| Версия | Дата | Что изменилось | Кто утвердил |
+|--------|------|----------------|--------------|
+| 1 | YYYY-MM-DD | первая версия | — |
+````
+
