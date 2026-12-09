@@ -1,4 +1,4 @@
-# Техническое задание: `my-modx-starter`
+J# Техническое задание: `my-modx-starter`
 
 **Статус:** черновик для обсуждения  
 **Дата:** 2026-12-08 (обновлено 2026-12-09)  
@@ -44,7 +44,7 @@
 
 ## 2. Что меняем принципиально
 
-1. **Стартер без MODX, проект — с MODX в Git (решение 2026-12-09).** Исходный стартер содержит только проект: элементы, ассеты, настройки, bootstrap, документацию, transport.zip extras. При первом запуске `fetch-modx.sh` скачивает advanced-архив, `first-run.sh` устанавливает MODX, после чего `start-local.sh` коммитит полученную раскладку: `core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`, корневые `index.php`/`config.core.php`/`ht.access`. Установщик `setup/` в Git не хранится и удаляется после установки. Не коммитятся runtime и секреты: `core/config/${MODX_CONFIG_KEY}.inc.php`, `core/cache/`, `setup/`, `.env`, дампы. Клон уже инициализированного проекта содержит ядро и не скачивает его; установщик доставляется только чтобы выполнить install/upgrade.
+1. **Стартер без MODX, проект — с MODX в Git (решение 2026-12-09).** Исходный стартер содержит только проект: элементы, ассеты, настройки, bootstrap, документацию, transport.zip extras. При первом запуске `fetch-modx.sh` скачивает advanced-архив, `first-run.sh` устанавливает MODX, после чего `start-local.sh` коммитит полученную раскладку: `core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`, корневые `index.php`/`config.core.php`/`ht.access`. Установщик `setup/` в Git не хранится и удаляется после установки. Не коммитятся runtime и секреты: `core/config/${MODX_CONFIG_KEY}.inc.php`, `core/cache/`, `setup/`, `.env`, дампы. Клон репозитория уже инициализированного проекта содержит ядро и не скачивает его; установщик доставляется только чтобы выполнить install/upgrade.
 2. **Новая структура внутри `assets/static/elements/`.** Путь остаётся как в `modx-starter`; меняется внутренняя раскладка папок (см. §11).
 3. **Fenom как основной синтаксис.** Шаблоны и чанки сайта пишутся на Fenom; MODX-теги `[[...]]` в них не используются (кроме документированных исключений вроде FormIt).
 4. **ClientConfig — единый источник клиентских настроек.** Телефоны, соцсети, SEO, логотип, тексты подвала — не хардкодятся в чанках. Email/тема форм добавляются отдельной группой только если формы есть в макете.
@@ -98,7 +98,7 @@
 4. Запускает advanced-установщик (`@advanced@`) в CLI: `php setup/index.php --installmode=new --config=setup/config.xml`.
 5. Удаляет runtime `/setup/` и проверяет: `${MODX_MANAGER_DIR}/` открывается, `${MODX_CONNECTORS_DIR}/system/phpthumb.php` существует, `${MODX_CONNECTORS_DIR}/config.core.php` существует; если имена не `manager`/`connectors`, старые `/manager/` и `/connectors/` отсутствуют.
 
-> В клоне уже инициализированного проекта (`core/` и manager/connectors есть, а config-файл — нет, он не в Git) first-run использует `inplace=1`/`unpacked=1`; `inplace=0`/`unpacked=0` — только при первой установке или восстановлении manager/connectors из `core.transport.zip`.
+> В клоне репозитория уже инициализированного проекта (`core/` и manager/connectors есть, а config-файл — нет, он не в Git) first-run использует `inplace=1`/`unpacked=1`; `inplace=0`/`unpacked=0` — только при первой установке или восстановлении manager/connectors из `core.transport.zip`.
 
 ### 3.4. Префикс таблиц
 
@@ -201,6 +201,7 @@ my-modx-starter/
 │   │   ├── resources.php         # robots, sitemap, privacy (ресурс menu не создаётся)
 │   │   └── tvs.php               # опционально: базовые TV
 │   ├── post-install.php          # home, default_template, HTTPS proxy
+│   ├── set-site-url.php          # MODX_SITE_URL/HTTP_HOST/BASE_URL после переноса
 │   ├── db-dump.sh
 │   ├── db-restore.sh
 │   └── verify.sh                 # проверка настроек/ресурсов/URL
@@ -254,6 +255,8 @@ core/export/
 core/import/
 core/xpdo/cache/
 assets/cache_image/
+.htaccess                           # генерируется из ht.access
+core/.htaccess                      # генерируется из core/ht.access
 assets/components/*
 uploads/
 .env
@@ -289,14 +292,14 @@ assets/static/elements/
 
 ## 5. Хранение, первичная заливка и обновление MODX
 
-Исходный стартер не содержит MODX. При первом запуске `fetch-modx.sh` скачивает и распаковывает advanced-архив, `first-run.sh` устанавливает MODX, после чего `start-local.sh` коммитит раскладку в проект (см. §4.1). Клон уже инициализированного проекта ядро не скачивает; установщик доставляется только когда нужно выполнить install/upgrade.
+Исходный стартер не содержит MODX. При первом запуске `fetch-modx.sh` скачивает и распаковывает advanced-архив, `first-run.sh` устанавливает MODX, после чего `start-local.sh` коммитит раскладку в проект (см. §4.1). Клон репозитория уже инициализированного проекта ядро не скачивает; установщик доставляется только когда нужно выполнить install/upgrade.
 
 ### 5.1. Переменные `.env`
 
 ```dotenv
 ## MODX distribution ##
 # 3.2.4 | latest
-MODX_VERSION=3.2.4
+MODX_VERSION=latest
 # advanced | traditional (см. ТЗ §3)
 MODX_DISTRIBUTION=advanced
 
@@ -317,6 +320,14 @@ MODX_DOWNLOAD_BASE=https://modx.s3.amazonaws.com/releases
 ## Окружение ##
 APP_ENV=local
 SITE_NAME=MODX Starter
+
+## URL окружения (только для tools/set-site-url.php; рантайм MODX читает конфиг) ##
+# Полный публичный URL с завершающим слешем. На первой установке можно не задавать.
+SITE_URL=https://example.com/
+# Хост без схемы — fallback, если SITE_URL не задан (локально — <папка>.localhost)
+HTTP_HOST=
+# Путь сайта, если он в подкаталоге; обычно /
+BASE_URL=/
 ```
 
 ### 5.2. Как определяется «последняя версия»
@@ -348,7 +359,7 @@ Traditional: ${MODX_DOWNLOAD_BASE}/${version}/modx-${version}-pl.zip
 1. Читает `.env`.
 2. Режимы:
    - **по умолчанию** (`core/` отсутствует) — первый запуск: скачать архив, распаковать `core/` и runtime `setup/`;
-   - **`--setup`** — доставить только установщик в runtime `setup/` (клон проекта без config-файла);
+   - **`--setup`** — доставить только установщик в runtime `setup/` (клон репозитория проекта без config-файла);
    - **`--force`** — заменить ядро (обновление версии или восстановление).
 3. Определяет версию (`MODX_VERSION` или `latest`).
 4. Скачивает zip в `.cache/modx/` (`curl -fL --retry 3`):
@@ -372,7 +383,7 @@ Traditional: ${MODX_DOWNLOAD_BASE}/${version}/modx-${version}-pl.zip
 11. Не трогает `core/config/${MODX_CONFIG_KEY}.inc.php`, `core/cache/`, `.env`, `assets/`.
 12. Валидирует имена каталогов: только `[a-zA-Z0-9_-]`, без `/`, `..`, пустых значений.
 
-**Критично:** при первой установке — `inplace=0`/`unpacked=0` (установщик создаёт manager/connectors/корневые файлы). В клоне уже инициализированного проекта, где эти файлы есть, а config-файла нет (он не в Git), — `inplace=1`/`unpacked=1`. Для traditional — `inplace=1`/`unpacked=1`.
+**Критично:** при первой установке — `inplace=0`/`unpacked=0` (установщик создаёт manager/connectors/корневые файлы). В клоне репозитория уже инициализированного проекта, где эти файлы есть, а config-файла нет (он не в Git), — `inplace=1`/`unpacked=1`. Для traditional — `inplace=1`/`unpacked=1`.
 
 **Важно:** все PHP/скрипты (`first-run.sh`, `install-extras.php`, `post-install.php`, sync, bootstrap) должны читать config-файл как `core/config/${MODX_CONFIG_KEY}.inc.php`, а не хардкодить `config.inc.php`.
 
@@ -433,7 +444,7 @@ $modx_processors_path = $modx_core_path . 'src/Revolution/Processors/';
 4. `MODX_CONFIG_KEY` одинаковый во всех трёх `config.core.php`; при смене ключа меняются все три файла и имя `core/config/<key>.inc.php`.
 5. Установщик может перезаписать `config.core.php` абсолютными путями — после install/upgrade `post-install.php` заново применяет переносимые шаблоны.
 6. `verify.sh` проверяет: в отслеживаемых конфигах нет абсолютных путей, `MODX_CORE_PATH` задан через `__DIR__`/`dirname`, ключ совпадает во всех файлах.
-7. `site_url` и `http_host` — это данные окружения, а не пути: при переносе их по-прежнему проверяем (§14.3), но конфиги править не нужно.
+7. `site_url`, `http_host` и `base_url` — это данные окружения, а не пути: они живут в том же конфиге (`MODX_SITE_URL`/`MODX_HTTP_HOST`/`MODX_BASE_URL`), но после переноса обновляются `tools/set-site-url.php`, а не ручной правкой (§14.3). Блок путей конфига при этом не трогается.
 
 ---
 
@@ -462,7 +473,7 @@ $modx_processors_path = $modx_core_path . 'src/Revolution/Processors/';
 ### 6.2. `tools/first-run.sh` (внутри контейнера)
 
 ```text
-1. Создать .htaccess из ht.access, core/.htaccess из core/ht.access.
+1. Создать .htaccess из ht.access, core/.htaccess из core/ht.access (до установки; после успешной установки проверить повторно — идемпотентно).
 2. Создать и проверить права на core/cache, core/cache/${MODX_CONFIG_KEY}/setup/,
    core/config, core/export, core/import, core/packages, assets/components, assets/uploads.
    Каталог core/cache/${MODX_CONFIG_KEY}/setup/ нужен setup при нестандартном
@@ -474,7 +485,7 @@ $modx_processors_path = $modx_core_path . 'src/Revolution/Processors/';
       в Git setup/ не попадает;
    b. убедиться, что core/ на месте; определить режим:
       если ${MODX_MANAGER_DIR}/index.php уже есть — inplace=1, unpacked=1
-      (клон инициализированного проекта: файлы в Git, не хватает только config);
+      (клон репозитория инициализированного проекта: файлы в Git, не хватает только config);
       иначе — inplace=0, unpacked=0 (первая установка: установщик создаёт
       manager/connectors/корневые файлы из core.transport.zip);
    c. сгенерировать setup/config.xml с context_mgr_path/url,
@@ -485,13 +496,16 @@ $modx_processors_path = $modx_core_path . 'src/Revolution/Processors/';
    e. проверить core/config/${MODX_CONFIG_KEY}.inc.php и наличие
       ${MODX_MANAGER_DIR}/index.php, ${MODX_CONNECTORS_DIR}/index.php,
       их config.core.php.
-5. Удалить runtime setup/ (в Git его нет; при следующем install скачается заново).
+5. Удалить runtime setup/ (в Git его нет; при следующем install скачается заново);
+   идемпотентно создать `.htaccess` из `ht.access` и `core/.htaccess` из
+   `core/ht.access`, если их ещё нет (после установки).
 6. Установить extras из packages/.
 7. Импортировать static elements из assets/static/elements/.
 8. Запустить tools/site-bootstrap.php.
 9. Запустить tools/post-install.php: переписать пути в config.core.php и
    core/config/${MODX_CONFIG_KEY}.inc.php на переносимые (§5.5), настроить
-   HTTP_HOST/HTTPS и default_template.
+   HTTP_HOST/HTTPS и default_template. Если задан `SITE_URL`/`HTTP_HOST` —
+   прогнать `tools/set-site-url.php`, чтобы зафиксировать URL окружения.
 10. Очистить кэш.
 ```
 
@@ -568,7 +582,7 @@ $modx_processors_path = $modx_core_path . 'src/Revolution/Processors/';
 
 ### 7.4. Что не трогаем
 
-- `site_url`, `http_host`, `base_url` — их выставляет установщик под `HTTP_HOST` (и патч `X-Forwarded-Proto`).
+- `site_url`, `http_host`, `base_url` — не системные настройки БД, а константы `MODX_SITE_URL`/`MODX_HTTP_HOST`/`MODX_BASE_URL` в `core/config/${MODX_CONFIG_KEY}.inc.php`. Установщик пишет их под `HTTP_HOST`; после переноса/смены хоста их обновляет `tools/set-site-url.php` (не ручная правка).
 - `manager_url`, `connectors_url`, `manager_path`, `connectors_path` — определяются именами каталогов `MODX_MANAGER_DIR` / `MODX_CONNECTORS_DIR`; вручную не править.
 - `core/config/${MODX_CONFIG_KEY}.inc.php` — генерируется установщиком, в Git не хранится (содержит доступы к БД).
 - Само ядро (`core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`) — наоборот, в Git хранится; править его файлы руками нельзя, обновление — только через `fetch-modx.sh`/`update-modx.sh`. Установщик `setup/` в Git не хранится и удаляется после install/upgrade.
@@ -1156,7 +1170,7 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 - `docs/fenom.md` — синтаксис, примеры, ловушки, FormIt.
 - `docs/clientconfig.md` — группы/ключи, как добавить, кэш.
 - `docs/seo.md` — title/description/OG/canonical/robots/sitemap, SEO Suite.
-- `docs/deploy.md` — прод: файлы из Git, ручной `core/config/<key>.inc.php` (БД), CI, БД.
+- `docs/deploy.md` — прод: перенос архивом вручную, ручной `core/config/<key>.inc.php` (БД), импорт дампа; без Git/CI.
 - `docs/troubleshooting.md` — типовые ошибки.
 - `docs/packages.md` — матрица extras (бывший `PACKAGES.md`).
 - `docs/static-elements.md` — структура static elements (бывший `STATIC_ELEMENTS.md`).
@@ -1167,7 +1181,7 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 
 ---
 
-## 14. Git, переносимость, деплой
+## 14. Git, переносимость, перенос на прод
 
 ### 14.1. Отвязка от стартера
 
@@ -1193,6 +1207,7 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 /core/xpdo/cache/
 /assets/cache_image/
 /.htaccess               # генерируется first-run из ht.access
+/core/.htaccess          # генерируется first-run из core/ht.access
 /.modx-version
 /.cache/
 
@@ -1223,7 +1238,7 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 .DS_Store
 ```
 
-**Не игнорировать** ядро (`core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`, корневые файлы), появившееся после первого запуска, и `assets/**/*.png|jpg|svg|webp` — иначе клон останется без MODX и картинок (известная ловушка старого стартера). Игнорировать только runtime (`core/cache/`, `core/config/*.inc.php`, `/setup/`), `uploads/` и `assets/components/`.
+**Не игнорировать** ядро (`core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`, корневые файлы), появившееся после первого запуска, и `assets/**/*.png|jpg|svg|webp` — иначе клон репозитория проекта останется без MODX и картинок (известная ловушка старого стартера). Игнорировать только runtime (`core/cache/`, `core/config/*.inc.php`, `/setup/`), `uploads/` и `assets/components/`.
 
 `packages/*.transport.zip` и `core/packages/*.transport.zip` — коммитить.
 
@@ -1233,26 +1248,72 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 2. Забрать дамп (флешка/облако).
 3. На другой машине: `./start-local.sh` (ядро уже в Git, `first-run.sh` установит его в БД и импортирует элементы).
 4. `./tools/db-restore.sh dumps/modx-….sql`.
-5. Если имя папки/хост отличается — проверить `site_url` / `http_host` в System Settings. Пути в конфигах переносимые (§5.5), править их не нужно; `manager_url` / `connectors_url` считаются от имён каталогов.
+5. Если имя папки/хост отличается — выполнить `php tools/set-site-url.php` (значения из `.env` `SITE_URL`/`HTTP_HOST`/`BASE_URL` или аргументы). Пути в конфигах переносимые (§5.5), править их не нужно; `manager_url` / `connectors_url` считаются от имён каталогов.
 6. `MODX_VERSION`, `MODX_MANAGER_DIR`, `MODX_CONNECTORS_DIR`, `MODX_TABLE_PREFIX` в `.env` должны совпадать на обеих машинах.
 
-### 14.4. Production
+### 14.4. Production (перенос архивом)
 
-Деплой:
+Деплоя через Git/CI нет: файлы на прод переносятся **архивом вручную**, конфиг с доступами к БД правится на месте, дамп импортируется вручную. Никакого deploy-пайплайна в проекте нет.
 
-1. **Основные файлы — из Git:** `core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`, корневые файлы, `assets/` (включая `assets/static/elements/`), `tools/`, `packages/`, документация. Отдельная установка ядра на сервере не нужна.
-2. **`core/config/${MODX_CONFIG_KEY}.inc.php` переносится вручную** (в Git не хранится — содержит доступы). В нём настраивается подключение к БД:
-   - `$database_type`, `$database_server`, `$database_connection_charset`;
-   - `$dbase`, `$database_user`, `$database_password`, `$database_dsn`;
-   - `$table_prefix` — должен совпадать с фактическим префиксом таблиц на сервере;
-   - `$site_id`, `$site_sessionname`, `$uuid` — из перенесённого конфига/дампа либо сгенерированные при чистой установке.
-3. **Пути в конфиге менять не нужно** — они переносимые (§5.5). `MODX_CONFIG_KEY` в корневом/manager/connectors `config.core.php` должен совпадать с именем файла конфига.
-4. **`site_url` и `http_host` — это настройки в БД (System Settings), а не в конфиге.** Если БД развёрнута из локального дампа, выставить прод-домен и протокол.
-5. **`.env` на проде — только для инструментов** (`tools/*`), не для рантайма MODX; секреты не коммитить.
-6. **После деплоя:** очистить кэш, `tools/modx-sync-static-elements.php --no-delete --clear-cache`, bootstrap с `--force` только осознанно. CI `POST_DEPLOY_SCRIPT` проверить: путь static elements не изменился.
-7. **Обновление ядра MODX** приходит коммитом из Git; конфиг сохраняется. Если нужен upgrade — временный `setup/` доставляется и удаляется после (§5.4).
+1. **Собрать архив на локальной машине из рабочей копии** (не `git archive` — иначе не попадут config и extras). Включить: `core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`, корневые файлы, `assets/` (включая `assets/static/elements/` и `assets/components/`), `core/components/`, `tools/`, `packages/`, документацию, `core/config/${MODX_CONFIG_KEY}.inc.php`. Исключить: `.git/`, `.env`, `core/cache/`, `core/export/`, `core/import/`, `core/xpdo/cache/`, `setup/`, `dumps/*.sql`, `.docker/`.
+   - `core/components/` и `assets/components/` в Git не хранятся, но на локальной машине они есть; без них extras не заработают — в архив их включаем.
+   - `uploads/` переносить отдельно (`rsync`/`scp`), если на проде нужны пользовательские файлы.
+2. **Распаковать архив на проде** в каталог сайта.
+3. **Настроить `core/config/${MODX_CONFIG_KEY}.inc.php`:** заменить только доступы к БД — `$database_server`, `$dbase`, `$database_user`, `$database_password`, `$database_dsn`, при необходимости `$database_type`/`$database_connection_charset`. Оставить `$table_prefix`, `$site_id`, `$site_sessionname`, `$uuid`; пути не трогать — они переносимые (§5.5). `MODX_CONFIG_KEY` во всех `config.core.php` должен совпадать с именем файла.
+4. **Импортировать БД вручную:** полный дамп (structure + data) через `mysql`/phpMyAdmin. Проверить, что префикс таблиц совпадает с `$table_prefix`.
+5. **Создать `.htaccess` и права:** `cp ht.access .htaccess`, `cp core/ht.access core/.htaccess`; проверить запись в `core/cache`, `core/config`, `core/export`, `core/import`, `core/packages`, `assets/components`, `assets/uploads`.
+6. **Выставить URL окружения:** `php tools/set-site-url.php --site-url=https://example.com/ --http-host=example.com` (§14.5) или поправить `$http_host`/`$modx_base_url` в конфиге вручную. Это разовая утилита, не деплой-скрипт.
+7. **Очистить кэш:** удалить `core/cache/*` (или manager → Clear Cache).
+8. **Проверить:** сайт, `/${MODX_MANAGER_DIR}/`, `/${MODX_CONNECTORS_DIR}/`; `site_url` — с https и завершающим слешем; вход в manager.
+9. **Безопасность:** сменить админский пароль, включить 2FA/ограничение доступа к manager; `setup/` на проде быть не должно.
 
-Компромисс: репозиторий тяжелее (ядро ~15–25 МБ + packages), зато клон, локальный стенд и прод используют одну и ту же раскладку без отдельной установки ядра. Риск конфликтов при обновлении закрывается тем, что ядро меняется только `update-modx.sh` отдельным коммитом, а runtime/секреты исключены из Git.
+Если static elements в архиве новее дампа — после импорта выполнить `php tools/modx-sync-static-elements.php --no-delete --clear-cache` (файлы → БД). Если дамп снят после sync, шаг не нужен.
+
+**Не запускать на проде:** `start-local.sh`, `first-run.sh` (это локальный Docker и чистая установка), `post-install.php` (перезаписывает главную страницу), `site-bootstrap.php --force` (перезаписывает настройки/TV) — только осознанно.
+
+**Обновление ядра MODX:** выполняется на локальном стенде (`update-modx.sh`), затем `core/` и manager/connectors переносятся на прод тем же архивом; конфиг и БД сохраняются. Если нужен upgrade БД — временный `setup/` доставляется и удаляется после (§5.4); после upgrade снова прогнать `tools/set-site-url.php`.
+
+Компромисс: репозиторий тяжелее (ядро ~15–25 МБ + packages), зато локальный стенд и прод (перенос архивом) используют одну и ту же раскладку без отдельной установки ядра. Риск конфликтов при обновлении закрывается тем, что ядро меняется только `update-modx.sh` отдельно, а runtime/секреты исключены из Git.
+
+### 14.5. `tools/set-site-url.php`
+
+Назначение: после переноса проекта на другой хост (прод, другая машина) выставить URL окружения, не трогая БД и не редактируя конфиг руками.
+
+Важно: `site_url`, `http_host`, `base_url` — **не** записи в `system_settings`, а константы `MODX_SITE_URL` / `MODX_HTTP_HOST` / `MODX_BASE_URL`, которые установщик генерирует в `core/config/${MODX_CONFIG_KEY}.inc.php`. Поэтому `db-restore` их не обновляет, а System Settings их не содержит.
+
+```bash
+# значения из .env (SITE_URL, HTTP_HOST, BASE_URL, SITE_SCHEME)
+php tools/set-site-url.php
+
+# явно
+php tools/set-site-url.php --site-url=https://example.com/ --http-host=example.com
+php tools/set-site-url.php --site-url=https://example.com/sub/ --base-url=/sub/
+php tools/set-site-url.php --dry-run
+```
+
+Что делает:
+
+1. Читает `config.core.php`, находит `core/config/${MODX_CONFIG_KEY}.inc.php` (БД не нужна).
+2. Берёт значения: аргументы → `.env` (`SITE_URL`, `HTTP_HOST`, `BASE_URL`, `SITE_SCHEME`).
+3. Нормализует: `site_url` — схема + хост + путь с завершающим слешем; `http_host` — без схемы и пути; `base_url` — путь с ведущим/завершающим слешем.
+4. Идемпотентно заменяет managed-блок в начале конфига:
+
+   ```php
+   /* BEGIN set-site-url.php (managed) */
+   if (!defined('MODX_URL_SCHEME')) { define('MODX_URL_SCHEME', 'https://'); }
+   $http_host = 'example.com';
+   if (!defined('MODX_HTTP_HOST')) { define('MODX_HTTP_HOST', 'example.com'); }
+   if (!defined('MODX_SITE_URL')) { define('MODX_SITE_URL', 'https://example.com/'); }
+   /* END set-site-url.php (managed) */
+   ```
+
+   и синхронизирует `$http_host` / `$modx_base_url`.
+5. Чистит `core/cache/system_settings/` (в системных настройках могут быть `{site_url}`-плейсхолдеры).
+6. Пишет файл атомарно (tmp + rename); `--dry-run` только показывает старые/новые значения и ничего не меняет.
+
+Повторный запуск безопасен. После `fetch-modx.sh --force` / upgrade установщик может перезаписать конфиг — прогнать скрипт снова. `site_url` — с завершающим слешем; если сайт в подкаталоге, задать путь в `SITE_URL` или `--base-url`.
+
+Это утилита, а не деплой-процесс: файлы на прод всё равно переносятся архивом вручную, дамп импортируется вручную (§14.4).
 
 ---
 
@@ -1363,7 +1424,7 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 ### 17.3. Критерии приёмки стартера
 
 1. Исходный стартер не содержит MODX; первый `./start-local.sh` скачивает, ставит и коммитит раскладку, после чего сайт и manager работают без ручных шагов.
-2. Версия MODX фиксируется в `.env` и в закоммиченном `core/`; клон инициализированного проекта не скачивает ядро; `${MODX_MANAGER_DIR}`/`${MODX_CONNECTORS_DIR}` работают, старые `/manager/`/`/connectors/` — 404.
+2. Версия MODX фиксируется в `.env` и в закоммиченном `core/`; клон репозитория инициализированного проекта не скачивает ядро; `${MODX_MANAGER_DIR}`/`${MODX_CONNECTORS_DIR}` работают, старые `/manager/`/`/connectors/` — 404.
 3. Fenom работает в шаблонах и чанках.
 4. ClientConfig создаётся и выводится в шаблоне.
 5. `robots.txt` и `sitemap.xml` работают как ресурсы.
@@ -1381,7 +1442,7 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 |------|------------|-----------|
 | 0 | Утвердить ТЗ, ответить на открытые вопросы | Согласованная спецификация |
 | 1 | Скелет репозитория без MODX, `.gitignore`, `.env.example`, README | Каркас репозитория |
-| 2 | `fetch-modx.sh` (первый запуск скачивает advanced; `--setup` доставляет установщик; `--force` обновляет), `first-run.sh` (`inplace=0`/`unpacked=0` при первой установке), `post-install.php` (переносимые пути), коммит раскладки в проект | MODX скачан, установлен и лежит в Git проекта; конфиги без абсолютных путей; установщик не коммитится; повторный клон поднимается |
+| 2 | `fetch-modx.sh` (первый запуск скачивает advanced; `--setup` доставляет установщик; `--force` обновляет), `first-run.sh` (`inplace=0`/`unpacked=0` при первой установке), `post-install.php` (переносимые пути), коммит раскладки в проект | MODX скачан, установлен и лежит в Git проекта; конфиги без абсолютных путей; установщик не коммитится; повторный клон репозитория проекта поднимается |
 | 3 | `settings.php`, `fenom.php`, content types | Базовые настройки и Fenom |
 | 4 | `clientconfig.php`, `resources.php` | ClientConfig + robots/sitemap |
 | 5 | `assets/static/elements/`, шаблоны типов страниц и чанки, sync | Рабочие `Base`/`Home`-шаблоны, собранные из чанков |
@@ -1413,7 +1474,7 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 | Исходники в `assets/static/` доступны по HTTP | `assets/static/.htaccess` с `Require all denied`, проверка в `verify.sh` |
 | Разные версии MODX на машинах | `MODX_VERSION` в `.env`, `.modx-version` |
 | Абсолютные пути в конфигах ломают перенос между машинами | `post-install.php` переписывает `config.core.php` и `core/config/<key>.inc.php` на `__DIR__`/`dirname`; `verify.sh` проверяет отсутствие абсолютных путей |
-| Ручной `core/config/<key>.inc.php` на проде расходится с БД | Чек-лист §14.4: host, db, user, password, DSN, table_prefix; после деплоя проверить подключение и очистить кэш |
+| Ручной `core/config/<key>.inc.php` на проде расходится с БД | Чек-лист §14.4: host, db, user, password, DSN, table_prefix; после переноса проверить подключение и очистить кэш |
 | Смена `MODX_TABLE_PREFIX` после установки | Задавать до install; после — только миграция БД |
 | Обновление extras ломает MODX 3 | Перед обновлением проверять совместимость, прогонять регресс (меню, формы, MIGX, Fenom, sitemap); проверенные версии фиксировать в `docs/packages.md` |
 | Интеграция начата без утверждённого ТЗ | Gate в `.cursor/rules/verstka-integration.mdc` и `docs/agents.md`; статус в шапке ТЗ; ревью коммитов |
@@ -1608,7 +1669,7 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 
 Решено (2026-12-09): ТЗ на интеграцию утверждает разработчик, меняя статус в шапке на `approved` и заполняя `Утвердил` и `Дата утверждения`; отдельная подпись не нужна, коммит — для истории (§20.6).
 
-Решено (2026-12-09): прод-деплой — основные файлы из Git, `core/config/<key>.inc.php` переносится вручную и в нём настраивается подключение к БД; пути не правятся (переносимые), `site_url`/`http_host` — в System Settings (§14.4).
+Решено (2026-12-09): деплоя через Git/CI нет. Файлы на прод переносятся архивом вручную; `core/config/<key>.inc.php` правится на месте (доступы к БД), дамп импортируется вручную. Пути не правятся (переносимые), `site_url`/`http_host`/`base_url` — константы этого конфига, при необходимости обновляются `tools/set-site-url.php` (§14.4–14.5).
 
 1. **Список системных настроек:** какой финальный набор? (ТЗ даёт базовый.)
 
@@ -1625,7 +1686,9 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 | `tools/modx-sync-static-elements.php` | Сохранить, использовать `assets/static/elements/` |
 | `tools/sync-static.sh` | Путь не меняется; убрать необходимость `--elements-path` |
 | `tools/post-install.php` | Сохранить, использовать `${MODX_CONFIG_KEY}`, дополнить/влить в bootstrap |
-| `tools/db-dump.sh` / `db-restore.sh` | Сохранить |
+| `tools/set-site-url.php` | Новый: идемпотентно выставляет `MODX_SITE_URL`/`MODX_HTTP_HOST`/`MODX_BASE_URL` в `core/config/<key>.inc.php` после переноса |
+| `tools/db-dump.sh` / `db-restore.sh` | Сохранить для локального переноса офис ↔ дом (Docker); на проде импорт дампа вручную |
+| `.gitlab-ci.yml` / GitLab-деплой | Не переносить: на прод файлы попадают архивом вручную, CI-деплой не используется |
 | `README.md` | Сделать коротким входом; детали — в `docs/README.md` |
 | `AGENTS.md` | Короткий указатель; полные правила — `docs/agents.md` |
 | `PACKAGES.md` | Перенести в `docs/packages.md`, обновить пояснения |
@@ -1808,7 +1871,7 @@ Sitemap: [[++site_url]]sitemap.xml
 - [x] `robots.txt` — статический текст без динамики; `sitemap.xml` исключает ресурсы с `searchable=0` через `&hideUnsearchable=`1`` (решение 2026-12-09).
 - [x] MIME для `sitemap.xml` — `application/xml` (решение 2026-12-09); XML content type переопределяется в bootstrap, `&forceXML` не использовать.
 - [x] Sitemap строится штатным `pdoSitemap`, без своего шаблона/сниппета (решение 2026-12-09).
-- [x] Прод-деплой: основные файлы из Git; `core/config/<key>.inc.php` переносится вручную и настраивается подключение к БД; пути переносимые, `site_url`/`http_host` — в System Settings (решение 2026-12-09; §14.4).
+- [x] Прод: перенос архивом вручную (без Git/CI); `core/config/<key>.inc.php` правится на месте (доступы к БД), дамп импортируется вручную; пути переносимые, `site_url`/`http_host`/`base_url` — константы конфига, при необходимости `tools/set-site-url.php` (решение 2026-12-09; §14.4–14.5).
 - [x] Extras: обновляем до последних MODX 3-совместимых версий, проверяем совместимость и регресс, фиксируем проверенные версии в `docs/packages.md` (решение 2026-12-09).
 - [ ] Определить, нужен ли `tools/update-modx.sh` в v1.
 - [x] Утвердить место ТЗ на интеграцию: `docs/tz-integration.md` (решение 2026-12-09); статусы `draft/approved/implemented`; интеграция без `approved` запрещена.
