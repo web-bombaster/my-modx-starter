@@ -10,7 +10,7 @@
 
 ## Быстрый старт
 
-> Этап 1 — каркас репозитория: установка MODX и bootstrap ещё не реализованы, команды ниже появятся по мере готовности (см. «Статус»).
+> Этап 2: установка MODX уже реализована (`fetch-modx.sh` → `first-run.sh`); extras, static elements, bootstrap и полноценный `verify` — следующие этапы.
 
 ```bash
 cp .env.example .env
@@ -29,4 +29,4 @@ cp .env.example .env
 
 ## Статус
 
-Этап 1 — каркас репозитория. Установка MODX и bootstrap ещё не реализованы; `verify.sh` пока проверяет только каркас.
+Этап 2 — установка MODX: `start-local.sh` скачивает advanced-раскладку, ставит MODX и выполняет базовые проверки. Extras, static elements, bootstrap и полноценный `verify` — следующие этапы.
