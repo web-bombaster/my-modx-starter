@@ -27,6 +27,7 @@ $phone = $modx->getOption('contact_phone');
 
 - не хранить пароли/API-ключи;
 - не дублировать контакты в TV/чанках;
-- `xtype` — `textfield`, не `text`;
+- `xtype` — `textfield`, не `text`; `image`/`file` — пути относительно media source (`images/logo.svg`), не `/assets/...`;
+- `image`/`file` получают `source` = `default_media_source`; ClientConfig сам префиксует URL;
 - значение менять только если новое/пустое/`--force`;
 - после bootstrap очищать кэш ClientConfig.

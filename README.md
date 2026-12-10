@@ -10,7 +10,7 @@
 
 ## Быстрый старт
 
-> Этап 3: установка MODX, extras, настройки, Fenom, media source и content types реализованы; ClientConfig, resources, TV, static elements и полноценный `verify` — следующие этапы.
+> Этап 4: установка MODX, extras, настройки, Fenom, media source, content types, ClientConfig и ресурсы реализованы; TV, static elements и полноценный `verify` — следующие этапы.
 
 ```bash
 cp .env.example .env
@@ -29,4 +29,4 @@ cp .env.example .env
 
 ## Статус
 
-Этап 3 — установка MODX, extras и базовый bootstrap: `start-local.sh` ставит MODX, transport.zip из `packages/`, применяет настройки, Fenom, media source и content types. ClientConfig, resources, TV, static elements и полноценный `verify` — следующие этапы.
+Этап 4 — установка MODX, extras и bootstrap: `start-local.sh` ставит MODX, transport.zip из `packages/`, применяет настройки, Fenom, media source, content types, ClientConfig и ресурсы `robots`/`sitemap`/`privacy`. TV, static elements и полноценный `verify` — следующие этапы.

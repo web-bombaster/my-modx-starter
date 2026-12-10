@@ -185,6 +185,7 @@ function starter_apply_settings($modx, array $settings, bool $dryRun): int
         if (!$setting->save()) {
             throw new RuntimeException("Cannot save system setting: {$key}");
         }
+        $modx->setOption($key, (string)$value);
         $count++;
     }
     return $count;
@@ -283,4 +284,164 @@ function starter_apply_media_sources($modx, array $config, string $projectRoot, 
     }
 
     return $count + 1;
+}
+
+function starter_clientconfig_xtype(string $xtype): string
+{
+    return match ($xtype) {
+        'image' => 'modx-panel-tv-image',
+        'file' => 'modx-panel-tv-file',
+        'checkbox' => 'xcheckbox',
+        'text' => 'textfield',
+        default => $xtype,
+    };
+}
+
+function starter_apply_clientconfig($modx, array $groups, bool $dryRun, bool $force): int
+{
+    $modelPath = rtrim(MODX_CORE_PATH, '/') . '/components/clientconfig/model/';
+    if (!is_dir($modelPath . 'clientconfig')) {
+        throw new RuntimeException('ClientConfig is not installed; install extras first');
+    }
+    $modx->addPackage('clientconfig', $modelPath);
+
+    $defaultSource = (int)$modx->getOption('default_media_source', null, 1);
+    $count = 0;
+    $groupOrder = 0;
+
+    foreach ($groups as $groupLabel => $settings) {
+        $groupOrder++;
+        $group = $modx->getObject('cgGroup', ['label' => $groupLabel]);
+        if ($dryRun) {
+            echo "[dry-run] " . ($group ? 'update' : 'create') . " ClientConfig group {$groupLabel}\n";
+        } else {
+            if (!$group) {
+                $group = $modx->newObject('cgGroup');
+                $group->set('label', $groupLabel);
+                $group->set('description', '');
+            }
+            $group->set('sortorder', $groupOrder);
+            if (!$group->save()) {
+                throw new RuntimeException("Cannot save ClientConfig group: {$groupLabel}");
+            }
+        }
+
+        $settingOrder = 0;
+        foreach ($settings as $key => $definition) {
+            $settingOrder++;
+            $label = (string)($definition[0] ?? $key);
+            $xtype = starter_clientconfig_xtype((string)($definition[1] ?? 'textfield'));
+            $value = (string)($definition[2] ?? '');
+            $source = in_array($xtype, ['modx-panel-tv-image', 'modx-panel-tv-file'], true)
+                ? $defaultSource
+                : 0;
+
+            $setting = $modx->getObject('cgSetting', ['key' => $key]);
+            $isNew = !$setting;
+
+            if ($dryRun) {
+                echo "[dry-run] " . ($isNew ? 'create' : 'update') . " ClientConfig setting {$key}\n";
+                $count++;
+                continue;
+            }
+
+            if (!$setting) {
+                $setting = $modx->newObject('cgSetting');
+                $setting->set('key', $key);
+                $setting->set('value', '');
+                $setting->set('description', '');
+            }
+
+            $setting->set('label', $label);
+            $setting->set('xtype', $xtype);
+            $setting->set('is_required', 0);
+            $setting->set('sortorder', $settingOrder);
+            $setting->set('default', $value);
+            $setting->set('group', $group ? (int)$group->get('id') : 0);
+            $setting->set('options', (string)$setting->get('options'));
+            $setting->set('process_options', 0);
+            $setting->set('source', $source);
+
+            $currentValue = (string)$setting->get('value');
+            if ($isNew || $force || $currentValue === '') {
+                $setting->set('value', $value);
+            }
+
+            if (!$setting->save()) {
+                throw new RuntimeException("Cannot save ClientConfig setting: {$key}");
+            }
+            $count++;
+        }
+    }
+
+    if (!$dryRun) {
+        $modx->cacheManager->delete('clientconfig', [\xPDO\xPDO::OPT_CACHE_KEY => 'system_settings']);
+    }
+
+    return $count;
+}
+
+function starter_apply_resources($modx, array $resources, bool $dryRun, bool $force): int
+{
+    $typeMap = [];
+    foreach ($modx->getCollection(\MODX\Revolution\modContentType::class) as $contentType) {
+        $typeMap[(string)$contentType->get('name')] = (int)$contentType->get('id');
+    }
+
+    $count = 0;
+    foreach ($resources as $data) {
+        $alias = (string)$data['alias'];
+        $typeName = (string)$data['content_type'];
+        if (!isset($typeMap[$typeName])) {
+            throw new RuntimeException("Content type not found: {$typeName}");
+        }
+
+        $parent = (int)($data['parent'] ?? 0);
+        $resource = $modx->getObject(\MODX\Revolution\modResource::class, [
+            'alias' => $alias,
+            'parent' => $parent,
+            'deleted' => 0,
+        ]);
+        $isNew = !$resource;
+
+        if ($dryRun) {
+            echo "[dry-run] " . ($isNew ? 'create' : 'update') . " resource {$alias}\n";
+            $count++;
+            continue;
+        }
+
+        if (!$resource) {
+            $resource = $modx->newObject(\MODX\Revolution\modDocument::class);
+            $resource->set('class_key', \MODX\Revolution\modDocument::class);
+            $resource->set('context_key', 'web');
+            $resource->set('createdon', time());
+            $resource->set('publishedon', time());
+            $resource->set('content', '');
+        }
+
+        $resource->set('pagetitle', (string)$data['pagetitle']);
+        $resource->set('alias', $alias);
+        $resource->set('parent', $parent);
+        $resource->set('template', (int)($data['template'] ?? 0));
+        $resource->set('content_type', $typeMap[$typeName]);
+        $resource->set('isfolder', (int)($data['isfolder'] ?? 0));
+        $resource->set('published', (int)($data['published'] ?? 1));
+        $resource->set('hidemenu', (int)($data['hidemenu'] ?? 0));
+        $resource->set('searchable', (int)($data['searchable'] ?? 1));
+        $resource->set('cacheable', (int)($data['cacheable'] ?? 1));
+        $resource->set('richtext', (int)($data['richtext'] ?? 0));
+
+        $content = (string)($data['content'] ?? '');
+        $currentContent = (string)$resource->get('content');
+        if ($isNew || $force || $currentContent === '') {
+            $resource->set('content', $content);
+        }
+
+        if (!$resource->save()) {
+            throw new RuntimeException("Cannot save resource: {$alias}");
+        }
+        $count++;
+    }
+
+    return $count;
 }

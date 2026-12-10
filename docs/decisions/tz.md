@@ -872,7 +872,7 @@ ClientConfig — единственное место для клиентских
 - Заполнять `value` и `default`.
 - Значение менять только если новое/пустое/`--force`; иначе не затирать правки клиента.
 - `checkbox` хранит `1`/`0`.
-- `image` — путь от корня (`/assets/images/logo.svg`).
+- `image`/`file` — путь относительно media source (`default_media_source`, обычно Filesystem): `images/logo.svg` даёт `/assets/images/logo.svg` (ClientConfig префиксует URL сам).
 - `is_required=0`, `process_options=0`.
 - `sortorder` для групп и ключей.
 - `description` — подсказка редактору.
@@ -2011,7 +2011,7 @@ $groups = [
     'SEO' => [
         'seo_title_suffix' => ['Суффикс title', 'textfield', ''],
         'seo_default_description' => ['Description по умолчанию', 'textarea', ''],
-        'seo_og_image' => ['OG-картинка', 'image', '/assets/images/og.jpg'],
+        'seo_og_image' => ['OG-картинка', 'image', 'images/og.jpg'],
         'seo_yandex_verification' => ['Яндекс: подтверждение', 'textfield', ''],
         'seo_google_verification' => ['Google: подтверждение', 'textfield', ''],
         'seo_noindex_site' => ['Запретить индексацию', 'checkbox', '0'],
@@ -2019,7 +2019,7 @@ $groups = [
     'Шаблон' => [
         'brand_name' => ['Название бренда', 'textfield', 'MODX Starter'],
         'brand_tagline' => ['Слоган', 'textfield', ''],
-        'brand_logo' => ['Логотип', 'image', '/assets/images/logo.svg'],
+        'brand_logo' => ['Логотип', 'image', 'images/logo.svg'],
         'layout_theme_color' => ['theme-color', 'textfield', '#ffffff'],
         'layout_header_cta_text' => ['Текст CTA в шапке', 'textfield', 'Связаться'],
         'layout_header_cta_url' => ['Ссылка CTA в шапке', 'textfield', '#'],

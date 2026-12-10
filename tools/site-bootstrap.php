@@ -2,8 +2,8 @@
 /**
  * Entry point for the starter bootstrap.
  *
- * Stage 3: applies base settings, Fenom, media source and content types.
- * clientconfig/resources/tvs are applied on later stages.
+ * Stage 3–4: applies base settings, Fenom, media source, content types,
+ * ClientConfig and base resources. TVs are applied on stage 5.
  *
  * Usage: php tools/site-bootstrap.php [--dry-run] [--force]
  */
@@ -73,9 +73,21 @@ try {
     $count = starter_apply_content_types($modx, $contentTypes, $dryRun);
     echo "[site-bootstrap] content-types: {$count}\n";
 
-    foreach (['clientconfig' => 'stage 4', 'resources' => 'stage 4', 'tvs' => 'stage 5'] as $step => $stage) {
-        echo "[site-bootstrap] {$step}: TODO ({$stage})\n";
+    $clientConfig = require __DIR__ . '/bootstrap/clientconfig.php';
+    $count = starter_apply_clientconfig($modx, $clientConfig, $dryRun, $force);
+    echo "[site-bootstrap] clientconfig: {$count}\n";
+
+    if (!$dryRun && !empty($modx->context)) {
+        // Перечитываем context settings, чтобы container_suffix/use_alias_path
+        // применились к URI ресурсов в этом же запуске.
+        $modx->context->prepare(true);
     }
+
+    $resources = require __DIR__ . '/bootstrap/resources.php';
+    $count = starter_apply_resources($modx, $resources, $dryRun, $force);
+    echo "[site-bootstrap] resources: {$count}\n";
+
+    echo "[site-bootstrap] tvs: TODO (stage 5)\n";
 
     if (!$dryRun) {
         $modx->cacheManager->refresh();
