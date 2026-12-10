@@ -26,8 +26,15 @@ $phone = $modx->getOption('contact_phone');
 ## Правила
 
 - не хранить пароли/API-ключи;
-- не дублировать контакты в TV/чанках;
-- `xtype` — `textfield`, не `text`; `image`/`file` — пути относительно media source (`images/logo.svg`), не `/assets/...`;
+- не дублировать контакты в TV/чанках; в MIGX хранить ключ площадки, а URL подставлять из ClientConfig;
+- `xtype` — `textfield`, не `text`; `image`/`file` — пути относительно basePath media source (`assets/images/logo.svg` для Filesystem с basePath = корень проекта), не `/assets/...`;
 - `image`/`file` получают `source` = `default_media_source`; ClientConfig сам префиксует URL;
+- заполнять и `value`, и `default`; группу обновлять всегда, чтобы переносить настройку между вкладками;
+- `checkbox` хранит строкой `1`/`0`; проверять явным списком истин;
 - значение менять только если новое/пустое/`--force`;
-- после bootstrap очищать кэш ClientConfig.
+- после bootstrap очищать кэш ClientConfig:
+
+```php
+$modx->cacheManager->delete('clientconfig', [xPDO::OPT_CACHE_KEY => 'system_settings']);
+$modx->cacheManager->refresh();
+```

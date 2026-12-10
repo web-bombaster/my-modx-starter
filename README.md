@@ -10,7 +10,7 @@
 
 ## Быстрый старт
 
-> Этап 7: стартер реализован полностью — установка, extras, bootstrap, ClientConfig, ресурсы, static elements, TV, post-install и `verify`.
+> Этап 8: стартер готов — установка, extras, bootstrap, ClientConfig, ресурсы, static elements, TV, post-install, `verify` и проверенные паттерны Fenom/ClientConfig/SEO.
 
 ```bash
 cp .env.example .env

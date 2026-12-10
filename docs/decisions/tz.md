@@ -872,7 +872,7 @@ ClientConfig — единственное место для клиентских
 - Заполнять `value` и `default`.
 - Значение менять только если новое/пустое/`--force`; иначе не затирать правки клиента.
 - `checkbox` хранит `1`/`0`.
-- `image`/`file` — путь относительно media source (`default_media_source`, обычно Filesystem): `images/logo.svg` даёт `/assets/images/logo.svg` (ClientConfig префиксует URL сам).
+- `image`/`file` — путь относительно media source (`default_media_source`, обычно Filesystem): `assets/images/logo.svg` даёт `/assets/images/logo.svg` (Filesystem basePath = корень проекта; ClientConfig префиксует URL сам).
 - `is_required=0`, `process_options=0`.
 - `sortorder` для групп и ключей.
 - `description` — подсказка редактору.
@@ -1202,10 +1202,11 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 
 - `title` из `longtitle ?: pagetitle` + бренд;
 - `description`;
-- canonical;
-- OG-теги;
+- canonical и `og:url`;
+- OG-теги (`og:type`, `og:locale`, `og:site_name`, title/description/image);
+- Twitter `summary_large_image`;
 - meta robots (глобальный + страничный);
-- favicon/theme-color;
+- favicon/theme-color и meta подтверждения Яндекс/Google из ClientConfig;
 - CSS через `site_asset`.
 
 ### 12.3. `header`
@@ -1217,7 +1218,7 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 
 ### 12.4. `footer`
 
-- контакты/соцсети/адрес из ClientConfig;
+- контакты/соцсети/адрес из ClientConfig (соцсети выводятся только при заполненном значении);
 - юридический текст/год;
 - `scripts`.
 
@@ -1781,7 +1782,7 @@ dl exec "php tools/verify.php"
 6. **Меню и ссылки.** Пункты, якоря/URL, внешние ссылки, `target`, мобильное меню.
 7. **JS-хуки.** `id`, классы, `data-*`, которые нельзя менять; что JS собирает сам и что должно приходить с сервера.
 8. **Изображения.** Количество, имена, форматы, `alt`, размеры, соотношения сторон; что и когда оптимизируется.
-9. **SEO.** `title`, `description`, canonical, OG, JSON-LD, robots, sitemap, язык.
+9. **SEO.** `title`, `description`, canonical, OG, robots, sitemap, язык.
 10. **Жёсткие параметры.** Фиксированные количества (4 шага, 4 колонки), порядок, анимации, ограничения длины, якоря.
 11. **Риски.** Инлайн-CSS, JS-рендер без серверного HTML, дубли контактов, неиспользуемые стили, тяжёлые изображения, сторонние скрипты.
 
@@ -1817,7 +1818,7 @@ dl exec "php tools/verify.php"
 | 8 | Шаблоны, чанки, сниппеты | файл → имя в MODX → category → назначение |
 | 9 | Формы | поля, валидация, hooks, emailTpl, privacy, success/error |
 | 10 | Ассеты | что переносится, что генерируется, шрифты, изображения, версионирование |
-| 11 | SEO и поведение | title/description/OG/canonical/JSON-LD, JS-хуки, неизменяемые id/классы |
+| 11 | SEO и поведение | title/description/OG/canonical, JS-хуки, неизменяемые id/классы |
 | 12 | Статичные элементы | что сознательно не редактируется и почему |
 | 13 | План реализации | порядок шагов и зависимости |
 | 14 | Критерии приёмки | проверяемые пункты |
@@ -1871,7 +1872,7 @@ dl exec "php tools/verify.php"
 5. Поля: bootstrap (`upsertTv`, ClientConfig, MIGX) — не руками в manager.
 6. Ресурсы и privacy: bootstrap; меню — по ТЗ на интеграцию (`pdoMenu` или иной вариант).
 7. Формы: FormIt/FetchIt, emailTpl, privacy.
-8. SEO: meta, OG, canonical, JSON-LD.
+8. SEO: meta, OG, canonical.
 9. `./tools/sync-static.sh import`, bootstrap, очистка кэша.
 10. Проверка по критериям §20.8 и чеклисту `docs/agents.md`.
 
@@ -1893,7 +1894,7 @@ dl exec "php tools/verify.php"
 5. Формы — FormIt/FetchIt с emailTpl и согласием на ПДн; success/error работают.
 6. Контакты, соцсети и бренд — только ClientConfig; дублей в чанках нет.
 7. Шаблоны/чанки/сниппеты — в `assets/static/elements/` с `category`; плоского списка нет.
-8. SEO: title/description/OG/canonical на каждой странице, JSON-LD из общих данных.
+8. SEO: title/description/OG/canonical на каждой странице.
 9. `sync-static.sh import` и bootstrap идемпотентны; повторный запуск не создаёт дублей.
 10. `tools/verify.sh` проходит; ручные проверки §17.2 — тоже.
 11. `verstka/` сохраняется до приёмки и не переписывается под MODX; после статуса `implemented` её можно удалить — история остаётся в Git.
@@ -2015,7 +2016,7 @@ $groups = [
     'SEO' => [
         'seo_title_suffix' => ['Суффикс title', 'textfield', ''],
         'seo_default_description' => ['Description по умолчанию', 'textarea', ''],
-        'seo_og_image' => ['OG-картинка', 'image', 'images/og.jpg'],
+        'seo_og_image' => ['OG-картинка', 'image', 'assets/images/og.jpg'],
         'seo_yandex_verification' => ['Яндекс: подтверждение', 'textfield', ''],
         'seo_google_verification' => ['Google: подтверждение', 'textfield', ''],
         'seo_noindex_site' => ['Запретить индексацию', 'checkbox', '0'],
@@ -2023,7 +2024,7 @@ $groups = [
     'Шаблон' => [
         'brand_name' => ['Название бренда', 'textfield', 'MODX Starter'],
         'brand_tagline' => ['Слоган', 'textfield', ''],
-        'brand_logo' => ['Логотип', 'image', 'images/logo.svg'],
+        'brand_logo' => ['Логотип', 'image', 'assets/images/logo.svg'],
         'layout_theme_color' => ['theme-color', 'textfield', '#ffffff'],
         'layout_header_cta_text' => ['Текст CTA в шапке', 'textfield', 'Связаться'],
         'layout_header_cta_url' => ['Ссылка CTA в шапке', 'textfield', '#'],
@@ -2253,9 +2254,9 @@ HTML-страницы с URL, заканчивающимся `/`, создают
 
 ## 11. SEO и поведение
 
-| Страница | Title | Description | OG | Canonical | JSON-LD |
-|----------|-------|-------------|----|-----------|---------|
-| ... | ... | ... | ... | ... | ... |
+| Страница | Title | Description | OG | Canonical |
+|----------|-------|-------------|----|-----------|
+| ... | ... | ... | ... | ... |
 
 Неизменяемые JS-хуки: `#works-grid`, `.nav-toggle`, `data-...`.
 

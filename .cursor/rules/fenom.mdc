@@ -10,7 +10,9 @@ alwaysApply: false
 - TV: `{$_modx->getResource($_modx->resource.id, ['includeTVs' => '...'])}`.
 - `!` перед сниппетом — без кэша.
 - `{php}` запрещён; логика — в сниппетах.
-- `auto_escape=false` — экранировать вручную.
+- `auto_escape=false` — экранировать пользовательские данные вручную.
+- Вывод сниппета не переразбирается Fenom; JSON/`<script>` можно отдавать из сниппета.
+- JS/CSS — внешними файлами; inline с `{}` — через `{ignore}` или некешируемый сниппет.
 - `{ignore}...{/ignore}` — для inline-JS/CSS.
 - Форма: `[[!+fi.field]]` / `[[!+fi.error.field]]`; emailTpl — обычные Fenom-переменные.
 - Ошибки: `core/cache/logs/error.log`.

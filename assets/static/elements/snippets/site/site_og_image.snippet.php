@@ -11,7 +11,7 @@ if ($value === '') {
     return '';
 }
 
-if (preg_match('#^https?://#i', $value)) {
+if (preg_match('~^(https?:)?//~i', $value)) {
     return $value;
 }
 

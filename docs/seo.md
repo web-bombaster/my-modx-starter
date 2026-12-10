@@ -15,9 +15,14 @@
 ## Шаблоны
 
 - title из `longtitle ?: pagetitle` + бренд;
-- description, canonical, OG;
-- meta robots с учётом `seo_noindex_site` и страничного TV;
-- JSON-LD из общих данных.
+- description, canonical и `og:url`;
+- OG (`og:type`, `og:locale`, `og:site_name`, title/description/image) и Twitter `summary_large_image`;
+- meta robots с учётом `seo_noindex_site` и страничного TV; для индексируемых страниц тег можно не выводить;
+- favicon, `theme-color`, подтверждения Яндекс/Google из ClientConfig;
+
+## SEO Suite
+
+Пакет установлен, но базовые шаблоны используют штатные поля ресурса + TV проекта. Не смешивать два подхода: иначе возможны конкурирующие `<title>`/`description`.
 
 ## Проверка
 

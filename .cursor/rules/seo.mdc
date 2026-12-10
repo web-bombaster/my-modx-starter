@@ -6,7 +6,7 @@ alwaysApply: false
 # SEO
 
 - title: `longtitle ?: pagetitle` + бренд.
-- description, canonical, OG, JSON-LD на странице.
+- description, canonical, `og:url`, OG, Twitter на странице.
 - meta robots: глобальный `seo_noindex_site` + страничный TV.
 - `robots.txt` и `sitemap.xml` — ресурсы, не файлы.
 - `privacy` — ресурс, `searchable=0`, ссылка из форм.

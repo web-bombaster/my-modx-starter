@@ -28,11 +28,13 @@ pdotools_fenom_options={"auto_escape":false}
 
 1. Только Fenom, кроме чанка формы.
 2. ClientConfig/настройки — `{$_modx->config.key}`.
-3. TV — через `getResource(..., ['includeTVs' => '...'])`.
-4. `!` перед сниппетом — без кэша.
-5. `{php}` запрещён; логика — в сниппетах.
-6. `auto_escape=false` — экранировать вручную в PHP.
-7. `{ignore}...{/ignore}` — для inline-JS/CSS.
+3. TV — через `getResource(..., ['includeTVs' => '...'])`: TV не попадают в объект ресурса автоматически.
+4. `!` перед сниппетом — без кэша; динамику (`pdoMenu`, `getImageList`, `pdoResources`) вызывать с `!`, статичные ассеты — без.
+5. Вывод сниппета **не переразбирается** Fenom: JSON/`<script>` можно отдавать из сниппета как есть.
+6. `{php}` запрещён; логика — в сниппетах. В шаблонах доступен только `$_modx`, не `$modx`.
+7. `auto_escape=false` — экранировать пользовательские данные вручную в PHP (`htmlspecialchars(..., ENT_QUOTES, 'UTF-8')`).
+8. JS/CSS держать внешними файлами; inline с `{}` — через `{ignore}` или некешируемый сниппет.
+9. `{ignore}...{/ignore}` — для inline-JS/CSS.
 
 ## Исключение FormIt
 
