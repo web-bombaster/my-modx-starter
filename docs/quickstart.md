@@ -1,6 +1,6 @@
 # Quickstart: как пользоваться стартером
 
-> Этап 3: установка MODX и базовый bootstrap (настройки, Fenom, media source, content types) реализованы. Extras, ClientConfig, resources, TV, static elements и полноценный `verify` — следующие этапы.
+> Этап 3: установка MODX, extras, настройки, Fenom, media source и content types реализованы. ClientConfig, resources, TV, static elements и полноценный `verify` — следующие этапы.
 
 ## 1. Требования
 
