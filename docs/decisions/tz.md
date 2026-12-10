@@ -516,7 +516,7 @@ $modx_processors_path = $modx_core_path . 'src/Revolution/Processors/';
 ```text
 1. Создать .htaccess из ht.access, core/.htaccess из core/ht.access.
 2. Создать и проверить права на core/cache, core/cache/${MODX_CONFIG_KEY}/setup/,
-   core/config, core/export, core/import, core/packages, assets/components, assets/uploads.
+   core/config, core/export, core/import, core/packages, assets/components.
    Каталог core/cache/${MODX_CONFIG_KEY}/setup/ нужен setup при нестандартном
    MODX_CONFIG_KEY (иначе настройки установки не сохранятся).
 3. Дождаться MySQL.

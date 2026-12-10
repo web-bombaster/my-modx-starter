@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd "$(dirname "$0")/.."
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
 
 log() { printf '[first-run] %s\n' "$*"; }
 die() { printf '[first-run] ERROR: %s\n' "$*" >&2; exit 1; }
@@ -12,22 +13,163 @@ set -a
 . ./.env
 set +a
 
-log "config key: ${MODX_CONFIG_KEY:-config}"
-log "manager dir: ${MODX_MANAGER_DIR:-manager}"
-log "connectors dir: ${MODX_CONNECTORS_DIR:-connectors}"
+CONFIG_KEY="${MODX_CONFIG_KEY:-config}"
+MANAGER_DIR="${MODX_MANAGER_DIR:-manager}"
+CONNECTORS_DIR="${MODX_CONNECTORS_DIR:-connectors}"
 
-if [ ! -f "core/config/${MODX_CONFIG_KEY:-config}.inc.php" ]; then
-    log "TODO (stage 2): generate setup/config.xml and run advanced installer"
-    log "TODO (stage 2): verify manager/connectors/config.core.php"
-else
-    log "config exists; install skipped"
-fi
+[ -d core ] || die "core/ missing; run tools/fetch-modx.sh first"
 
-cat <<'EOF'
-[first-run] TODO (stage 3+):
-  1. install extras from packages/
-  2. import static elements
-  3. run site-bootstrap.php
-  4. run post-install.php
-  5. clear cache
-EOF
+patch_config_key() {
+    local file="$1"
+    [ -f "$file" ] || return 0
+    if grep -q "MODX_CONFIG_KEY" "$file"; then
+        sed -i.bak -E "s/define[[:space:]]*\([[:space:]]*'MODX_CONFIG_KEY'[[:space:]]*,[[:space:]]*'[^']*'[[:space:]]*\)/define('MODX_CONFIG_KEY', '${CONFIG_KEY}')/" "$file"
+        rm -f "$file.bak"
+    fi
+}
+
+patch_config_keys() {
+    patch_config_key "setup/includes/config.core.php"
+    patch_config_key "setup/config.core.php"
+    patch_config_key "config.core.php"
+    patch_config_key "${MANAGER_DIR}/config.core.php"
+    patch_config_key "${CONNECTORS_DIR}/config.core.php"
+}
+
+ensure_htaccess() {
+    if [ ! -f .htaccess ] && [ -f ht.access ]; then
+        cp ht.access .htaccess
+        log "created .htaccess from ht.access"
+    fi
+    if [ -d core ] && [ ! -f core/.htaccess ] && [ -f core/ht.access ]; then
+        cp core/ht.access core/.htaccess
+        log "created core/.htaccess from core/ht.access"
+    fi
+}
+
+ensure_writable_dirs() {
+    local dirs=(
+        "core/cache"
+        "core/cache/${CONFIG_KEY}/setup"
+        "core/config"
+        "core/export"
+        "core/import"
+        "core/packages"
+        "assets/components"
+    )
+    local dir
+    for dir in "${dirs[@]}"; do
+        mkdir -p "$dir"
+    done
+    chmod -R u+rwX,g+rwX,o+rwX core/cache core/config core/export core/import core/packages assets/components 2>/dev/null || true
+    log "ensured writable dirs"
+}
+
+wait_for_mysql() {
+    log "waiting for MySQL at ${MYSQL_HOST:-db}..."
+    local i=0
+    until php -r '
+        $h = getenv("MYSQL_HOST") ?: "db";
+        $d = getenv("MYSQL_DATABASE") ?: "modx_starter";
+        $u = getenv("MYSQL_USER") ?: "modx_starter";
+        $p = getenv("MYSQL_PASSWORD") ?: "modx_starter_local";
+        try {
+            new PDO("mysql:host={$h};dbname={$d};charset=utf8mb4", $u, $p, [PDO::ATTR_TIMEOUT => 2]);
+            exit(0);
+        } catch (Throwable $e) {
+            exit(1);
+        }
+    '; do
+        i=$((i + 1))
+        [ "$i" -ge 60 ] && die "MySQL not ready after 60s"
+        sleep 1
+    done
+    log "MySQL is ready"
+}
+
+ensure_setup() {
+    if [ -f setup/index.php ]; then
+        return 0
+    fi
+    [ -d core ] || die "core/ missing; run tools/fetch-modx.sh first"
+    log "runtime setup/ missing; delivering with tools/fetch-modx.sh --setup"
+    bash tools/fetch-modx.sh --setup
+    [ -f setup/index.php ] || die "setup/index.php is still missing"
+}
+
+install_modx() {
+    if [ -f "core/config/${CONFIG_KEY}.inc.php" ]; then
+        log "MODX already installed (core/config/${CONFIG_KEY}.inc.php present)"
+        return 0
+    fi
+
+    ensure_setup
+    patch_config_keys
+
+    log "generating setup/config.xml"
+    php tools/generate-setup-config.php
+
+    log "running MODX CLI install"
+    set +e
+    php setup/index.php --installmode=new --config=setup/config.xml
+    local status=$?
+    set -e
+
+    [ -f "core/config/${CONFIG_KEY}.inc.php" ] \
+        || die "MODX install failed (missing core/config/${CONFIG_KEY}.inc.php, php exit=${status})"
+
+    local file
+    for file in \
+        "${MANAGER_DIR}/index.php" \
+        "${MANAGER_DIR}/config.core.php" \
+        "${CONNECTORS_DIR}/index.php" \
+        "${CONNECTORS_DIR}/config.core.php"; do
+        [ -f "$file" ] || die "install incomplete: missing ${file}"
+    done
+
+    log "MODX installed"
+}
+
+remove_runtime_setup() {
+    if [ -d setup ]; then
+        rm -rf setup
+        log "removed runtime setup/"
+    fi
+}
+
+run_next_steps() {
+    shopt -s nullglob
+    local packages=(packages/*.transport.zip)
+    shopt -u nullglob
+
+    if [ "${#packages[@]}" -gt 0 ]; then
+        log "installing extras from packages/"
+        php tools/install-extras.php
+    else
+        log "packages/ is empty; extras skipped"
+    fi
+
+    log "importing static elements"
+    php tools/modx-sync-static-elements.php --no-delete --clear-cache \
+        || log "WARN: static sync failed (stage 3)"
+
+    log "running site bootstrap"
+    php tools/site-bootstrap.php \
+        || log "WARN: site bootstrap failed (stage 3)"
+
+    log "running post-install"
+    php tools/post-install.php \
+        || log "WARN: post-install failed (stage 2/3)"
+
+    log "cache clear: TODO (stage 3)"
+}
+
+ensure_htaccess
+ensure_writable_dirs
+wait_for_mysql
+install_modx
+ensure_htaccess
+remove_runtime_setup
+run_next_steps
+
+log "done"
