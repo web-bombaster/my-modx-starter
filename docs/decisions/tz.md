@@ -91,12 +91,14 @@
 1. Стартер не содержит MODX. При первом запуске `fetch-modx.sh` скачивает advanced-архив и распаковывает `core/` и `setup/`; после install `start-local.sh` коммитит `core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/` и корневые файлы в Git проекта.
 2. При отсутствии config-файла `first-run.sh` использует runtime `/setup/`, доставленный `fetch-modx.sh` (или `MODX_ZIP_PATH`), и удаляет его после установки.
 3. Генерирует `setup/config.xml` с:
-   - `context_mgr_path` / `context_mgr_url` (из `MODX_MANAGER_DIR`);
-   - `context_connectors_path` / `context_connectors_url` (из `MODX_CONNECTORS_DIR`);
+   - абсолютными `context_mgr_path` / `context_mgr_url` (из `MODX_MANAGER_DIR` и `DOCUMENT_ROOT`);
+   - абсолютными `context_connectors_path` / `context_connectors_url` (из `MODX_CONNECTORS_DIR` и `DOCUMENT_ROOT`);
+   - `core_path`, `context_web_path` / `context_web_url` и остальными путями;
+   - `http_host` из `HTTP_HOST`, `https_port=443`;
    - `table_prefix` из `MODX_TABLE_PREFIX`;
-   - `core_path`, `context_web_path` и остальными путями;
-   - **`inplace=0`** — при первой установке установщик создаёт manager/connectors/корневые файлы;
-   - **`unpacked=0`** — при первой установке установщик распаковывает `core.transport.zip`.
+   - `cmsadmin` / `cmspassword` / `cmsadminemail` из `ADMIN_USER` / `ADMIN_PASSWORD` / `ADMIN_EMAIL`;
+   - `language` из `MODX_LANGUAGE`;
+   - **`inplace` / `unpacked`** динамически: `0`/`0` при первой установке advanced (установщик создаёт manager/connectors/корневые файлы и распаковывает `core.transport.zip`); `1`/`1` в клоне инициализированного проекта или для traditional.
 4. Запускает advanced-установщик (`@advanced@`) в CLI: `php setup/index.php --installmode=new --config=setup/config.xml`.
 5. Удаляет runtime `/setup/` и проверяет: `${MODX_MANAGER_DIR}/` открывается, `${MODX_CONNECTORS_DIR}/system/phpthumb.php` существует, `${MODX_CONNECTORS_DIR}/config.core.php` существует; если имена не `manager`/`connectors`, старые `/manager/` и `/connectors/` отсутствуют.
 
@@ -353,12 +355,15 @@ MYSQL_ROOT_PASSWORD=modx_starter_root_local
 ## Окружение ##
 APP_ENV=local
 SITE_NAME="MODX Starter"
+# Язык установки MODX и manager
+MODX_LANGUAGE=ru
 # Домен Deploy Local; пусто — start-local подставит <папка>.localhost
 HTTP_HOST=
 
 # Локальный администратор: только для local, на проде сменить
 ADMIN_USER=admin
 ADMIN_PASSWORD=admin123
+ADMIN_EMAIL=admin@example.com
 
 ## Git после установки ##
 # Имя стартер-репозитория; в auto-режиме по нему определяется отвязка
@@ -540,7 +545,7 @@ $modx_processors_path = $modx_core_path . 'src/Revolution/Processors/';
    на источник по имени.
 9. Запустить tools/post-install.php: переписать пути в config.core.php и
    core/config/${MODX_CONFIG_KEY}.inc.php на переносимые (§5.5), настроить
-   HTTP_HOST/HTTPS, создать/обновить локального админа из ADMIN_USER/ADMIN_PASSWORD,
+   HTTP_HOST/HTTPS, создать/обновить локального админа из ADMIN_USER/ADMIN_PASSWORD/ADMIN_EMAIL,
    назначить ресурсу 1 шаблон Home, default_template — Base. Перед назначением
    проверить, что шаблон Home импортирован; если нет — exit 1 с понятной ошибкой,
    ресурс без шаблона не оставлять.
@@ -1676,7 +1681,7 @@ dl exec "php tools/verify.php"
 |------|------------|-----------|
 | 0 | Утвердить ТЗ, ответить на открытые вопросы | Согласованная спецификация |
 | 1 | Скелет репозитория без MODX, `.gitignore`, `.env.example`, README | Каркас репозитория |
-| 2 | `fetch-modx.sh` (первый запуск скачивает advanced; `--setup` доставляет установщик; `--force` восстанавливает ядро), `first-run.sh` (`inplace=0`/`unpacked=0` при первой установке), `post-install.php` (переносимые пути), коммит раскладки в проект | MODX скачан, установлен и лежит в Git проекта; конфиги без абсолютных путей; установщик не коммитится; повторный клон поднимается |
+| 2 | `fetch-modx.sh` (первый запуск скачивает advanced; `--setup` доставляет установщик; `--force` восстанавливает ядро), `generate-setup-config.php` (абсолютные пути, `http_host`, динамические `inplace`/`unpacked`), `first-run.sh` (`inplace=0`/`unpacked=0` при первой установке), `post-install.php` (переносимые пути), коммит раскладки в проект | MODX скачан, установлен и лежит в Git проекта; конфиги без абсолютных путей; установщик не коммитится; повторный клон поднимается |
 | 3 | `settings.php`, `media-sources.php`, `fenom.php`, content types | Базовые настройки, источник файлов и Fenom |
 | 4 | `clientconfig.php`, `resources.php` | ClientConfig + robots/sitemap |
 | 5 | `assets/static/elements/` (включая `site_resource_media_path` и `resource_media_cleanup`), шаблоны типов страниц и чанки, sync | Рабочие `Base`/`Home`-шаблоны, обёртка media source и плагин очистки файлов |
