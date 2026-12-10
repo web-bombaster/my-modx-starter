@@ -150,8 +150,9 @@ run_next_steps() {
     fi
 
     log "importing static elements"
-    php tools/modx-sync-static-elements.php --no-delete --clear-cache \
-        || log "WARN: static sync failed (stage 3)"
+    if ! php tools/modx-sync-static-elements.php --no-delete --clear-cache; then
+        die "static elements sync failed"
+    fi
 
     log "running site bootstrap"
     if ! php tools/site-bootstrap.php; then
@@ -159,10 +160,11 @@ run_next_steps() {
     fi
 
     log "running post-install"
-    php tools/post-install.php \
-        || log "WARN: post-install failed (stage 2/3)"
+    if ! php tools/post-install.php; then
+        die "post-install failed"
+    fi
 
-    log "cache clear: TODO (stage 3)"
+    log "cache cleared by bootstrap/post-install"
 }
 
 ensure_htaccess

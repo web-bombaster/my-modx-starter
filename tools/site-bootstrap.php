@@ -2,8 +2,8 @@
 /**
  * Entry point for the starter bootstrap.
  *
- * Stage 3–4: applies base settings, Fenom, media source, content types,
- * ClientConfig and base resources. TVs are applied on stage 5.
+ * Stage 3–5: applies base settings, Fenom, media source, content types,
+ * ClientConfig, base resources and TVs.
  *
  * Usage: php tools/site-bootstrap.php [--dry-run] [--force]
  */
@@ -87,7 +87,9 @@ try {
     $count = starter_apply_resources($modx, $resources, $dryRun, $force);
     echo "[site-bootstrap] resources: {$count}\n";
 
-    echo "[site-bootstrap] tvs: TODO (stage 5)\n";
+    $tvs = require __DIR__ . '/bootstrap/tvs.php';
+    $count = starter_apply_tvs($modx, $tvs, $dryRun);
+    echo "[site-bootstrap] tvs: {$count}\n";
 
     if (!$dryRun) {
         $modx->cacheManager->refresh();

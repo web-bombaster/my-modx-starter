@@ -705,7 +705,7 @@ $modx_processors_path = $modx_core_path . 'src/Revolution/Processors/';
 - `resource_media_fallback` — зарезервированный несуществующий путь; bootstrap и плагины не создают его, `verify` проверяет отсутствие.
 - `.htaccess` в `RESOURCE_MEDIA_ROOT` запрещает исполнение `php/phtml/phar` — дополнительная защита, даже если `upload_files` не разрешает `php`.
 - Жизненный цикл файлов: плагин `resource_media_cleanup` читает `resource_media_path`/`resource_media_root` и на `OnResourceDelete` удаляет папку ресурса; на `OnResourceDuplicate` файлы не копируются, а файловые TV дубликата очищаются. Плагин проверяет, что путь находится внутри `resource_media_root`, и не следует symlink.
-- Плагин `resource_media_cleanup` также слушает `OnFileManagerBeforeUpload`: если источник — `ResourceMediaPath` и `directory` равен fallback или `docid` не определён, загрузка отклоняется с понятной ошибкой. Блокировка не зависит от существования папки fallback — даже если её создадут, upload не пройдёт.
+- Плагин `resource_media_cleanup` также слушает `OnFileManagerBeforeUpload`: если источник — `ResourceMediaPath` и `directory` равен fallback или `docid` не определён, загрузка отклоняется с понятной ошибкой. Блокировка не зависит от существования папки fallback — даже если её создадут, upload не пройдёт. Дополнительно `OnFileManagerUpload` удаляет файлы, если они всё же были записаны в fallback.
 - Связи `media_sources_contexts` не требуются: источник глобальный. В мультиконтекстном проекте проверить доступность источника в нужных контекстах.
 
 Пример bootstrap:
@@ -1244,7 +1244,7 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 
 | Плагин | События | Назначение |
 |--------|---------|-----------|
-| `resource_media_cleanup` | `OnResourceDelete`, `OnResourceDuplicate`, `OnFileManagerBeforeUpload` | Читает `resource_media_path`/`resource_media_root`; удаляет папку ресурса при удалении; при дублировании файлы не копирует и очищает файловые TV дубликата; отклоняет загрузку в fallback. Работает только внутри `resource_media_root`, не следует symlink. Импортируется sync по `manifest.json`. |
+| `resource_media_cleanup` | `OnResourceDelete`, `OnResourceDuplicate`, `OnFileManagerBeforeUpload`, `OnFileManagerUpload` | Читает `resource_media_path`/`resource_media_root`; удаляет папку ресурса при удалении; при дублировании файлы не копирует и очищает файловые TV дубликата; отклоняет загрузку в fallback и удаляет уже записанные туда файлы. Работает только внутри `resource_media_root`, не следует symlink. Импортируется sync по `manifest.json`. |
 
 ---
 
@@ -1422,7 +1422,7 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 - формат значения: имя файла для MIGX; проверить и зафиксировать для обычных `image` TV;
 - вывод в шаблонах: `RESOURCE_MEDIA_PATH` + `{$file}`;
 - lifecycle: удаление папки при удалении ресурса, очистка файловых TV при дублировании, запрет symlink;
-- upload-guard: `OnFileManagerBeforeUpload` отклоняет загрузку в fallback/docid-unknown независимо от существования папки;
+- upload-guard: `OnFileManagerBeforeUpload` отклоняет загрузку в fallback/docid-unknown независимо от существования папки; `OnFileManagerUpload` удаляет файлы, попавшие в fallback;
 - sync: плагин и события импортируются из `manifest.json`;
 - безопасность: `.htaccess` с запретом `php/phtml/phar`, `upload_files` без `php`/`tpl`;
 - типовые ошибки: пустой `docid`, нет папки, неверный source у TV, MIGX не установлен.
@@ -1625,7 +1625,7 @@ dl exec "php tools/verify.php"
 - источник `ResourceMediaPath` существует, класс `modFileMediaSource`, `basePath`/`baseUrl` содержат `site_resource_media_path`; `resource_media_path`/`resource_media_fallback` совпадают с `.env`;
 - сниппеты `site_resource_media_path` и `migxResourceMediaPath` установлены (MIGX), файловые и изображенческие TV имеют `source` = ID источника;
 - у TV с источником `ResourceMediaPath` в `description` есть предупреждение о сохранении ресурса до загрузки файлов;
-- плагин `resource_media_cleanup` существует, включён, подписан на `OnResourceDelete`, `OnResourceDuplicate` и `OnFileManagerBeforeUpload` и читает `resource_media_path`/`resource_media_root`;
+- плагин `resource_media_cleanup` существует, включён, подписан на `OnResourceDelete`, `OnResourceDuplicate`, `OnFileManagerBeforeUpload` и `OnFileManagerUpload`, читает `resource_media_path`/`resource_media_root`;
 - `resource_media_fallback` не существует, `assets/migxfallback/` отсутствует;
 - static elements импортированы (выборочно).
 
@@ -2105,7 +2105,7 @@ Sitemap: [[++site_url]]sitemap.xml
   "plugins": {
     "resource_media_cleanup": {
       "category": "Плагины",
-      "events": ["OnResourceDelete", "OnResourceDuplicate", "OnFileManagerBeforeUpload"]
+      "events": ["OnResourceDelete", "OnResourceDuplicate", "OnFileManagerBeforeUpload", "OnFileManagerUpload"]
     }
   }
 }

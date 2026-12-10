@@ -381,6 +381,79 @@ function starter_apply_clientconfig($modx, array $groups, bool $dryRun, bool $fo
     return $count;
 }
 
+function starter_apply_tvs($modx, array $tvs, bool $dryRun): int
+{
+    $count = 0;
+    foreach ($tvs as $name => $data) {
+        $source = $data['source'] ?? null;
+        $sourceId = 0;
+        if (is_int($source) || (is_string($source) && ctype_digit($source))) {
+            $sourceId = (int)$source;
+        } elseif (is_string($source) && $source !== '') {
+            $sourceObject = $modx->getObject(
+                \MODX\Revolution\Sources\modMediaSource::class,
+                ['name' => $source]
+            );
+            $sourceId = $sourceObject ? (int)$sourceObject->get('id') : 0;
+        }
+
+        $tv = $modx->getObject(\MODX\Revolution\modTemplateVar::class, ['name' => $name]);
+        $isNew = !$tv;
+
+        if ($dryRun) {
+            echo "[dry-run] " . ($isNew ? 'create' : 'update') . " TV {$name}\n";
+            $count++;
+            continue;
+        }
+
+        if (!$tv) {
+            $tv = $modx->newObject(\MODX\Revolution\modTemplateVar::class);
+            $tv->set('name', $name);
+        }
+
+        $tv->set('type', (string)($data['type'] ?? 'text'));
+        $tv->set('caption', (string)($data['caption'] ?? $name));
+        $tv->set('description', (string)($data['description'] ?? ''));
+        $tv->set('source', $sourceId);
+        $tv->set('default_text', (string)($data['default'] ?? ''));
+        $tv->set('input_properties', []);
+        $tv->set('output_properties', []);
+        $tv->set('category', 0);
+
+        if (!$tv->save()) {
+            throw new RuntimeException("Cannot save TV: {$name}");
+        }
+
+        if (!empty($data['templates']) && is_array($data['templates'])) {
+            $rank = 0;
+            foreach ($data['templates'] as $templateName) {
+                $template = $modx->getObject(
+                    \MODX\Revolution\modTemplate::class,
+                    ['templatename' => $templateName]
+                );
+                if (!$template) {
+                    continue;
+                }
+                $rank++;
+                $link = $modx->getObject(\MODX\Revolution\modTemplateVarTemplate::class, [
+                    'tmplvarid' => $tv->get('id'),
+                    'templateid' => $template->get('id'),
+                ]);
+                if (!$link) {
+                    $link = $modx->newObject(\MODX\Revolution\modTemplateVarTemplate::class);
+                    $link->set('tmplvarid', $tv->get('id'));
+                    $link->set('templateid', $template->get('id'));
+                }
+                $link->set('rank', $rank);
+                $link->save();
+            }
+        }
+
+        $count++;
+    }
+    return $count;
+}
+
 function starter_apply_resources($modx, array $resources, bool $dryRun, bool $force): int
 {
     $typeMap = [];

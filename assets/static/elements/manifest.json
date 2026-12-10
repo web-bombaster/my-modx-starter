@@ -1,6 +1,51 @@
 {
-  "templates": {},
-  "chunks": {},
-  "snippets": {},
-  "plugins": {}
+  "templates": {
+    "assets/static/elements/templates/base.template.tpl": {
+      "name": "Base",
+      "category": "Шаблоны"
+    },
+    "assets/static/elements/templates/home.template.tpl": {
+      "name": "Home",
+      "category": "Шаблоны"
+    },
+    "assets/static/elements/templates/contacts.template.tpl": {
+      "name": "Contacts",
+      "category": "Шаблоны"
+    }
+  },
+  "chunks": {
+    "head": { "category": "Каркас" },
+    "header": { "category": "Каркас" },
+    "footer": { "category": "Каркас" },
+    "scripts": { "category": "Каркас" },
+    "menu_outer": { "category": "Меню" },
+    "menu_row": { "category": "Меню" },
+    "menu_parent": { "category": "Меню" },
+    "home_hero": { "category": "Блоки" },
+    "home_advantages": { "category": "Блоки" },
+    "home_cta": { "category": "Блоки" },
+    "contacts_hero": { "category": "Блоки" },
+    "contacts_map": { "category": "Блоки" },
+    "tpl_faq": { "category": "tpl" },
+    "disclaimer": { "category": "Общие" }
+  },
+  "snippets": {
+    "site_asset": { "category": "Сайт" },
+    "site_canonical": { "category": "Сайт" },
+    "site_robots_meta": { "category": "Сайт" },
+    "site_og_image": { "category": "Сайт" },
+    "site_resource_media_path": { "category": "Сайт" },
+    "site_year": { "category": "Сайт" }
+  },
+  "plugins": {
+    "resource_media_cleanup": {
+      "category": "Плагины",
+      "events": [
+        "OnResourceDelete",
+        "OnResourceDuplicate",
+        "OnFileManagerBeforeUpload",
+        "OnFileManagerUpload"
+      ]
+    }
+  }
 }

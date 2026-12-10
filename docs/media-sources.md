@@ -26,7 +26,8 @@
 
 - `OnResourceDelete` — удаляет папку ресурса внутри `resource_media_root`;
 - `OnResourceDuplicate` — файлы не копирует, файловые TV дубликата очищает;
-- `OnFileManagerBeforeUpload` — отклоняет загрузку в fallback/docid-unknown, даже если папка существует.
+- `OnFileManagerBeforeUpload` — отклоняет загрузку в fallback/docid-unknown, даже если папка существует;
+- `OnFileManagerUpload` — удаляет файлы, если они всё же были записаны в fallback.
 
 ## Значение TV и вывод
 
