@@ -5,7 +5,7 @@
 1. `start-local.sh` проверяет окружение, создаёт `.env`, поднимает `dl`.
 2. `tools/fetch-modx.sh` определяет версию и доставляет `core/` + runtime `setup/`.
 3. `tools/first-run.sh` устанавливает advanced-раскладку, extras, static elements.
-4. `tools/site-bootstrap.php` применяет настройки, Fenom, media source, ClientConfig, ресурсы, TV.
+4. `tools/site-bootstrap.php` применяет настройки, Fenom, media source и content types; ClientConfig, ресурсы и TV — следующие этапы.
 5. `tools/post-install.php` делает пути переносимыми, настраивает админа, `Home`/`Base`.
 6. Раскладка `core/`, manager/connectors и корневые файлы коммитится в Git.
 

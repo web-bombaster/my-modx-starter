@@ -154,8 +154,9 @@ run_next_steps() {
         || log "WARN: static sync failed (stage 3)"
 
     log "running site bootstrap"
-    php tools/site-bootstrap.php \
-        || log "WARN: site bootstrap failed (stage 3)"
+    if ! php tools/site-bootstrap.php; then
+        die "site bootstrap failed"
+    fi
 
     log "running post-install"
     php tools/post-install.php \

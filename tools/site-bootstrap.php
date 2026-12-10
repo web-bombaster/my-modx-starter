@@ -1,9 +1,17 @@
 <?php
 /**
  * Entry point for the starter bootstrap.
- * Skeleton stage 3: applies settings, fenom, media-sources, ClientConfig,
- * content types, resources and TVs.
+ *
+ * Stage 3: applies base settings, Fenom, media source and content types.
+ * clientconfig/resources/tvs are applied on later stages.
+ *
+ * Usage: php tools/site-bootstrap.php [--dry-run] [--force]
  */
+
+if (PHP_SAPI !== 'cli') {
+    fwrite(STDERR, "site-bootstrap: CLI only\n");
+    exit(1);
+}
 
 $root = dirname(__DIR__);
 $envFile = $root . '/.env';
@@ -14,21 +22,70 @@ if (!is_file($envFile)) {
 
 require __DIR__ . '/bootstrap/lib.php';
 
+$dryRun = false;
+$force = false;
+foreach (array_slice($argv, 1) as $arg) {
+    if ($arg === '--dry-run') {
+        $dryRun = true;
+    } elseif ($arg === '--force') {
+        $force = true;
+    } else {
+        fwrite(STDERR, "site-bootstrap: unknown argument {$arg}\n");
+        exit(1);
+    }
+}
+
 foreach (starter_load_env($envFile) as $key => $value) {
     if (getenv($key) === false) {
         putenv($key . '=' . $value);
     }
 }
 
-$steps = ['settings', 'fenom', 'media-sources', 'clientconfig', 'content-types', 'resources', 'tvs'];
-foreach ($steps as $step) {
-    $file = __DIR__ . '/bootstrap/' . $step . '.php';
-    echo "[site-bootstrap] {$step}\n";
-    if (!is_file($file)) {
-        fwrite(STDERR, "missing bootstrap step: {$file}\n");
-        exit(1);
-    }
-    // TODO (stage 3): require MODX and apply the returned config.
+$configKey = starter_env('MODX_CONFIG_KEY', 'config');
+$configFile = $root . '/core/config/' . $configKey . '.inc.php';
+if (!is_file($configFile)) {
+    fwrite(STDERR, "site-bootstrap: MODX is not installed ({$configFile} missing)\n");
+    exit(1);
 }
 
-echo "[site-bootstrap] skeleton: configuration loaded, MODX not touched\n";
+define('MODX_API_MODE', true);
+require_once $root . '/index.php';
+
+if (!isset($modx) || !($modx instanceof \MODX\Revolution\modX)) {
+    fwrite(STDERR, "site-bootstrap: cannot initialize MODX\n");
+    exit(1);
+}
+
+try {
+    $settings = require __DIR__ . '/bootstrap/settings.php';
+    $count = starter_apply_settings($modx, $settings, $dryRun);
+    echo "[site-bootstrap] settings: {$count}\n";
+
+    $fenom = require __DIR__ . '/bootstrap/fenom.php';
+    $count = starter_apply_settings($modx, $fenom, $dryRun);
+    echo "[site-bootstrap] fenom: {$count}\n";
+
+    $media = require __DIR__ . '/bootstrap/media-sources.php';
+    $count = starter_apply_media_sources($modx, $media, $root, $dryRun);
+    echo "[site-bootstrap] media-sources: {$count}\n";
+
+    $contentTypes = require __DIR__ . '/bootstrap/content-types.php';
+    $count = starter_apply_content_types($modx, $contentTypes, $dryRun);
+    echo "[site-bootstrap] content-types: {$count}\n";
+
+    foreach (['clientconfig' => 'stage 4', 'resources' => 'stage 4', 'tvs' => 'stage 5'] as $step => $stage) {
+        echo "[site-bootstrap] {$step}: TODO ({$stage})\n";
+    }
+
+    if (!$dryRun) {
+        $modx->cacheManager->refresh();
+    }
+
+    echo "[site-bootstrap] done" . ($dryRun ? ' (dry-run)' : '') . "\n";
+    if ($force) {
+        echo "[site-bootstrap] --force accepted (settings are always applied)\n";
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, '[site-bootstrap] ERROR: ' . $e->getMessage() . "\n");
+    exit(1);
+}

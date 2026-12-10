@@ -566,7 +566,7 @@ $modx_processors_path = $modx_core_path . 'src/Revolution/Processors/';
 | TV | upsert по имени; `source` файловых полей разрешается по имени источника |
 | ClientConfig | upsert по ключу; значение меняется только если новое/пустое/`--force` |
 | resources | upsert по alias+parent; контент robots не перезаписывается без `--force` |
-| content types | upsert по mime_type |
+| content types | upsert по name (fallback по mime_type) |
 | bootstrap | `--dry-run`, `--force` |
 
 ### 6.4. Ошибки и логи
