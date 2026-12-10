@@ -1,0 +1,12 @@
+# Troubleshooting
+
+- **`dl`/Docker не запускается** — проверить `dl --version`, Docker Desktop, права.
+- **Нет `core/config/<key>.inc.php`** — установщик не завершился; посмотреть `tools/first-run.sh`, `core/cache/logs/error.log`.
+- **manager 404** — неверные `MODX_MANAGER_DIR`/`context_mgr_path`; проверить `config.core.php`.
+- **Fenom выводит `{include}` сырым текстом** — не загрузился pdoTools/кэш; очистить `core/cache/`.
+- **Нет доступа к загрузке файлов** — сохранить ресурс, проверить `resource_media_*`, `site_resource_media_path`, права `RESOURCE_MEDIA_ROOT`.
+- **Загрузка в fallback** — `docid` не определён; сохранить ресурс; проверить `OnFileManagerBeforeUpload`.
+- **Плагин не появился после sync** — расширить sync на plugins/events или создать плагин через bootstrap.
+- **`post-install` не находит `Home`** — статик-элементы не импортированы; выполнить sync до post-install.
+- **URL без слеша/с `.html`** — проверить `container_suffix`, `friendly_urls_strict`, правила `.htaccess`/vhost.
+- **Логи MODX** — `core/cache/logs/error.log`.

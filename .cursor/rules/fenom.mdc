@@ -1,0 +1,16 @@
+---
+description: Fenom-синтаксис, правила и исключение FormIt
+alwaysApply: false
+---
+
+# Fenom
+
+- В шаблонах и чанках только Fenom; `[[...]]` запрещены, кроме чанка формы FormIt.
+- ClientConfig/настройки: `{$_modx->config.key}`.
+- TV: `{$_modx->getResource($_modx->resource.id, ['includeTVs' => '...'])}`.
+- `!` перед сниппетом — без кэша.
+- `{php}` запрещён; логика — в сниппетах.
+- `auto_escape=false` — экранировать вручную.
+- `{ignore}...{/ignore}` — для inline-JS/CSS.
+- Форма: `[[!+fi.field]]` / `[[!+fi.error.field]]`; emailTpl — обычные Fenom-переменные.
+- Ошибки: `core/cache/logs/error.log`.

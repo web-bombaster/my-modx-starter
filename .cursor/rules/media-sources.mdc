@@ -1,0 +1,14 @@
+---
+description: ResourceMediaPath, папка ресурса, TV source, fallback и lifecycle
+alwaysApply: false
+---
+
+# ResourceMediaPath
+
+- `.env` — только вход для bootstrap; runtime читает `resource_media_*`.
+- Источник: `basePath`/`baseUrl` = `[[!site_resource_media_path? &createFolder=`1`]]`.
+- TV типов image/file/MIGX получают `source` по имени и `description` с предупреждением о сохранении ресурса.
+- Без `docid` загрузка блокируется; fallback-папка не создаётся.
+- Плагин `resource_media_cleanup`: delete/duplicate/upload-guard.
+- `RESOURCE_MEDIA_ROOT/.htaccess` запрещает `php/phtml/phar`.
+- Путь обязан содержать `{id}`.

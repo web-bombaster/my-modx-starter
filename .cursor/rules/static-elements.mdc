@@ -1,0 +1,14 @@
+---
+description: Структура static elements, категории, именование и sync
+alwaysApply: false
+---
+
+# Static elements
+
+- Путь: `assets/static/elements/`.
+- Папки: `templates/`, `chunks/{layout,menu,blocks,forms,tpl,common}/`, `snippets/site/`, `plugins/`.
+- Имена: `name.template.tpl`, `name.chunk.tpl`, `name.snippet.php`, `name.plugin.php`; lowercase snake_case.
+- `manifest.json` обязателен: category у каждого элемента, events у плагинов.
+- Sync: `./tools/sync-static.sh import|export`; plugins/events импортируются из manifest.
+- `assets/static/.htaccess` закрывает исходники от HTTP.
+- Extras в static не кладём; TV — только bootstrap.

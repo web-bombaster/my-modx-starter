@@ -1,0 +1,45 @@
+# Static elements
+
+Путь: `assets/static/elements/`.
+
+```text
+templates/
+chunks/layout|menu|blocks|forms|tpl|common
+snippets/site/
+plugins/
+manifest.json
+```
+
+## Категории
+
+| Папка | category |
+|-------|----------|
+| templates | Шаблоны |
+| chunks/layout | Каркас |
+| chunks/menu | Меню |
+| chunks/blocks | Блоки |
+| chunks/forms | Формы |
+| chunks/tpl | tpl |
+| chunks/common | Общие |
+| snippets/site | Сайт |
+| plugins | Плагины |
+
+## Именование
+
+`name.chunk.tpl`, `name.snippet.php`, `name.template.tpl`, `name.plugin.php`; lowercase snake_case.
+
+## Sync
+
+```bash
+./tools/sync-static.sh import
+./tools/sync-static.sh export
+```
+
+Sync импортирует templates, chunks, snippets и plugins; события плагинов — из `manifest.json` (`events`).
+
+## Правила
+
+- не смешивать Fenom и MODX-теги (кроме формы);
+- элементы extras в static не кладём;
+- TV — только bootstrap;
+- `assets/static/.htaccess` закрывает исходники от HTTP.

@@ -1,0 +1,14 @@
+---
+description: SEO — title/description/OG/canonical/robots/sitemap/privacy
+alwaysApply: false
+---
+
+# SEO
+
+- title: `longtitle ?: pagetitle` + бренд.
+- description, canonical, OG, JSON-LD на странице.
+- meta robots: глобальный `seo_noindex_site` + страничный TV.
+- `robots.txt` и `sitemap.xml` — ресурсы, не файлы.
+- `privacy` — ресурс, `searchable=0`, ссылка из форм.
+- Публичные URL со слешем, без `.html`/`.php`; редиректы 301.
+- sitemap: `application/xml`, исключает `searchable=0`.

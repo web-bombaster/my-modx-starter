@@ -254,7 +254,7 @@ my-modx-starter/
 
 `docs/quickstart.md` — отдельное практическое руководство «как пользоваться стартером»: только шаги, команды, адреса и ссылки, без теории и дублирования других документов.
 
-Полные правила и справочники — в `docs/`. `.cursor/rules/modx-starter.mdc` с `alwaysApply: true` явно отправляет агента в `docs/agents.md`. Рабочая копия этого ТЗ лежит в `my-modx-starter/TZ.md`; в итоговом стартере — `docs/decisions/tz.md`.
+Полные правила и справочники — в `docs/`. `.cursor/rules/modx-starter.mdc` с `alwaysApply: true` явно отправляет агента в `docs/agents.md`. ТЗ лежит в `docs/decisions/tz.md`.
 
 ### 4.1. Что хранится и что не хранится в Git (проект после первого запуска)
 
@@ -1946,7 +1946,7 @@ dl exec "php tools/verify.php"
 | `PACKAGES.md` | Перенести в `docs/packages.md`, обновить пояснения |
 | `STATIC_ELEMENTS.md` | Перенести в `docs/static-elements.md`, переписать под `assets/static/elements/` |
 | `PROMPT_LAYOUT.md` | Перенести в `docs/ai/layout-integration.md` |
-| `TZ.md` | Перенести в `docs/decisions/tz.md` |
+| `TZ.md` | Перенесён в `docs/decisions/tz.md` |
 | `.cursor/rules/` | Переписать + добавить `fenom.mdc`, `clientconfig.mdc`, `seo.mdc`; `modx-starter.mdc` ссылается на `docs/agents.md` |
 | `assets/static/elements/` | Оставить путь, переструктурировать папки внутри |
 | `modx-setup/` / `setup/` | Старый `modx-setup/` не нужен. Установщик скачивается по требованию в runtime `/setup/` и удаляется после install; в стартере и проекте не хранится |

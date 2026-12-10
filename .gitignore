@@ -1,0 +1,37 @@
+# MODX runtime / generated
+/setup/
+/core/config/*.inc.php
+/core/cache/
+/core/export/
+/core/import/
+/core/xpdo/cache/
+/assets/cache_image/
+/.htaccess
+/.modx-version
+/.cache/
+
+# распакованные extras; core/ нужен установщику
+/core/packages/*/
+!/core/packages/core/
+!/core/packages/core/**
+
+# env / docker
+.env
+.docker/
+
+# extras runtime
+/assets/components/*
+!/assets/components/.gitkeep
+
+# uploads
+/uploads/
+
+# dumps
+/dumps/*
+!/dumps/.gitkeep
+
+# logs / IDE / OS
+*.log
+.idea/
+.vscode/
+.DS_Store

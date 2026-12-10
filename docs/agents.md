@@ -1,0 +1,47 @@
+# Правила для разработчика и ИИ
+
+## Стек
+
+MODX Revolution 3.x, Deploy Local (`dl`), Docker, Fenom, ClientConfig, static elements.
+
+## Источник правды
+
+| Что | Где |
+|-----|-----|
+| Шаблоны, чанки, сниппеты, плагины | `assets/static/elements/` |
+| Настройки и поля | `tools/bootstrap/` |
+| Extras | `packages/` |
+| Публичные ассеты | `assets/` |
+| ТЗ | `docs/decisions/tz.md` |
+
+## Архитектура контента
+
+- меню — `pdoMenu` для многостраничника, якоря для лендинга; пункты не хардкодить;
+- формы — FormIt/FetchIt;
+- повторяемые блоки — MIGX + `getImageList`;
+- простые поля — TV;
+- файловые и изображенческие поля — TV с источником `ResourceMediaPath` (папка ресурса; предупреждение в `description`);
+- клиентские данные — ClientConfig.
+
+## Fenom
+
+Только Fenom в шаблонах и чанках. Исключение — чанк формы FormIt (`[[!+fi.*]]`). `{php}` запрещён. Ошибки — `core/cache/logs/error.log`.
+
+## ClientConfig
+
+Контакты, соцсети, бренд, SEO, подвал. Не хранить секреты. Не дублировать в TV/чанках. После bootstrap очищать кэш ClientConfig.
+
+## SEO
+
+title/description/OG/canonical на странице; `robots.txt` и `sitemap.xml` — ресурсы; `privacy` — ресурс с `searchable=0`. Публичные URL со слешем, без `.html`/`.php`.
+
+## Пакеты
+
+Только последние MODX 3-совместимые версии, проверенные на стенде. Фактические версии — `docs/packages.md`. Запрещены pdoTools 2, FormIt 4, phpThumbOf, AjaxForm, Collections 3, SimpleSearch 2.
+
+## Перед сдачей
+
+1. `./tools/sync-static.sh import`
+2. bootstrap
+3. `./tools/verify.sh`
+4. ручные проверки: сайт, manager, формы, MIGX, загрузка файлов, robots/sitemap.

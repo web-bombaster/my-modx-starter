@@ -1,0 +1,64 @@
+# Quickstart: как пользоваться стартером
+
+> Этап 1: каркас репозитория. Команды установки и bootstrap будут добавлены следующими этапами.
+
+## 1. Требования
+
+- `bash`, `git`, `docker`, `dl`;
+- `curl`, `unzip` — для первой загрузки MODX;
+- Windows — WSL2/Git Bash.
+
+## 2. Клонирование и `.env`
+
+```bash
+git clone <repo> my-project
+cd my-project
+cp .env.example .env
+```
+
+Ключевые переменные: `SITE_NAME`, `MODX_MANAGER_DIR`, `MODX_CONNECTORS_DIR`, `MODX_TABLE_PREFIX`, `MODX_CONFIG_KEY`, `ADMIN_USER`, `ADMIN_PASSWORD`, `RESOURCE_MEDIA_*`.
+
+## 3. Запуск
+
+```bash
+./start-local.sh
+```
+
+Пайплайн: fetch → install → extras → static → bootstrap → post-install.
+
+## 4. Адреса и вход
+
+- сайт: адрес печатает `start-local.sh`;
+- manager: `/<MODX_MANAGER_DIR>/`;
+- локальный админ: `admin` / `admin123`;
+- сменить: manager → Пользователи. На проде доступы меняются.
+
+## 5. Вёрстка и элементы
+
+- макет — в `verstka/`, интеграция по `docs/ai/layout-integration.md`;
+- шаблоны/чанки/сниппеты/плагины — в `assets/static/elements/`;
+- после правок: `./tools/sync-static.sh import`.
+
+## 6. Клиентские данные и файлы
+
+- контакты, соцсети, бренд, SEO — ClientConfig;
+- файлы TV — источник `ResourceMediaPath`, папка ресурса создаётся после первого сохранения; подробности — `docs/media-sources.md`.
+
+## 7. Проверка
+
+```bash
+./tools/verify.sh
+```
+
+## 8. Перенос БД и деплой
+
+```bash
+./tools/db-dump.sh
+./tools/db-restore.sh dumps/modx-YYYYMMDD-HHMMSS.sql
+```
+
+Деплой — `docs/deploy.md`.
+
+## 9. Ошибки
+
+См. `docs/troubleshooting.md`.

@@ -1,0 +1,13 @@
+---
+description: Интеграция вёрстки — аудит, ТЗ, утверждение, реализация
+alwaysApply: false
+---
+
+# Интеграция вёрстки
+
+1. Аудит `verstka/` по чек-листу §20.3 ТЗ.
+2. Заполнить `docs/ai/integration-tz-template.md` → `docs/tz-integration.md`.
+3. Для каждого поля указать источник: ClientConfig / TV / MIGX / ресурс / настройка / статика.
+4. Статус `draft`; без `approved` код не писать.
+5. После утверждения: элементы в `assets/static/elements/`, поля — bootstrap, sync + verify.
+6. Отклонение от ТЗ — новая версия и повторное утверждение.

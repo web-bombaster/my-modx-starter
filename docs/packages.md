@@ -1,0 +1,23 @@
+# Пакеты
+
+Политика: последние версии, совместимые с MODX 3, проверенные на стенде. Фактические версии фиксируются здесь.
+
+| Пакет | Версия-ориентир | Зачем |
+|-------|-----------------|-------|
+| pdoTools | 3.1.0-pl | pdoMenu, pdoResources, pdoPage, pdoSitemap, Fenom |
+| FormIt | 5.2.4-pl | Формы |
+| FetchIt | 4.0.0-pl | AJAX-формы |
+| MIGX | 3.0.2-beta1 | Повторяемые блоки, `migxResourceMediaPath` |
+| Ace | 1.9.14-pl | Редактор кода |
+| TinyMCE RTE | 3.1.6-pl | RTE |
+| pThumb | 2.3.3-pl | Превью |
+| Translit | 1.0.0-beta | Алиасы |
+| ClientConfig | 2.5.0-pl | Настройки клиента |
+| Collections | 4.1.1-pl | Коллекции |
+| SEO Suite | 3.2.3-pl | SEO-инструменты |
+| SimpleSearch | 3.1.0-pl | Поиск |
+| BackupMODX | 3.1.3-pl | Бэкапы |
+
+MIGX должен содержать `migxResourceMediaPath` (namespace `migx`); проверить на MODX 3.2.4.
+
+Запрещены: pdoTools 2, FormIt 4, phpThumbOf, AjaxForm, Collections 3, SimpleSearch 2.

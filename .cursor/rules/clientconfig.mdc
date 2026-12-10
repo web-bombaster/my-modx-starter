@@ -1,0 +1,14 @@
+---
+description: ClientConfig — группы, ключи, вывод и запреты
+alwaysApply: false
+---
+
+# ClientConfig
+
+- Группы: «Контакты», «SEO», «Шаблон»; «Формы» — только если есть в макете.
+- Вывод: `{$_modx->config.key}`; в PHP — `$modx->getOption('key')`.
+- Не хранить секреты.
+- Не дублировать контакты/соцсети в TV/чанках.
+- `xtype` — `textfield`, не `text`.
+- Значение менять только если новое/пустое/`--force`.
+- После bootstrap очищать кэш ClientConfig.
