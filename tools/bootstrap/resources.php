@@ -54,7 +54,7 @@ return [
         'searchable' => 0,
         'cacheable' => 0,
         'richtext' => 0,
-        'content' => '[[!pdoSitemap? &scheme=`full` &showHidden=`1` &hideUnsearchable=`1` &cache=`0`]]',
+        'content' => '[[!pdoSitemap? &scheme=`full` &showHidden=`1` &hideUnsearchable=`1` &forceXML=`0` &cache=`0`]]',
     ],
     'privacy' => [
         'pagetitle' => 'Политика конфиденциальности',

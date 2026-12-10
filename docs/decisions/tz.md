@@ -477,7 +477,7 @@ $modx_manager_path = $modx_base_path . '${MODX_MANAGER_DIR}/';
 $modx_manager_url = '/${MODX_MANAGER_DIR}/';
 $modx_connectors_path = $modx_base_path . '${MODX_CONNECTORS_DIR}/';
 $modx_connectors_url = '/${MODX_CONNECTORS_DIR}/';
-$modx_processors_path = $modx_core_path . 'src/Revolution/Processors/';
+$modx_processors_path = MODX_CORE_PATH . 'src/Revolution/Processors/';
 ```
 
 `MODX_BASE_PATH`/`MODX_BASE_URL`, `MODX_ASSETS_PATH`/`URL`, `MODX_MANAGER_PATH`/`URL`, `MODX_CONNECTORS_PATH`/`URL`, `MODX_CORE_PATH`, `MODX_PROCESSORS_PATH` определяются по тому же принципу и только если ещё не заданы (`if (!defined(...))`).
@@ -604,7 +604,7 @@ $modx_processors_path = $modx_core_path . 'src/Revolution/Processors/';
 | `use_weblink_target` | `1` | Weblink target blank |
 | `Content type HTML → file_extensions` | `` (пусто) | Убрать `.html` из URL |
 
-Публичные URL сайта заканчиваются `/`; `.html` и `.php` в них не используются. `container_suffix="/"` применяется MODX только к ресурсам-контейнерам, поэтому HTML-страницы, у которых URL должен заканчиваться слешем, создаются с `isfolder=1` (включая дочерние страницы). `container_suffix="/"` и `friendly_urls_strict=1` дают 301 с `/alias` и `/alias.html` на `/alias/`, а `?id=` — на канонический URL. Исключения: `robots.txt`, `sitemap.xml`, manager/connectors и файлы в `assets/` (у них `isfolder=0` и расширение из content type). Если MODX не делает 301 сам, правило добавляется в корневой `.htaccess`/vhost и проверяется `verify.sh`.
+Публичные URL сайта заканчиваются `/`; `.html` и `.php` в них не используются. `container_suffix="/"` применяется MODX только к ресурсам-контейнерам, поэтому HTML-страницы, у которых URL должен заканчиваться слешем, создаются с `isfolder=1` (включая дочерние страницы). `container_suffix="/"` и `friendly_urls_strict=1` дают 301 с `/alias` и `/alias.html` на `/alias/`, а `?id=` — на канонический URL (плагин `site_redirect_canonical`, `OnWebPageInit`). Исключения: `robots.txt`, `sitemap.xml`, manager/connectors и файлы в `assets/` (у них `isfolder=0` и расширение из content type). Если MODX не делает 301 сам, правило добавляется в корневой `.htaccess`/vhost и проверяется `verify.sh`.
 
 Три настройки `friendly_alias_translit*` задаёт пакет **Translit**; он обязателен в базовом наборе (§15.1). Без него алиасы не транслитерируются.
 
@@ -998,6 +998,8 @@ Sitemap: [[++site_url]]sitemap.xml
 
 `&hideUnsearchable=`1`` — исключает ресурсы с `searchable=0`: pdoFetch добавляет условие `searchable=1`. `robots`, `sitemap` и `privacy` создаются с `searchable=0`, поэтому в карту не попадают; хардкодить их ID в `&resources` не нужно — ID зависят от установки. Параметр `&searchable` не использовать: pdoSitemap преобразует его в `showUnsearchable`, который pdoFetch не обрабатывает.
 
+**Важно:** у pdoSitemap свойство `forceXML` по умолчанию `true`. Без явного `&forceXML=`0`` сниппет ставит `Content-Type: text/xml` и делает `exit`, из-за чего MODX не успевает отдать `application/xml`. Поэтому `&forceXML=`0`` обязателен.
+
 Если `pdoSitemap` не установлен/не найден — bootstrap должен упасть с понятной ошибкой, а не создавать пустой sitemap.
 
 Решено (2026-12-09): используем штатный `pdoSitemap`; свой шаблон или сниппет для sitemap не делаем.
@@ -1245,6 +1247,7 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 | Плагин | События | Назначение |
 |--------|---------|-----------|
 | `resource_media_cleanup` | `OnResourceDelete`, `OnResourceDuplicate`, `OnFileManagerBeforeUpload`, `OnFileManagerUpload` | Читает `resource_media_path`/`resource_media_root`; удаляет папку ресурса при удалении; при дублировании файлы не копирует и очищает файловые TV дубликата; отклоняет загрузку в fallback и удаляет уже записанные туда файлы. Работает только внутри `resource_media_root`, не следует symlink. Импортируется sync по `manifest.json`. |
+| `site_redirect_canonical` | `OnWebPageInit` | 301 с `/?id=N` на канонический friendly URL (`makeUrl`, scheme `full`); работает только в контексте `web`. Импортируется sync по `manifest.json`. |
 
 ---
 
@@ -1626,6 +1629,7 @@ dl exec "php tools/verify.php"
 - сниппеты `site_resource_media_path` и `migxResourceMediaPath` установлены (MIGX), файловые и изображенческие TV имеют `source` = ID источника;
 - у TV с источником `ResourceMediaPath` в `description` есть предупреждение о сохранении ресурса до загрузки файлов;
 - плагин `resource_media_cleanup` существует, включён, подписан на `OnResourceDelete`, `OnResourceDuplicate`, `OnFileManagerBeforeUpload` и `OnFileManagerUpload`, читает `resource_media_path`/`resource_media_root`;
+- плагин `site_redirect_canonical` существует, включён и подписан на `OnWebPageInit`; `?id=` отдаёт 301 на канонический URL;
 - `resource_media_fallback` не существует, `assets/migxfallback/` отсутствует;
 - static elements импортированы (выборочно).
 
@@ -2106,6 +2110,10 @@ Sitemap: [[++site_url]]sitemap.xml
     "resource_media_cleanup": {
       "category": "Плагины",
       "events": ["OnResourceDelete", "OnResourceDuplicate", "OnFileManagerBeforeUpload", "OnFileManagerUpload"]
+    },
+    "site_redirect_canonical": {
+      "category": "Плагины",
+      "events": ["OnWebPageInit"]
     }
   }
 }
@@ -2129,7 +2137,7 @@ Sitemap: [[++site_url]]sitemap.xml
 - [x] Базовые ресурсы: `privacy` создаётся автоматически; отдельный ресурс-контейнер `menu` не создаётся, реализация меню — после анализа макета (решение 2026-12-09).
 - [x] MODX-плейсхолдеры `[[!+fi.*]]` — только в чанке формы, остальное на Fenom (решение 2026-12-09).
 - [x] `robots.txt` — статический текст без динамики; `sitemap.xml` исключает ресурсы с `searchable=0` через `&hideUnsearchable=`1`` (решение 2026-12-09).
-- [x] MIME для `sitemap.xml` — `application/xml` (решение 2026-12-09); XML content type переопределяется в bootstrap, `&forceXML` не использовать.
+- [x] MIME для `sitemap.xml` — `application/xml` (решение 2026-12-09); XML content type переопределяется в bootstrap, в ресурсе обязателен `&forceXML=`0`` (дефолт pdoSitemap — `true`).
 - [x] Sitemap строится штатным `pdoSitemap`, без своего шаблона/сниппета (решение 2026-12-09).
 - [x] Прод-деплой: основные файлы из Git; `core/config/<key>.inc.php` переносится вручную и настраивается подключение к БД; пути переносимые, `site_url`/`http_host` — в System Settings (решение 2026-12-09; §14.4).
 - [x] Extras: обновляем до последних MODX 3-совместимых версий, проверяем совместимость и регресс, фиксируем проверенные версии в `docs/packages.md` (решение 2026-12-09).

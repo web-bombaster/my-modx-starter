@@ -10,7 +10,7 @@
 
 ## Быстрый старт
 
-> Этап 5: установка, extras, bootstrap, ClientConfig, ресурсы, static elements, TV и post-install реализованы; полноценный `verify` — следующий этап.
+> Этап 7: стартер реализован полностью — установка, extras, bootstrap, ClientConfig, ресурсы, static elements, TV, post-install и `verify`.
 
 ```bash
 cp .env.example .env
@@ -29,4 +29,4 @@ cp .env.example .env
 
 ## Статус
 
-Этап 5 — установка, extras, bootstrap и static elements: `start-local.sh` ставит MODX, transport.zip из `packages/`, применяет настройки, Fenom, media source, content types, ClientConfig, ресурсы, шаблоны/чанки/сниппеты/плагин, TV и post-install (`Home`/`Base`). Остался полноценный `verify`.
+Стартер готов: `start-local.sh` поднимает проект (MODX, extras, bootstrap, ClientConfig, ресурсы, static elements, TV, post-install), `tools/verify.sh` проверяет окружение, конфиги, БД и HTTP. Этап 8 (перенос проверенных паттернов) — опционально.

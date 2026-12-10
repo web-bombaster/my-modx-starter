@@ -11,4 +11,4 @@ alwaysApply: false
 - `robots.txt` и `sitemap.xml` — ресурсы, не файлы.
 - `privacy` — ресурс, `searchable=0`, ссылка из форм.
 - Публичные URL со слешем, без `.html`/`.php`; HTML-страницы со слешем — `isfolder=1`; редиректы 301.
-- sitemap: `application/xml`, исключает `searchable=0`.
+- sitemap: `application/xml`, `pdoSitemap` с `&forceXML=`0``, исключает `searchable=0`.

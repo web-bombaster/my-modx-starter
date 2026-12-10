@@ -83,7 +83,7 @@ try {
         '/\$modx_connectors_url\s*=\s*\'[^\']*\';/' => "\$modx_connectors_url = '/{$connectorsDir}/';",
         '/\$modx_manager_path\s*=\s*\'[^\']*\';/' => "\$modx_manager_path = dirname(__DIR__, 2) . '/{$managerDir}/';",
         '/\$modx_manager_url\s*=\s*\'[^\']*\';/' => "\$modx_manager_url = '/{$managerDir}/';",
-        '/\$modx_processors_path\s*=\s*\'[^\']*\';/' => "\$modx_processors_path = \$modx_core_path . 'src/Revolution/Processors/';",
+        '/\$modx_processors_path\s*=\s*\'[^\']*\';/' => "\$modx_processors_path = MODX_CORE_PATH . 'src/Revolution/Processors/';",
     ];
     foreach ($replacements as $pattern => $replacement) {
         $content = (string)preg_replace_callback($pattern, static fn() => $replacement, $content);

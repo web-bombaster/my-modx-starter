@@ -46,6 +46,10 @@
         "OnFileManagerBeforeUpload",
         "OnFileManagerUpload"
       ]
+    },
+    "site_redirect_canonical": {
+      "category": "Плагины",
+      "events": ["OnWebPageInit"]
     }
   }
 }

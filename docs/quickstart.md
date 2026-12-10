@@ -1,6 +1,6 @@
 # Quickstart: как пользоваться стартером
 
-> Этап 5: установка, extras, bootstrap, ClientConfig, ресурсы, static elements, TV и post-install реализованы. Полноценный `verify` — следующий этап.
+> Этап 7: стартер готов. `./tools/verify.sh` проверяет установку, настройки, БД и HTTP.
 
 ## 1. Требования
 
