@@ -10,11 +10,13 @@
 
 Группа «Формы» и другие добавляются после анализа макета, если нужны.
 
+Точный список ключей (особенно группы «Шаблон» и соцсетей) утверждается в ТЗ на интеграцию после анализа макета; ключи в примерах ниже — ориентир, а не гарантированный набор bootstrap.
+
 ## Использование
 
 ```fenom
 <a href="{$_modx->config.contact_phone_link}">{$_modx->config.contact_phone}</a>
-<img src="{$_modx->config.brand_logo}" alt="{$_modx->config.brand_logo_alt}">
+<img src="{$_modx->config.brand_logo}" alt="{$_modx->config.brand_name}">
 ```
 
 ```php

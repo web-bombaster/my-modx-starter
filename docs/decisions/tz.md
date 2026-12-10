@@ -183,6 +183,8 @@ my-modx-starter/
 │           │   └── common/       # крошки, disclaimer, общие куски
 │           ├── snippets/
 │           │   └── site/         # только свои сниппеты сайта
+│           ├── plugins/          # плагины сайта и их события (manifest.json)
+│           │   └── resource_media_cleanup.plugin.php
 │           └── manifest.json
 │
 ├── packages/                     # transport.zip extras (последние MODX 3-совместимые версии)
@@ -298,6 +300,7 @@ assets/static/elements/
 │   ├── tpl/
 │   └── common/
 ├── snippets/site/
+├── plugins/
 └── manifest.json
 ```
 
@@ -336,13 +339,32 @@ MODX_CONFIG_KEY=config-LicVSn
 # Базовый URL официальных сборок
 MODX_DOWNLOAD_BASE=https://modx.s3.amazonaws.com/releases
 
+## Deploy Local / Docker ##
+# Каталог проекта внутри контейнера (нужен установщику и инструментам)
+DOCUMENT_ROOT=/var/www/html
+MYSQL_VERSION=8.0
+# Доступы к БД: dl и MODX используют одни и те же переменные
+MYSQL_HOST=db
+MYSQL_DATABASE=modx_starter
+MYSQL_USER=modx_starter
+MYSQL_PASSWORD=modx_starter_local
+MYSQL_ROOT_PASSWORD=modx_starter_root_local
+
 ## Окружение ##
 APP_ENV=local
-SITE_NAME=MODX Starter
+SITE_NAME="MODX Starter"
+# Домен Deploy Local; пусто — start-local подставит <папка>.localhost
+HTTP_HOST=
 
 # Локальный администратор: только для local, на проде сменить
 ADMIN_USER=admin
 ADMIN_PASSWORD=admin123
+
+## Git после установки ##
+# Имя стартер-репозитория; в auto-режиме по нему определяется отвязка
+STARTER_REPO_SLUG=my-modx-starter
+# auto | 1 | 0
+DETACH_STARTER_GIT=auto
 
 ## Источник файлов ресурса ##
 RESOURCE_MEDIA_SOURCE_NAME=ResourceMediaPath
@@ -577,7 +599,7 @@ $modx_processors_path = $modx_core_path . 'src/Revolution/Processors/';
 | `use_weblink_target` | `1` | Weblink target blank |
 | `Content type HTML → file_extensions` | `` (пусто) | Убрать `.html` из URL |
 
-Публичные URL сайта заканчиваются `/`; `.html` и `.php` в них не используются. `container_suffix="/"` и `friendly_urls_strict=1` дают 301 с `/alias` и `/alias.html` на `/alias/`, а `?id=` — на канонический URL. Исключения: `robots.txt`, `sitemap.xml`, manager/connectors и файлы в `assets/`. Если MODX не делает 301 сам, правило добавляется в корневой `.htaccess`/vhost и проверяется `verify.sh`.
+Публичные URL сайта заканчиваются `/`; `.html` и `.php` в них не используются. `container_suffix="/"` применяется MODX только к ресурсам-контейнерам, поэтому HTML-страницы, у которых URL должен заканчиваться слешем, создаются с `isfolder=1` (включая дочерние страницы). `container_suffix="/"` и `friendly_urls_strict=1` дают 301 с `/alias` и `/alias.html` на `/alias/`, а `?id=` — на канонический URL. Исключения: `robots.txt`, `sitemap.xml`, manager/connectors и файлы в `assets/` (у них `isfolder=0` и расширение из content type). Если MODX не делает 301 сам, правило добавляется в корневой `.htaccess`/vhost и проверяется `verify.sh`.
 
 Три настройки `friendly_alias_translit*` задаёт пакет **Translit**; он обязателен в базовом наборе (§15.1). Без него алиасы не транслитерируются.
 
@@ -609,10 +631,10 @@ $modx_processors_path = $modx_core_path . 'src/Revolution/Processors/';
 | Ключ | Значение | Зачем |
 |------|----------|-------|
 | `upload_maxsize` | `6291456` (6 МБ) | Ограничение размера загрузки |
-| `upload_files` | стандартный список MODX (без `php`, `tpl`) | Разрешённые расширения |
+| `upload_files` | значение MODX по умолчанию (не переопределяем; без `php`, `tpl`) | Разрешённые расширения |
 | `upload_translit` | `1` | Транслитерировать имена файлов |
 
-`php` и `tpl` не разрешаем в `upload_files`: это исключает загрузку исполняемых файлов через manager. `upload_translit=1` транслитерирует имена, чтобы URL не зависели от кириллицы.
+`upload_files` не переопределяем — остаётся штатный список MODX, в котором нет `php` и `tpl`: это исключает загрузку исполняемых файлов через manager. `upload_translit=1` транслитерирует имена, чтобы URL не зависели от кириллицы.
 
 ### 7.4. Manager, публикация, уведомления
 
@@ -836,7 +858,7 @@ ClientConfig — единственное место для клиентских
 | 2 | SEO | `seo_title_suffix`, `seo_default_description`, `seo_og_image`, `seo_yandex_verification`, `seo_google_verification`, `seo_noindex_site` | textfield / textarea / image / checkbox |
 | 3 | Шаблон | `brand_name`, `brand_tagline`, `brand_logo`, `brand_logo_alt`, `layout_theme_color`, `layout_header_cta_text`, `layout_header_cta_url`, `layout_footer_text`, `footer_copyright`, `footer_legal`, `footer_tagline` | textfield / textarea / image |
 
-Базовые группы зафиксированы: «Контакты» (включая соцсети), «SEO», «Шаблон». Группа «Формы» (`form_email_to`, `form_subject`, …) и любые другие заранее не создаются — добавляются после анализа макета, если в нём есть формы или соответствующие данные. Ключи и группы легко добавить в `tools/bootstrap/clientconfig.php`.
+Базовые группы зафиксированы: «Контакты» (включая соцсети), «SEO», «Шаблон». Точный список ключей (особенно группы «Шаблон» и соцсетей) утверждается в ТЗ на интеграцию после анализа макета. Группа «Формы» (`form_email_to`, `form_subject`, …) и любые другие заранее не создаются — добавляются после анализа макета, если в нём есть формы или соответствующие данные. Ключи и группы легко добавить в `tools/bootstrap/clientconfig.php`.
 
 ### 9.3. Правила bootstrap
 
@@ -860,7 +882,7 @@ $modx->cacheManager->refresh();
 
 ```fenom
 <a href="{$_modx->config.contact_phone_link}">{$_modx->config.contact_phone}</a>
-<img src="{$_modx->config.brand_logo}" alt="{$_modx->config.brand_logo_alt}">
+<img src="{$_modx->config.brand_logo}" alt="{$_modx->config.brand_name}">
 <meta name="theme-color" content="{$_modx->config.layout_theme_color}">
 ```
 
@@ -964,13 +986,12 @@ Sitemap: [[++site_url]]sitemap.xml
     &parents=`0`
     &showHidden=`1`
     &hideUnsearchable=`1`
-    &resources=`-27,-28`
     &scheme=`full`
     &forceXML=`0`
 ]]
 ```
 
-`&hideUnsearchable=`1`` — исключает ресурсы с `searchable=0`: pdoFetch добавляет условие `searchable=1`. При этом сами `robots`/`sitemap` тоже имеют `searchable=0` и уже не попадут в карту; `&resources=`-27,-28`` — дополнительная страховка, если у них изменят флаг. ID в примере зависят от проекта; в стартере их лучше брать из системных настроек, а не хардкодить. Параметр `&searchable` не использовать: pdoSitemap преобразует его в `showUnsearchable`, который pdoFetch не обрабатывает.
+`&hideUnsearchable=`1`` — исключает ресурсы с `searchable=0`: pdoFetch добавляет условие `searchable=1`. `robots`, `sitemap` и `privacy` создаются с `searchable=0`, поэтому в карту не попадают; хардкодить их ID в `&resources` не нужно — ID зависят от установки. Параметр `&searchable` не использовать: pdoSitemap преобразует его в `showUnsearchable`, который pdoFetch не обрабатывает.
 
 Если `pdoSitemap` не установлен/не найден — bootstrap должен упасть с понятной ошибкой, а не создавать пустой sitemap.
 
@@ -985,6 +1006,7 @@ Sitemap: [[++site_url]]sitemap.xml
 | `content_type` | HTML (`text/html`) |
 | `template` | `0` |
 | `parent` | `0` |
+| `isfolder` | `1` (контейнер, чтобы URL был `/privacy/`) |
 | `published` | `1` |
 | `hidemenu` | `1` |
 | `searchable` | `0` |
@@ -1588,7 +1610,7 @@ dl exec "php tools/verify.php"
 
 - Fenom-настройки включены;
 - `friendly_urls`, `use_alias_path`, `friendly_urls_strict`, `request_method_strict`, `link_tag_scheme`;
-- системные настройки §7.1–§7.5: `upload_maxsize`, `upload_files` (без `php`/`tpl`), `upload_translit`, `locale`, `manager_date_format`, `manager_week_start`, `which_editor`, `which_element_editor`, `default_media_source` и остальные значения;
+- системные настройки §7.1–§7.5: `upload_maxsize`, `upload_files` (значение MODX по умолчанию, без `php`/`tpl`), `upload_translit`, `locale`, `manager_date_format`, `manager_week_start`, `which_editor`, `which_element_editor`, `default_media_source` и остальные значения;
 - системные настройки `resource_media_source_name`, `resource_media_root`, `resource_media_path`, `resource_media_fallback` заданы; `resource_media_root` внутри `assets/`, path/fallback внутри root, `resource_media_path` содержит `{id}`;
 - HTML content type без `.html`, XML — `application/xml`, Text — `text/plain`;
 - ресурсы `robots`, `sitemap` и `privacy` существуют; `robots`/`sitemap` опубликованы и имеют правильный content type; `privacy` опубликован, имеет HTML content type и `searchable=0`;
@@ -1899,7 +1921,7 @@ dl exec "php tools/verify.php"
 
 Решено (2026-12-09): прод-деплой — основные файлы из Git, `core/config/<key>.inc.php` переносится вручную и в нём настраивается подключение к БД; пути не правятся (переносимые), `site_url`/`http_host` — в System Settings (§14.4).
 
-Решено (2026-12-10): финальный список системных настроек зафиксирован в §7.1–§7.5 (Приложение B — только ссылка). `upload_maxsize` — 6 МБ (`6291456`), `upload_files` без `php`/`tpl`, `upload_translit=1`; настройки транслитерации задаёт пакет Translit.
+Решено (2026-12-10): финальный список системных настроек зафиксирован в §7.1–§7.5 (Приложение B — только ссылка). `upload_maxsize` — 6 МБ (`6291456`), `upload_translit=1`; `upload_files` не переопределяем — остаётся значение MODX по умолчанию (без `php`/`tpl`), `verify.php` проверяет именно это; настройки транслитерации задаёт пакет Translit.
 
 Решено (2026-12-10): обновление MODX в стартере не предусмотрено. Ядро фиксируется при первом запуске и коммитится в проект; `tools/update-modx.sh` не создаётся, отдельного режима обновления в `fetch-modx.sh` нет (§5.4).
 
@@ -1926,6 +1948,8 @@ dl exec "php tools/verify.php"
 Решено (2026-12-10): `docs/README.md` — единый индекс с явным порядком чтения; `quickstart.md` и `media-sources.md` включены в него.
 
 Решено (2026-12-10): дублирование в ТЗ сокращаем. §7 — источник правды по настройкам, Приложение B — ссылка на него; §13.6 — описания документов, §4 — только состав `docs/`.
+
+Решено (2026-12-10): доступы к БД не дублируются. Deploy Local задаёт `MYSQL_HOST`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`; `generate-setup-config.php` использует эти же переменные для установщика MODX. Отдельные `DB_*` не вводим. `.env.example` содержит эти переменные вместе с `DOCUMENT_ROOT`, `HTTP_HOST`, `STARTER_REPO_SLUG`, `DETACH_STARTER_GIT`.
 
 ---
 
@@ -2029,7 +2053,7 @@ Sitemap: [[++site_url]]sitemap.xml
   &scheme=`full`
   &context=`web`
   &cache=`0`
-  &showHidden=`0`
+  &showHidden=`1`
   &hideUnsearchable=`1`
 ]]
 ```
@@ -2180,6 +2204,8 @@ Sitemap: [[++site_url]]sitemap.xml
 | Ресурс | Alias | Шаблон | Parent | Hidemenu | Назначение |
 |--------|-------|--------|--------|----------|------------|
 | ... | ... | ... | ... | ... | ... |
+
+HTML-страницы с URL, заканчивающимся `/`, создаются с `isfolder=1`; `robots`/`sitemap` — `isfolder=0` (URL с расширением).
 
 | Настройка | Значение | Зачем |
 |-----------|----------|-------|

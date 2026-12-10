@@ -33,7 +33,7 @@ MODX Revolution 3.x, Deploy Local (`dl`), Docker, Fenom, ClientConfig, static el
 
 ## SEO
 
-title/description/OG/canonical на странице; `robots.txt` и `sitemap.xml` — ресурсы; `privacy` — ресурс с `searchable=0`. Публичные URL со слешем, без `.html`/`.php`.
+title/description/OG/canonical на странице; `robots.txt` и `sitemap.xml` — ресурсы; `privacy` — ресурс с `searchable=0`. Публичные URL со слешем, без `.html`/`.php`; HTML-страницы со слешем — `isfolder=1`, `robots`/`sitemap` — `isfolder=0`.
 
 ## Пакеты
 

@@ -8,5 +8,5 @@
 - **Загрузка в fallback** — `docid` не определён; сохранить ресурс; проверить `OnFileManagerBeforeUpload`.
 - **Плагин не появился после sync** — расширить sync на plugins/events или создать плагин через bootstrap.
 - **`post-install` не находит `Home`** — статик-элементы не импортированы; выполнить sync до post-install.
-- **URL без слеша/с `.html`** — проверить `container_suffix`, `friendly_urls_strict`, правила `.htaccess`/vhost.
+- **URL без слеша/с `.html`** — проверить `isfolder=1` у HTML-ресурса (иначе `container_suffix` не применяется), `container_suffix`, `friendly_urls_strict`, правила `.htaccess`/vhost.
 - **Логи MODX** — `core/cache/logs/error.log`.

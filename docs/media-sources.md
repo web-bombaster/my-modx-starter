@@ -9,7 +9,7 @@
 | `RESOURCE_MEDIA_PATH` | `resource_media_path` | `assets/resourcefiles/{id}/` |
 | `RESOURCE_MEDIA_FALLBACK` | `resource_media_fallback` | `assets/resourcefiles/_no-docid/` |
 
-`.env` читает только `tools/bootstrap/media-sources.php`; сниппет, плагин и verify читают `resource_media_*`.
+Медиа-переменные `.env` читает только `tools/bootstrap/media-sources.php`; сниппет, плагин и verify читают `resource_media_*`.
 
 ## Источник
 

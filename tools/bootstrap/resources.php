@@ -4,6 +4,31 @@
  * Skeleton stage 4: applied by site-bootstrap.php.
  */
 
+require_once __DIR__ . '/lib.php';
+
+$managerDir = trim(starter_env('MODX_MANAGER_DIR', 'manager'), '/');
+$connectorsDir = trim(starter_env('MODX_CONNECTORS_DIR', 'connectors'), '/');
+
+$robotsContent = <<<ROBOTS
+User-agent: *
+Allow: /
+
+Disallow: /{$managerDir}/
+Disallow: /{$connectorsDir}/
+Disallow: /core/
+Disallow: /assets/components/
+Disallow: /setup/
+
+Sitemap: [[++site_url]]sitemap.xml
+ROBOTS;
+
+$privacyContent = <<<PRIVACY
+<p>Настоящая Политика конфиденциальности определяет порядок обработки и защиты персональных данных пользователей сайта.</p>
+<p>Отправляя данные через формы на сайте, пользователь соглашается с настоящей Политикой.</p>
+<p>Персональные данные используются только для обработки обращений и не передаются третьим лицам, за исключением случаев, предусмотренных законодательством.</p>
+<p>По вопросам обработки персональных данных обращайтесь по контактам, указанным на сайте.</p>
+PRIVACY;
+
 return [
     'robots' => [
         'pagetitle' => 'robots.txt',
@@ -16,6 +41,7 @@ return [
         'searchable' => 0,
         'cacheable' => 0,
         'richtext' => 0,
+        'content' => $robotsContent,
     ],
     'sitemap' => [
         'pagetitle' => 'sitemap.xml',
@@ -28,7 +54,7 @@ return [
         'searchable' => 0,
         'cacheable' => 0,
         'richtext' => 0,
-        'content' => '[[!pdoSitemap? &scheme=`full` &cache=`0`]]',
+        'content' => '[[!pdoSitemap? &scheme=`full` &showHidden=`1` &hideUnsearchable=`1` &cache=`0`]]',
     ],
     'privacy' => [
         'pagetitle' => 'Политика конфиденциальности',
@@ -36,10 +62,13 @@ return [
         'content_type' => 'HTML',
         'template' => 0,
         'parent' => 0,
+        // Контейнер, чтобы URL был /privacy/ (container_suffix), а не /privacy.
+        'isfolder' => 1,
         'published' => 1,
         'hidemenu' => 1,
         'searchable' => 0,
         'cacheable' => 0,
         'richtext' => 0,
+        'content' => $privacyContent,
     ],
 ];

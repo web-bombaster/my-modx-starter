@@ -9,5 +9,5 @@ alwaysApply: false
 2. Заполнить `docs/ai/integration-tz-template.md` → `docs/tz-integration.md`.
 3. Для каждого поля указать источник: ClientConfig / TV / MIGX / ресурс / настройка / статика.
 4. Статус `draft`; без `approved` код не писать.
-5. После утверждения: элементы в `assets/static/elements/`, поля — bootstrap, sync + verify.
+5. После утверждения: элементы в `assets/static/elements/`, поля — bootstrap, sync + verify. HTML-страницы со слешем — `isfolder=1`; `robots`/`sitemap` — `isfolder=0`.
 6. Отклонение от ТЗ — новая версия и повторное утверждение.

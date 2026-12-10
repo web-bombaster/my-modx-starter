@@ -11,6 +11,44 @@ function starter_env(string $key, string $default = ''): string
 }
 
 /**
+ * Minimal .env reader: supports # comments, blank lines, `export KEY=...`
+ * and single/double quoted values. Comments must be on their own line.
+ */
+function starter_load_env(string $file): array
+{
+    if (!is_file($file)) {
+        return [];
+    }
+
+    $env = [];
+    foreach (file($file, FILE_IGNORE_NEW_LINES) ?: [] as $line) {
+        $line = trim($line);
+        if ($line === '' || $line[0] === '#' || $line[0] === ';') {
+            continue;
+        }
+        if (str_starts_with($line, 'export ')) {
+            $line = ltrim(substr($line, 7));
+        }
+        $pos = strpos($line, '=');
+        if ($pos === false) {
+            continue;
+        }
+        $key = trim(substr($line, 0, $pos));
+        if ($key === '') {
+            continue;
+        }
+        $value = trim(substr($line, $pos + 1));
+        $len = strlen($value);
+        if ($len >= 2 && ($value[0] === '"' || $value[0] === "'") && $value[$len - 1] === $value[0]) {
+            $value = substr($value, 1, -1);
+        }
+        $env[$key] = $value;
+    }
+
+    return $env;
+}
+
+/**
  * Single source for media path settings.
  * .env is read by media-sources.php and written to resource_media_* settings;
  * runtime code must use starter_media_settings(), not getenv().

@@ -25,6 +25,7 @@ return [
     'use_weblink_target' => '1',
 
     // 7.2 Сайт, локаль, manager
+    // site_start (1) и default_template (ID шаблона Base) назначает post-install.php.
     'site_name' => starter_env('SITE_NAME', 'MODX Starter'),
     'cultureKey' => 'ru',
     'manager_language' => 'ru',
@@ -43,6 +44,7 @@ return [
     // 7.3 Загрузка файлов
     'upload_maxsize' => '6291456',
     'upload_translit' => '1',
+    // upload_files не переопределяем: остаётся значение MODX по умолчанию (без php/tpl).
 
     // 7.4 Manager, публикация, уведомления
     'hidemenu_default' => '1',

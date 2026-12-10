@@ -10,7 +10,7 @@
 
 ## URL
 
-Публичные адреса заканчиваются `/`, без `.html`/`.php`. `/alias` и `/alias.html` → 301 на `/alias/`; `?id=` → канонический URL. Исключения: `robots.txt`, `sitemap.xml`, manager/connectors, `assets/`.
+Публичные адреса заканчиваются `/`, без `.html`/`.php`. `container_suffix` применяется только к контейнерам, поэтому HTML-страницы со слешем создаются с `isfolder=1`. `/alias` и `/alias.html` → 301 на `/alias/`; `?id=` → канонический URL. Исключения: `robots.txt`, `sitemap.xml`, manager/connectors, `assets/`.
 
 ## Шаблоны
 

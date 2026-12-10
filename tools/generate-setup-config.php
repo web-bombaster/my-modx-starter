@@ -10,18 +10,21 @@ if (!is_file($envFile)) {
     fwrite(STDERR, "generate-setup-config: .env not found\n");
     exit(1);
 }
-$env = parse_ini_file($envFile, false, INI_SCANNER_RAW);
+require_once __DIR__ . '/bootstrap/lib.php';
+
+$env = starter_load_env($envFile);
 $get = static fn(string $key, string $default = ''): string => (string)($env[$key] ?? $default);
 
 $managerDir = $get('MODX_MANAGER_DIR', 'manager');
 $connectorsDir = $get('MODX_CONNECTORS_DIR', 'connectors');
 $configKey = $get('MODX_CONFIG_KEY', 'config');
 $prefix = $get('MODX_TABLE_PREFIX', 'modx_');
+// Deploy Local задаёт MYSQL_*; используем их же для MODX, чтобы не дублировать доступы.
 $db = [
-    'host' => $get('DB_HOST', 'db'),
-    'name' => $get('DB_NAME', 'modx'),
-    'user' => $get('DB_USER', 'modx'),
-    'pass' => $get('DB_PASS', ''),
+    'host' => $get('MYSQL_HOST', 'db'),
+    'name' => $get('MYSQL_DATABASE', 'modx_starter'),
+    'user' => $get('MYSQL_USER', 'modx_starter'),
+    'pass' => $get('MYSQL_PASSWORD', 'modx_starter_local'),
 ];
 
 $xml = <<<XML

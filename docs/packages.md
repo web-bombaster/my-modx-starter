@@ -20,4 +20,14 @@
 
 MIGX должен содержать `migxResourceMediaPath` (namespace `migx`); проверить на MODX 3.2.4.
 
+SEO Suite установлен, но базовые шаблоны используют штатные поля ресурса + собственные TV; два подхода не смешивать.
+
 Запрещены: pdoTools 2, FormIt 4, phpThumbOf, AjaxForm, Collections 3, SimpleSearch 2.
+
+## Обновление transport.zip
+
+1. Проверить, что новая версия совместима с MODX 3 и не является мажорным несовместимым апдейтом.
+2. Положить новый zip в `packages/`, удалить старый.
+3. Прогнать `tools/install-extras.php` на чистом стенде или reinstall в manager.
+4. Прогнать регресс: меню, формы, MIGX, Fenom, sitemap.
+5. Зафиксировать фактические версии в таблице выше и не коммитить распакованные `core/packages/<signature>/`.

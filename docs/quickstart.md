@@ -1,6 +1,6 @@
 # Quickstart: как пользоваться стартером
 
-> Этап 1: каркас репозитория. Команды установки и bootstrap будут добавлены следующими этапами.
+> Этап 1: каркас репозитория. Установка MODX и bootstrap ещё не реализованы — команды появятся на следующих этапах.
 
 ## 1. Требования
 
@@ -16,7 +16,7 @@ cd my-project
 cp .env.example .env
 ```
 
-Ключевые переменные: `SITE_NAME`, `MODX_MANAGER_DIR`, `MODX_CONNECTORS_DIR`, `MODX_TABLE_PREFIX`, `MODX_CONFIG_KEY`, `ADMIN_USER`, `ADMIN_PASSWORD`, `RESOURCE_MEDIA_*`.
+Ключевые переменные: `SITE_NAME`, `HTTP_HOST`, `MODX_MANAGER_DIR`, `MODX_CONNECTORS_DIR`, `MODX_TABLE_PREFIX`, `MODX_CONFIG_KEY`, `ADMIN_USER`, `ADMIN_PASSWORD`, `MYSQL_*`, `RESOURCE_MEDIA_*`.
 
 ## 3. Запуск
 

@@ -12,14 +12,13 @@ if (!is_file($envFile)) {
     exit(1);
 }
 
-$env = parse_ini_file($envFile, false, INI_SCANNER_RAW);
-foreach ($env as $key => $value) {
+require __DIR__ . '/bootstrap/lib.php';
+
+foreach (starter_load_env($envFile) as $key => $value) {
     if (getenv($key) === false) {
         putenv($key . '=' . $value);
     }
 }
-
-require __DIR__ . '/bootstrap/lib.php';
 
 $steps = ['settings', 'fenom', 'media-sources', 'clientconfig', 'content-types', 'resources', 'tvs'];
 foreach ($steps as $step) {

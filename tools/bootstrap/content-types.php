@@ -11,10 +11,10 @@ return [
     ],
     'Text' => [
         'mime_type' => 'text/plain',
-        'file_extensions' => 'txt',
+        'file_extensions' => '.txt',
     ],
     'XML' => [
         'mime_type' => 'application/xml',
-        'file_extensions' => 'xml',
+        'file_extensions' => '.xml',
     ],
 ];
