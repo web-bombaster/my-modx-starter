@@ -1,7 +1,7 @@
-J# Техническое задание: `my-modx-starter`
+# Техническое задание: `my-modx-starter`
 
-**Статус:** черновик для обсуждения  
-**Дата:** 2026-12-08 (обновлено 2026-12-09)  
+**Статус:** approved  
+**Дата:** 2026-12-08 (обновлено 2026-12-10)  
 **Основа:** [`modx-starter`](../modx-starter/) (MODX Revolution 3.2.4, Deploy Local, Docker)  
 **Цель:** новый стартовый набор для быстрого развёртывания проектов на MODX 3 с преднастройками, Fenom, ClientConfig, готовыми `robots.txt` / `sitemap.xml` и инструкциями для ИИ-агентов по интеграции вёрстки.
 
@@ -12,14 +12,15 @@ J# Техническое задание: `my-modx-starter`
 Стартер должен делать «из коробки»:
 
 1. Стартер поставляется **без MODX**. При первом запуске проекта скачивать официальную **Advanced**-сборку MODX Revolution 3, устанавливать её локально через Deploy Local (`dl`) + Docker с переименованными служебными каталогами и своим префиксом таблиц, а после установки коммитить полученную раскладку (`core/`, `manager`/`connectors`, корневые файлы) в Git проекта. Установщик в Git не попадает.
-2. Применять набор системных настроек: ЧПУ, шаблон по умолчанию, часовой пояс, Fenom, кэш, SEO-базис, схема URL - full.
+2. Применять согласованный набор системных настроек (§7.1–§7.5): ЧПУ и локаль, загрузки файлов, настройки manager, Fenom, кэш, SEO-базис, схема URL — full.
 3. Включать **Fenom** для шаблонов и чанков (через pdoTools 3) и использовать его как основной синтаксис сайта.
 4. Создавать **ClientConfig** с группами «Контакты» (все, что относится к контактам - телефоны, почта, соцсети), «SEO» (должно быть поле с галочкой для запрета индексации всего сайта), «Шаблон» (поля для редактирования чего-то типа копирайта) и выводить значения в шаблоне через `{$_modx->config.*}`. Точный список полей для ClientConfig будет согласован после анализа макета с помощью ИИ перед интеграцией.
 5. Создавать ресурсы **`robots.txt`** (content-type `text/plain`) и **`sitemap.xml`** (content-type `XML`, на базе `pdoSitemap` из pdoTools).
 6. Хранить шаблоны, чанки и сниппеты в Git как static elements.
-7. Содержать тонкие `README.md` и `AGENTS.md` в корне, полные правила и справочники в `docs/`, правила `.cursor/rules/` и отдельный промпт для ИИ-агента по интеграции вёрстки из `verstka/`.
+7. Содержать тонкие `README.md` и `AGENTS.md` в корне, полные правила и справочники в `docs/`, отдельное практическое руководство `docs/quickstart.md` («как пользоваться стартером», без лишнего), правила `.cursor/rules/` и отдельный промпт для ИИ-агента по интеграции вёрстки из `verstka/`.
 8. Сохранять подходы `modx-starter`: Docker/`dl`, отвязка Git от стартера, дампы БД для переноса офис ↔ дом, идемпотентные bootstrap-скрипты.
 9. Формализовать интеграцию вёрстки как двухфазный процесс: агент анализирует `verstka/` и готовит отдельное **ТЗ на интеграцию**, разработчик утверждает его статусом в шапке, и только после этого создаются чанки, поля и пр. (§20).
+10. Создавать источник файлов **`ResourceMediaPath`**, который складывает загрузки из TV в папку ресурса по `RESOURCE_MEDIA_PATH` через обёртку `site_resource_media_path` над `migxResourceMediaPath`; без определённого `docid` загрузка блокируется. Файловые, изображенческие и MIGX-TV используют источник для загрузок.
 
 **Про Advanced:** Advanced — та же MODX, но установщик поддерживает нестандартные пути `manager/` и `connectors/`, имя config-файла и размещение `core/`. Это то, что нужно для переименования служебных каталогов и своего префикса таблиц. Advanced-архив самодостаточен: на верхнем уровне в нём `core/` и `setup/`, а файлы `manager/`/`connectors/`/корня устанавливаются из `core/packages/core.transport.zip` в заданные пути при `inplace=0`. Traditional не нужен. Подробности — §3.
 
@@ -35,7 +36,7 @@ J# Техническое задание: `my-modx-starter`
 | `PACKAGES.md` с матрицей MODX 3 | Переносим в `docs/packages.md`, расширяем пояснениями по Fenom/ClientConfig/pdoSitemap |
 | `AGENTS.md` и `.cursor/rules/` | Полные правила — `docs/agents.md`, в корне — короткий `AGENTS.md`-указатель |
 | Static elements + sync | Сохраняем путь `assets/static/elements/` |
-| `tools/*.sh` | Сохраняем `db-dump.sh`, `db-restore.sh`, `sync-static.sh`, добавляем `fetch-modx.sh` (первичная заливка и обновление ядра) и `verify.sh` |
+| `tools/*` | Сохраняем `db-dump.sh`, `db-restore.sh`, `sync-static.sh`, добавляем `fetch-modx.sh` (первичная заливка ядра), `verify.sh` и `verify.php` |
 | Идемпотентные bootstrap-скрипты | Развиваем в модульный `tools/site-bootstrap.php` |
 | Перенос БД офис ↔ дом | Сохраняем через `dumps/` |
 | `.env.example` | Расширяем: версия/сборка MODX, `MODX_MANAGER_DIR`, `MODX_CONNECTORS_DIR`, `MODX_TABLE_PREFIX`, `MODX_CONFIG_KEY`, `APP_ENV`, имя сайта |
@@ -44,13 +45,14 @@ J# Техническое задание: `my-modx-starter`
 
 ## 2. Что меняем принципиально
 
-1. **Стартер без MODX, проект — с MODX в Git (решение 2026-12-09).** Исходный стартер содержит только проект: элементы, ассеты, настройки, bootstrap, документацию, transport.zip extras. При первом запуске `fetch-modx.sh` скачивает advanced-архив, `first-run.sh` устанавливает MODX, после чего `start-local.sh` коммитит полученную раскладку: `core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`, корневые `index.php`/`config.core.php`/`ht.access`. Установщик `setup/` в Git не хранится и удаляется после установки. Не коммитятся runtime и секреты: `core/config/${MODX_CONFIG_KEY}.inc.php`, `core/cache/`, `setup/`, `.env`, дампы. Клон репозитория уже инициализированного проекта содержит ядро и не скачивает его; установщик доставляется только чтобы выполнить install/upgrade.
+1. **Стартер без MODX, проект — с MODX в Git (решение 2026-12-09).** Исходный стартер содержит только проект: элементы, ассеты, настройки, bootstrap, документацию, transport.zip extras. При первом запуске `fetch-modx.sh` скачивает advanced-архив, `first-run.sh` устанавливает MODX, после чего `start-local.sh` коммитит полученную раскладку: `core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`, корневые `index.php`/`config.core.php`/`ht.access`. Установщик `setup/` в Git не хранится и удаляется после установки. Не коммитятся runtime и секреты: `core/config/${MODX_CONFIG_KEY}.inc.php`, `core/cache/`, `setup/`, `.env`, дампы. Клон уже инициализированного проекта содержит ядро и не скачивает его; установщик доставляется только чтобы выполнить install.
 2. **Новая структура внутри `assets/static/elements/`.** Путь остаётся как в `modx-starter`; меняется внутренняя раскладка папок (см. §11).
 3. **Fenom как основной синтаксис.** Шаблоны и чанки сайта пишутся на Fenom; MODX-теги `[[...]]` в них не используются (кроме документированных исключений вроде FormIt).
 4. **ClientConfig — единый источник клиентских настроек.** Телефоны, соцсети, SEO, логотип, тексты подвала — не хардкодятся в чанках. Email/тема форм добавляются отдельной группой только если формы есть в макете.
 5. **`robots.txt` и `sitemap.xml` — ресурсы MODX,** а не физические файлы. Это позволяет редактировать их из manager и строить sitemap динамически.
 6. **Появляется слой документации для ИИ:** `docs/agents.md`, `docs/fenom.md`, `docs/clientconfig.md`, `docs/seo.md`, `docs/ai/layout-integration.md`, обновлённые `.cursor/rules/`.
 7. **Меняется `.gitignore`:** ядро MODX, появившееся после первого запуска проекта, и изображения сайта коммитятся; установщик (`setup/`) не коммитится — скачивается по требованию и удаляется; исключаются runtime и секреты (`core/config/*.inc.php`, `core/cache/`, `.env`, дампы). Это исправляет известную ловушку старого стартера с картинками.
+8. **Источник файлов на ресурс.** Создаётся media source `ResourceMediaPath` с `basePath`/`baseUrl` = ``[[!site_resource_media_path? &createFolder=`1`]]``; путь и fallback берутся из настроек `resource_media_*`. Файловые, изображенческие и MIGX-TV получают этот источник; папка ресурса создаётся при сохранении ресурса, а до первого сохранения загрузка блокируется (fallback не используется). MIGX обязателен; источник создаётся bootstrap после static elements и до TV.
 
 ---
 
@@ -98,7 +100,7 @@ J# Техническое задание: `my-modx-starter`
 4. Запускает advanced-установщик (`@advanced@`) в CLI: `php setup/index.php --installmode=new --config=setup/config.xml`.
 5. Удаляет runtime `/setup/` и проверяет: `${MODX_MANAGER_DIR}/` открывается, `${MODX_CONNECTORS_DIR}/system/phpthumb.php` существует, `${MODX_CONNECTORS_DIR}/config.core.php` существует; если имена не `manager`/`connectors`, старые `/manager/` и `/connectors/` отсутствуют.
 
-> В клоне репозитория уже инициализированного проекта (`core/` и manager/connectors есть, а config-файл — нет, он не в Git) first-run использует `inplace=1`/`unpacked=1`; `inplace=0`/`unpacked=0` — только при первой установке или восстановлении manager/connectors из `core.transport.zip`.
+> В клоне уже инициализированного проекта (`core/` и manager/connectors есть, а config-файл — нет, он не в Git) first-run использует `inplace=1`/`unpacked=1`; `inplace=0`/`unpacked=0` — только при первой установке или восстановлении manager/connectors из `core.transport.zip`.
 
 ### 3.4. Префикс таблиц
 
@@ -161,6 +163,9 @@ my-modx-starter/
 │   ├── js/
 │   ├── images/
 │   ├── fonts/
+│   ├── resourcefiles/            # загрузки TV по ресурсам: {id}/ (см. §7.6)
+│   │   ├── .gitkeep
+│   │   └── .htaccess             # запрет исполнения PHP
 │   ├── components/.gitkeep       # runtime extras, не коммитить содержимое
 │   └── static/
 │       ├── .htaccess             # deny direct HTTP access to sources
@@ -195,40 +200,44 @@ my-modx-starter/
 │   ├── bootstrap/
 │   │   ├── lib.php               # upsert-хелперы
 │   │   ├── settings.php          # системные настройки
+│   │   ├── media-sources.php     # ResourceMediaPath: папка загрузок на ресурс
 │   │   ├── fenom.php             # pdotools_fenom_*
 │   │   ├── clientconfig.php      # группы и ключи ClientConfig
 │   │   ├── content-types.php     # HTML/Text/XML расширения
 │   │   ├── resources.php         # robots, sitemap, privacy (ресурс menu не создаётся)
 │   │   └── tvs.php               # опционально: базовые TV
 │   ├── post-install.php          # home, default_template, HTTPS proxy
-│   ├── set-site-url.php          # MODX_SITE_URL/HTTP_HOST/BASE_URL после переноса
 │   ├── db-dump.sh
 │   ├── db-restore.sh
-│   └── verify.sh                 # проверка настроек/ресурсов/URL
+│   ├── verify.php                # MODX-проверки: настройки, элементы, ресурсы, TV
+│   └── verify.sh                 # точка входа: окружение, Git, HTTP + вызов verify.php
 │
 ├── docs/
-│   ├── README.md                 # индекс документации
-│   ├── agents.md                 # полные правила для ИИ
+│   ├── README.md
+│   ├── quickstart.md
+│   ├── agents.md
 │   ├── architecture.md
 │   ├── settings.md
+│   ├── media-sources.md
 │   ├── fenom.md
 │   ├── clientconfig.md
 │   ├── seo.md
 │   ├── deploy.md
 │   ├── troubleshooting.md
-│   ├── packages.md               # бывший PACKAGES.md
-│   ├── static-elements.md        # бывший STATIC_ELEMENTS.md
+│   ├── packages.md
+│   ├── static-elements.md
 │   ├── ai/
-│   │   ├── layout-integration.md # бывший PROMPT_LAYOUT.md
-│   │   └── integration-tz-template.md # шаблон ТЗ на интеграцию (Приложение G)
+│   │   ├── layout-integration.md
+│   │   └── integration-tz-template.md
 │   └── decisions/
-│       └── tz.md                 # это ТЗ в итоговом стартере
+│       └── tz.md
 │
 ├── .cursor/rules/
 │   ├── modx-starter.mdc
 │   ├── static-elements.mdc
 │   ├── fenom.mdc
 │   ├── clientconfig.mdc
+│   ├── media-sources.mdc
 │   ├── seo.mdc
 │   └── verstka-integration.mdc
 │
@@ -236,16 +245,20 @@ my-modx-starter/
 └── dumps/.gitkeep                # SQL-дампы, в Git не коммитятся
 ```
 
+Назначение файлов `docs/` — §13.6; здесь только состав.
+
 В корне остаются только два `.md`:
 
-- `README.md` — короткий вход: что это, требования, быстрый старт, ссылки на `docs/`;
+- `README.md` — короткий вход: что это, требования, ссылки на `docs/` и `docs/quickstart.md`;
 - `AGENTS.md` — короткий указатель для ИИ: 10–20 строк + ссылка на `docs/agents.md`.
+
+`docs/quickstart.md` — отдельное практическое руководство «как пользоваться стартером»: только шаги, команды, адреса и ссылки, без теории и дублирования других документов.
 
 Полные правила и справочники — в `docs/`. `.cursor/rules/modx-starter.mdc` с `alwaysApply: true` явно отправляет агента в `docs/agents.md`. Рабочая копия этого ТЗ лежит в `my-modx-starter/TZ.md`; в итоговом стартере — `docs/decisions/tz.md`.
 
 ### 4.1. Что хранится и что не хранится в Git (проект после первого запуска)
 
-После первого запуска проекта в Git коммитится раскладка MODX: `core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`, корневые `index.php`/`config.core.php`/`ht.access`. В исходном стартере этих каталогов нет. Установщик в Git не хранится: `fetch-modx.sh` доставляет `setup/` во временный runtime `/setup/`, который удаляется после install/upgrade. Исключаются runtime и секреты:
+После первого запуска проекта в Git коммитится раскладка MODX: `core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`, корневые `index.php`/`config.core.php`/`ht.access`. В исходном стартере этих каталогов нет. Установщик в Git не хранится: `fetch-modx.sh` доставляет `setup/` во временный runtime `/setup/`, который удаляется после install. Исключаются runtime и секреты:
 
 ```
 setup/                              # runtime-установщик, удаляется после install
@@ -255,8 +268,6 @@ core/export/
 core/import/
 core/xpdo/cache/
 assets/cache_image/
-.htaccess                           # генерируется из ht.access
-core/.htaccess                      # генерируется из core/ht.access
 assets/components/*
 uploads/
 .env
@@ -264,7 +275,11 @@ uploads/
 dumps/*.sql
 ```
 
+`.env` и `.modx-version` остаются в `.gitignore`. В клоне без них версия читается из закоммиченного `core/docs/version.inc.php`.
+
 `core/packages/*.transport.zip` — хранятся вместе с ядром. Это осознанный компромисс: ~13 МБ бинарников, зато extras воспроизводимы и доступны offline. Распакованные `core/packages/<signature>/` не коммитятся (кроме `core/packages/core/`, нужного установщику).
+
+`RESOURCE_MEDIA_ROOT` (по умолчанию `assets/resourcefiles/`) — коммитится вместе с `assets/` (загрузки TV по ресурсам). Обязательны `.gitkeep` и `.htaccess` в нём; при большом объёме файлов папку можно исключить отдельным решением и синхронизировать uploads.
 
 ### 4.2. Решение по структуре (согласовано 2026-12-08)
 
@@ -290,16 +305,20 @@ assets/static/elements/
 
 ---
 
-## 5. Хранение, первичная заливка и обновление MODX
+## 5. Хранение и первичная заливка MODX
 
-Исходный стартер не содержит MODX. При первом запуске `fetch-modx.sh` скачивает и распаковывает advanced-архив, `first-run.sh` устанавливает MODX, после чего `start-local.sh` коммитит раскладку в проект (см. §4.1). Клон репозитория уже инициализированного проекта ядро не скачивает; установщик доставляется только когда нужно выполнить install/upgrade.
+Исходный стартер не содержит MODX. При первом запуске `fetch-modx.sh` скачивает и распаковывает advanced-архив, `first-run.sh` устанавливает MODX, после чего `start-local.sh` коммитит раскладку в проект (см. §4.1). Клон уже инициализированного проекта ядро не скачивает; установщик доставляется только когда нужно выполнить install.
 
 ### 5.1. Переменные `.env`
 
 ```dotenv
 ## MODX distribution ##
-# 3.2.4 | latest
+# latest | конкретная версия, например 3.2.4
 MODX_VERSION=latest
+# Если API GitHub недоступен при MODX_VERSION=latest
+MODX_VERSION_FALLBACK=3.2.4
+# Версия, выбранная при первом запуске (записывает fetch-modx.sh)
+# MODX_VERSION_RESOLVED=3.2.4
 # advanced | traditional (см. ТЗ §3)
 MODX_DISTRIBUTION=advanced
 
@@ -321,24 +340,27 @@ MODX_DOWNLOAD_BASE=https://modx.s3.amazonaws.com/releases
 APP_ENV=local
 SITE_NAME=MODX Starter
 
-## URL окружения (только для tools/set-site-url.php; рантайм MODX читает конфиг) ##
-# Полный публичный URL с завершающим слешем. На первой установке можно не задавать.
-SITE_URL=https://example.com/
-# Хост без схемы — fallback, если SITE_URL не задан (локально — <папка>.localhost)
-HTTP_HOST=
-# Путь сайта, если он в подкаталоге; обычно /
-BASE_URL=/
+# Локальный администратор: только для local, на проде сменить
+ADMIN_USER=admin
+ADMIN_PASSWORD=admin123
+
+## Источник файлов ресурса ##
+RESOURCE_MEDIA_SOURCE_NAME=ResourceMediaPath
+RESOURCE_MEDIA_ROOT=assets/resourcefiles/
+RESOURCE_MEDIA_PATH=assets/resourcefiles/{id}/
+RESOURCE_MEDIA_FALLBACK=assets/resourcefiles/_no-docid/
 ```
 
 ### 5.2. Как определяется «последняя версия»
 
-Используется только `fetch-modx.sh` / `update-modx.sh` при первом запуске проекта или обновлении. В уже инициализированном проекте версия берётся из закоммиченного `core/` и `.env`.
+По умолчанию `MODX_VERSION=latest`: при первом запуске стартер сам определяет последнюю стабильную версию MODX и фиксирует её. В уже инициализированном проекте версия берётся из закоммиченного `core/` и `.env`/`.modx-version` и не меняется. Если `MODX_VERSION_RESOLVED`/`.modx-version` отсутствуют (клон), версия читается из `core/docs/version.inc.php`.
 
 1. Если `MODX_VERSION` — конкретная версия (например `3.2.4`), используем её.
 2. Если `MODX_VERSION=latest`:
    - запрашиваем `https://api.github.com/repos/modxcms/revolution/tags?per_page=100`;
    - фильтруем теги вида `vX.Y.Z-pl`;
    - выбираем максимальную стабильную версию;
+   - записываем выбранную версию в `MODX_VERSION_RESOLVED` (`.env`) и `.modx-version` (gitignored), чтобы повторный запуск и `--force` использовали именно её, а не новый latest;
    - при недоступности API используем `MODX_VERSION_FALLBACK` (например `3.2.4`) и пишем предупреждение.
 3. Формируем URL:
 
@@ -352,16 +374,16 @@ Traditional: ${MODX_DOWNLOAD_BASE}/${version}/modx-${version}-pl.zip
 
 > Проверено 2026-12-08: последний стабильный тег — `v3.2.4-pl` (2026-08-26), S3-URL отдаёт `200 OK`.
 
-### 5.3. Скачивание, установка и обновление
+### 5.3. Скачивание и установка
 
 `tools/fetch-modx.sh`:
 
 1. Читает `.env`.
 2. Режимы:
    - **по умолчанию** (`core/` отсутствует) — первый запуск: скачать архив, распаковать `core/` и runtime `setup/`;
-   - **`--setup`** — доставить только установщик в runtime `setup/` (клон репозитория проекта без config-файла);
-   - **`--force`** — заменить ядро (обновление версии или восстановление).
-3. Определяет версию (`MODX_VERSION` или `latest`).
+   - **`--setup`** — доставить только установщик в runtime `setup/` (клон проекта без config-файла);
+   - **`--force`** — восстановить/заменить ядро из архива той же версии (например, после повреждения).
+3. Определяет версию: для первого запуска — `MODX_VERSION` (`latest` или конкретная), для `--force` — `MODX_VERSION_RESOLVED`/текущую из `core/docs/version.inc.php`.
 4. Скачивает zip в `.cache/modx/` (`curl -fL --retry 3`):
    - `advanced`: только advanced;
    - `traditional`: только traditional (fallback).
@@ -373,35 +395,27 @@ Traditional: ${MODX_DOWNLOAD_BASE}/${version}/modx-${version}-pl.zip
    - manager/connectors и корневые файлы создаст установщик при `inplace=0`/`unpacked=0`;
    - **ничего не коммитит** — коммит делает `start-local.sh` после успешной установки.
 8. `--setup`: копирует только `setup/` → runtime `/setup/`; ядро, manager/connectors и config не трогает.
-9. `--force` (обновление):
-   - заменяет `core/` и manager/connectors из нового архива/`core.transport.zip`;
-   - при необходимости доставляет runtime `setup/` для upgrade;
+9. `--force` (восстановление ядра):
+   - повторно распаковывает `core/` и manager/connectors из архива `MODX_VERSION_RESOLVED` (не `latest`);
+   - доставляет runtime `setup/` только если нужно повторить установку или восстановить раскладку;
    - патчит `MODX_CONFIG_KEY` в runtime `setup/includes/config.core.php` и корневом `config.core.php`;
-   - коммит обновления — отдельный (`chore: update MODX to X.Y.Z`).
+   - версия MODX не меняется.
    Для `traditional`: копирует `core/`, `manager/`, `connectors/`, корневые файлы; `setup/` доставляется так же.
-10. Проверяет `core/docs/version.inc.php` и пишет версию в `.modx-version` (gitignored).
+10. Проверяет `core/docs/version.inc.php`, пишет версию в `.modx-version` (gitignored) и `MODX_VERSION_RESOLVED` в `.env`. Если этих файлов нет (клон), инструменты используют `core/docs/version.inc.php`.
 11. Не трогает `core/config/${MODX_CONFIG_KEY}.inc.php`, `core/cache/`, `.env`, `assets/`.
 12. Валидирует имена каталогов: только `[a-zA-Z0-9_-]`, без `/`, `..`, пустых значений.
 
-**Критично:** при первой установке — `inplace=0`/`unpacked=0` (установщик создаёт manager/connectors/корневые файлы). В клоне репозитория уже инициализированного проекта, где эти файлы есть, а config-файла нет (он не в Git), — `inplace=1`/`unpacked=1`. Для traditional — `inplace=1`/`unpacked=1`.
+**Критично:** при первой установке — `inplace=0`/`unpacked=0` (установщик создаёт manager/connectors/корневые файлы). В клоне уже инициализированного проекта, где эти файлы есть, а config-файла нет (он не в Git), — `inplace=1`/`unpacked=1`. Для traditional — `inplace=1`/`unpacked=1`.
 
 **Важно:** все PHP/скрипты (`first-run.sh`, `install-extras.php`, `post-install.php`, sync, bootstrap) должны читать config-файл как `core/config/${MODX_CONFIG_KEY}.inc.php`, а не хардкодить `config.inc.php`.
 
-**Требования к хосту:** `bash`, `git`, `docker`, `dl`; `curl`/`unzip` — только для `fetch-modx.sh`/`update-modx.sh`. Для Windows — WSL2/Git Bash.
+**Требования к хосту:** `bash`, `git`, `docker`, `dl`; `curl`/`unzip` — только для `fetch-modx.sh`. Для Windows — WSL2/Git Bash.
 
-### 5.4. Обновление MODX
+### 5.4. Обновление MODX не входит в задачи стартера
 
-В v1 — отдельный `tools/update-modx.sh` (или `fetch-modx.sh --force`), который:
+Стартер запускает проект на зафиксированной версии MODX и не предоставляет `tools/update-modx.sh` или отдельный режим обновления ядра. Версия выбирается при первом запуске, фиксируется в `.env` и в закоммиченном `core/` и далее инструментами стартера не меняется.
 
-- делает дамп БД и предупреждает;
-- скачивает новую версию;
-- заменяет `core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`, не трогая `core/config/${MODX_CONFIG_KEY}.inc.php` и `assets/components/`;
-- доставляет `setup/` во временный runtime-каталог и запускает его в режиме upgrade;
-- удаляет runtime `setup/` после обновления;
-- прогоняет extras и bootstrap;
-- коммитит обновление отдельным коммитом (`chore: update MODX to X.Y.Z`). Установщик в коммит не попадает.
-
-Автоматическое обновление при каждом `start-local.sh` **не делаем**: это ломает воспроизводимость. Версия фиксируется в `.env` и в закоммиченном `core/`.
+Если конкретному проекту всё же нужно перейти на другую версию MODX, это делается вручную вне стартера: скачать дистрибутив, заменить `core/` и manager/connectors, выполнить upgrade штатным установщиком, проверить сайт. Такое решение оформляется отдельно по проекту. Автоматическое обновление при `start-local.sh` не предусмотрено — оно ломает воспроизводимость.
 
 ### 5.5. Переносимые конфиги (без абсолютных путей)
 
@@ -442,9 +456,9 @@ $modx_processors_path = $modx_core_path . 'src/Revolution/Processors/';
 `MODX_BASE_PATH`/`MODX_BASE_URL`, `MODX_ASSETS_PATH`/`URL`, `MODX_MANAGER_PATH`/`URL`, `MODX_CONNECTORS_PATH`/`URL`, `MODX_CORE_PATH`, `MODX_PROCESSORS_PATH` определяются по тому же принципу и только если ещё не заданы (`if (!defined(...))`).
 
 4. `MODX_CONFIG_KEY` одинаковый во всех трёх `config.core.php`; при смене ключа меняются все три файла и имя `core/config/<key>.inc.php`.
-5. Установщик может перезаписать `config.core.php` абсолютными путями — после install/upgrade `post-install.php` заново применяет переносимые шаблоны.
+5. Установщик может перезаписать `config.core.php` абсолютными путями — после install `post-install.php` заново применяет переносимые шаблоны.
 6. `verify.sh` проверяет: в отслеживаемых конфигах нет абсолютных путей, `MODX_CORE_PATH` задан через `__DIR__`/`dirname`, ключ совпадает во всех файлах.
-7. `site_url`, `http_host` и `base_url` — это данные окружения, а не пути: они живут в том же конфиге (`MODX_SITE_URL`/`MODX_HTTP_HOST`/`MODX_BASE_URL`), но после переноса обновляются `tools/set-site-url.php`, а не ручной правкой (§14.3). Блок путей конфига при этом не трогается.
+7. `site_url` и `http_host` — это данные окружения, а не пути: при переносе их по-прежнему проверяем (§14.3), но конфиги править не нужно.
 
 ---
 
@@ -466,14 +480,14 @@ $modx_processors_path = $modx_core_path . 'src/Revolution/Processors/';
 8. Отвязать Git от стартера (если нужно).
 9. Если MODX был установлен в этом запуске — закоммитить раскладку:
    core/, ${MODX_MANAGER_DIR}/, ${MODX_CONNECTORS_DIR}/, index.php, config.core.php, ht.access
-   (commit: chore: add MODX ${MODX_VERSION} distribution). setup/ не коммитится.
-10. Напечатать summary: URL, `/${MODX_MANAGER_DIR}/`, логин/пароль, версия MODX, следующие шаги.
+   (commit: chore: add MODX ${MODX_VERSION_RESOLVED} distribution). setup/ не коммитится.
+10. Напечатать summary: URL, `/${MODX_MANAGER_DIR}/`, логин/пароль из `ADMIN_USER`/`ADMIN_PASSWORD`, версия MODX (`MODX_VERSION_RESOLVED` или `core/docs/version.inc.php`), следующие шаги.
 ```
 
 ### 6.2. `tools/first-run.sh` (внутри контейнера)
 
 ```text
-1. Создать .htaccess из ht.access, core/.htaccess из core/ht.access (до установки; после успешной установки проверить повторно — идемпотентно).
+1. Создать .htaccess из ht.access, core/.htaccess из core/ht.access.
 2. Создать и проверить права на core/cache, core/cache/${MODX_CONFIG_KEY}/setup/,
    core/config, core/export, core/import, core/packages, assets/components, assets/uploads.
    Каталог core/cache/${MODX_CONFIG_KEY}/setup/ нужен setup при нестандартном
@@ -485,7 +499,7 @@ $modx_processors_path = $modx_core_path . 'src/Revolution/Processors/';
       в Git setup/ не попадает;
    b. убедиться, что core/ на месте; определить режим:
       если ${MODX_MANAGER_DIR}/index.php уже есть — inplace=1, unpacked=1
-      (клон репозитория инициализированного проекта: файлы в Git, не хватает только config);
+      (клон инициализированного проекта: файлы в Git, не хватает только config);
       иначе — inplace=0, unpacked=0 (первая установка: установщик создаёт
       manager/connectors/корневые файлы из core.transport.zip);
    c. сгенерировать setup/config.xml с context_mgr_path/url,
@@ -496,16 +510,18 @@ $modx_processors_path = $modx_core_path . 'src/Revolution/Processors/';
    e. проверить core/config/${MODX_CONFIG_KEY}.inc.php и наличие
       ${MODX_MANAGER_DIR}/index.php, ${MODX_CONNECTORS_DIR}/index.php,
       их config.core.php.
-5. Удалить runtime setup/ (в Git его нет; при следующем install скачается заново);
-   идемпотентно создать `.htaccess` из `ht.access` и `core/.htaccess` из
-   `core/ht.access`, если их ещё нет (после установки).
+5. Удалить runtime setup/ (в Git его нет; при следующем install скачается заново).
 6. Установить extras из packages/.
 7. Импортировать static elements из assets/static/elements/.
-8. Запустить tools/site-bootstrap.php.
+8. Запустить tools/site-bootstrap.php: media-sources.php создаёт ResourceMediaPath
+   (имя/путь из .env) после импорта static elements и до tvs.php; TV ссылаются
+   на источник по имени.
 9. Запустить tools/post-install.php: переписать пути в config.core.php и
    core/config/${MODX_CONFIG_KEY}.inc.php на переносимые (§5.5), настроить
-   HTTP_HOST/HTTPS и default_template. Если задан `SITE_URL`/`HTTP_HOST` —
-   прогнать `tools/set-site-url.php`, чтобы зафиксировать URL окружения.
+   HTTP_HOST/HTTPS, создать/обновить локального админа из ADMIN_USER/ADMIN_PASSWORD,
+   назначить ресурсу 1 шаблон Home, default_template — Base. Перед назначением
+   проверить, что шаблон Home импортирован; если нет — exit 1 с понятной ошибкой,
+   ресурс без шаблона не оставлять.
 10. Очистить кэш.
 ```
 
@@ -513,11 +529,14 @@ $modx_processors_path = $modx_core_path . 'src/Revolution/Processors/';
 
 | Шаг | Поведение при повторе |
 |-----|----------------------|
-| fetch MODX | пропуск, если `core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/` есть и версия совпадает |
+| fetch MODX | пропуск, если `core/` уже есть; версия фиксируется при первом запуске и не обновляется |
 | install | пропуск, если `core/config/${MODX_CONFIG_KEY}.inc.php` есть |
 | extras | пропуск уже установленных пакетов |
 | static sync | `--no-delete`, обновление по имени/static_file |
 | settings | upsert по ключу, значения применяются всегда (технические настройки — источник правды) |
+| resource media settings | upsert `resource_media_*`; значения применяются всегда |
+| media sources | upsert по имени из `RESOURCE_MEDIA_SOURCE_NAME`; `basePath`/`baseUrl` применяются всегда |
+| TV | upsert по имени; `source` файловых полей разрешается по имени источника |
 | ClientConfig | upsert по ключу; значение меняется только если новое/пустое/`--force` |
 | resources | upsert по alias+parent; контент robots не перезаписывается без `--force` |
 | content types | upsert по mime_type |
@@ -533,9 +552,9 @@ $modx_processors_path = $modx_core_path . 'src/Revolution/Processors/';
 
 ---
 
-## 7. Базовые системные настройки
+## 7. Базовые настройки
 
-Список предварительный; финальный пользователь утвердит отдельно. Значения применяются в `tools/bootstrap/settings.php`.
+Набор согласован 2026-12-10 (взят из рабочей копии `ahof.ru` и адаптирован для стартера). Значения применяются в `tools/bootstrap/settings.php`; Приложение B — только ссылка на этот раздел.
 
 ### 7.1. URL и ЧПУ
 
@@ -543,30 +562,72 @@ $modx_processors_path = $modx_core_path . 'src/Revolution/Processors/';
 |------|----------|-------|
 | `friendly_urls` | `1` | ЧПУ |
 | `use_alias_path` | `1` | Вложенные URL |
-| `friendly_urls_strict` | `0` | Не ломать старые ссылки |
+| `friendly_urls_strict` | `1` | Канонические URL и 301 при отклонении |
+| `request_method_strict` | `1` | Строгий выбор ресурса по URL |
 | `link_tag_scheme` | `full` | Абсолютные ссылки в `makeUrl` / pdoTools |
 | `automatic_alias` | `1` | Авто-alias из заголовка |
-| `friendly_alias_translit` | `ru` | Транслитерация |
+| `friendly_alias_realtime` | `1` | Alias генерируется сразу при вводе заголовка |
+| `friendly_alias_restrict_chars` | `alphanumeric` | Только буквы и цифры в alias |
+| `global_duplicate_uri_check` | `1` | Запрет дублей URI между документами |
+| `friendly_alias_translit` | `russian` | Транслитерация (пакет Translit) |
+| `friendly_alias_translit_class` | `modx.translit.modTransliterate` | Класс транслитерации (пакет Translit) |
+| `friendly_alias_translit_class_path` | `{core_path}components/translit/model/` | Путь к классу (пакет Translit) |
 | `friendly_alias_lowercase_only` | `1` | Нижний регистр |
 | `container_suffix` | `/` | Папки с завершающим слешем |
 | `use_weblink_target` | `1` | Weblink target blank |
 | `Content type HTML → file_extensions` | `` (пусто) | Убрать `.html` из URL |
 
-### 7.2. Сайт и локаль
+Публичные URL сайта заканчиваются `/`; `.html` и `.php` в них не используются. `container_suffix="/"` и `friendly_urls_strict=1` дают 301 с `/alias` и `/alias.html` на `/alias/`, а `?id=` — на канонический URL. Исключения: `robots.txt`, `sitemap.xml`, manager/connectors и файлы в `assets/`. Если MODX не делает 301 сам, правило добавляется в корневой `.htaccess`/vhost и проверяется `verify.sh`.
+
+Три настройки `friendly_alias_translit*` задаёт пакет **Translit**; он обязателен в базовом наборе (§15.1). Без него алиасы не транслитерируются.
+
+### 7.2. Сайт, локаль, manager
 
 | Ключ | Значение | Зачем |
 |------|----------|-------|
 | `site_name` | из `SITE_NAME` | Техническое имя сайта |
-| `site_start` | `1` | Главная — ресурс id=1 |
+| `site_start` | `1` | Главная — ресурс id=1, шаблон `Home` |
 | `default_template` | ID шаблона `Base` | Новые ресурсы сразу на Base |
+| `default_media_source` | `1` | Filesystem по умолчанию |
 | `cultureKey` | `ru` | Язык сайта |
 | `manager_language` | `ru` | Язык manager |
+| `locale` | `ru_RU.utf8` | Системная локаль (должна быть в ОС) |
 | `date_timezone` | `Europe/Moscow` | Даты публикаций |
 | `modx_charset` | `utf-8` | Кодировка |
+| `manager_date_format` | `d-m-Y` | Формат дат в manager |
+| `manager_week_start` | `1` | Неделя с понедельника |
+| `allow_multiple_emails` | `0` | Email уникален для пользователя |
+| `which_editor` | `TinyMCE` | Визуальный редактор |
+| `which_element_editor` | `Ace` | Редактор элементов |
 | `auto_check_pkg_updates` | `0` | Не дёргать репозиторий extras |
 | `send_powered_by_header` | `0` | Не светить CMS |
 
-### 7.3. Fenom
+Ресурс id=1 (`site_start`) использует шаблон `Home`; `default_template` — `Base`.
+
+### 7.3. Загрузка файлов
+
+| Ключ | Значение | Зачем |
+|------|----------|-------|
+| `upload_maxsize` | `6291456` (6 МБ) | Ограничение размера загрузки |
+| `upload_files` | стандартный список MODX (без `php`, `tpl`) | Разрешённые расширения |
+| `upload_translit` | `1` | Транслитерировать имена файлов |
+
+`php` и `tpl` не разрешаем в `upload_files`: это исключает загрузку исполняемых файлов через manager. `upload_translit=1` транслитерирует имена, чтобы URL не зависели от кириллицы.
+
+### 7.4. Manager, публикация, уведомления
+
+| Ключ | Значение | Зачем |
+|------|----------|-------|
+| `hidemenu_default` | `1` | Новые ресурсы скрыты из меню по умолчанию |
+| `publish_default` | `1` | Новые ресурсы сразу опубликованы |
+| `resource_tree_node_tooltip` | `alias` | В дереве ресурсов показывать alias |
+| `tvs_below_content` | `1` | TV под контентом в форме ресурса |
+| `welcome_screen` | `0` | Не показывать welcome-панель |
+| `feed_modx_news_enabled` | `0` | Отключить новостной фид MODX |
+| `feed_modx_security_enabled` | `0` | Отключить security-фид MODX |
+| `log_deprecated` | `0` | Не логировать deprecated-вызовы |
+
+### 7.5. Fenom
 
 | Ключ | local | prod | Зачем |
 |------|-------|------|-------|
@@ -580,12 +641,86 @@ $modx_processors_path = $modx_core_path . 'src/Revolution/Processors/';
 
 `APP_ENV=local|prod` переключает cache/save_on_errors.
 
-### 7.4. Что не трогаем
+### 7.6. Источники файлов (media sources)
 
-- `site_url`, `http_host`, `base_url` — не системные настройки БД, а константы `MODX_SITE_URL`/`MODX_HTTP_HOST`/`MODX_BASE_URL` в `core/config/${MODX_CONFIG_KEY}.inc.php`. Установщик пишет их под `HTTP_HOST`; после переноса/смены хоста их обновляет `tools/set-site-url.php` (не ручная правка).
+Единый resolver: `.env` — только вход для bootstrap; во время работы все компоненты читают системные настройки `resource_media_*`. Так путь, удаление файлов, защита и проверки не расходятся.
+
+| Переменная `.env` | Системная настройка | По умолчанию |
+|-------------------|---------------------|--------------|
+| `RESOURCE_MEDIA_SOURCE_NAME` | `resource_media_source_name` | `ResourceMediaPath` |
+| `RESOURCE_MEDIA_ROOT` | `resource_media_root` | `assets/resourcefiles/` |
+| `RESOURCE_MEDIA_PATH` | `resource_media_path` | `assets/resourcefiles/{id}/` |
+| `RESOURCE_MEDIA_FALLBACK` | `resource_media_fallback` | `assets/resourcefiles/_no-docid/` |
+
+| Параметр источника | Значение |
+|--------------------|----------|
+| `name` | `resource_media_source_name` |
+| `class_key` | `MODX\Revolution\Sources\modFileMediaSource` |
+| `basePath` | ``[[!site_resource_media_path? &createFolder=`1`]]`` |
+| `baseUrl` | то же |
+| `description` | Загрузки TV в папку ресурса |
+
+Правила:
+
+- `tools/bootstrap/media-sources.php` читает `.env`, валидирует пути и upsert-ит четыре системные настройки `resource_media_*`, затем создаёт источник. Все остальные компоненты читают только настройки, а не `.env` и не хардкод.
+- Валидация: `RESOURCE_MEDIA_ROOT` — внутри `assets/`; `RESOURCE_MEDIA_PATH` и `RESOURCE_MEDIA_FALLBACK` — внутри `RESOURCE_MEDIA_ROOT`; иначе bootstrap падает. Bootstrap создаёт корень и проверяет `.htaccess`; если его нет — создаёт стандартный запрет `php/phtml/phar` или падает с понятной ошибкой.
+- `site_resource_media_path` (static snippet) читает `resource_media_path`/`resource_media_fallback`, определяет `docid` (текущий ресурс, `$_REQUEST['id']`, referer `a=resource/update&id=...`, плейсхолдер) и:
+  - при найденном `docid` получает путь через `migxResourceMediaPath` с явным `docid`, проверяет, что результат совпадает с ожидаемым `resource_media_path` для этого `docid`, создаёт папку при `createFolder=1` и возвращает путь; если MIGX вернул пусто или свой fallback — возвращает `resource_media_fallback` и папку не создаёт;
+  - при отсутствии `docid` возвращает `resource_media_fallback` и **не создаёт** эту папку — загрузка падает, файл не уходит в общий fallback. `assets/migxfallback/` не используется.
+- Папка ресурса — `RESOURCE_MEDIA_PATH` (по умолчанию `assets/resourcefiles/{id}/`). Сниппет поддерживает также `{pagetitle}`, `{alias}`, `{parent}`, `{context_key}`, `{templatename}`, `{breadcrumb}`, но для удаления/дублирования путь должен содержать `{id}`: иначе переименование ресурса оставит старую папку.
+- У нового ресурса до первого сохранения `docid` ещё нет: загрузка блокируется, а не уходит в fallback. После сохранения папка создаётся, и файлы грузятся в неё.
+- У каждого TV с источником `ResourceMediaPath` в `description` обязательно предупреждение: «Перед загрузкой файлов сохраните ресурс хотя бы один раз — папка ресурса создаётся при сохранении». `tvs.php` выставляет его по умолчанию для файловых, изображенческих и MIGX-TV; ТЗ на интеграцию может дополнить описание, но не удалять предупреждение.
+- Значение TV/MIGX хранится относительно источника — обычно только имя файла. В шаблоне URL собирается как `RESOURCE_MEDIA_PATH` с подставленным `docid` и `/{$file}` (для текущего ресурса — `{$_modx->resource.id}`).
+- Формат значения обычных `image` TV (имя файла или путь относительно source) проверяется на MODX 3.2.4 и фиксируется в `docs/media-sources.md`; для MIGX подтверждено имя файла.
+- Источник назначается TV типа `image`, `file` и MIGX-TV, которые хранят загрузки: `source` = ID источника. Глобальный `default_media_source` остаётся `1` (Filesystem).
+- Требуется пакет **MIGX** (`migxResourceMediaPath`). Версия фиксируется в `packages/` и `docs/packages.md`; на MODX 3.2.4 проверяется работа сниппета (legacy `getObject('modResource')`). Если сниппет недоступен или несовместим, bootstrap падает с понятной ошибкой.
+- `RESOURCE_MEDIA_ROOT` коммитится в Git (`.gitkeep`, `.htaccess`), загруженные файлы — контент сайта. При большом объёме папку можно исключить отдельным решением и синхронизировать uploads.
+- `resource_media_fallback` — зарезервированный несуществующий путь; bootstrap и плагины не создают его, `verify` проверяет отсутствие.
+- `.htaccess` в `RESOURCE_MEDIA_ROOT` запрещает исполнение `php/phtml/phar` — дополнительная защита, даже если `upload_files` не разрешает `php`.
+- Жизненный цикл файлов: плагин `resource_media_cleanup` читает `resource_media_path`/`resource_media_root` и на `OnResourceDelete` удаляет папку ресурса; на `OnResourceDuplicate` файлы не копируются, а файловые TV дубликата очищаются. Плагин проверяет, что путь находится внутри `resource_media_root`, и не следует symlink.
+- Плагин `resource_media_cleanup` также слушает `OnFileManagerBeforeUpload`: если источник — `ResourceMediaPath` и `directory` равен fallback или `docid` не определён, загрузка отклоняется с понятной ошибкой. Блокировка не зависит от существования папки fallback — даже если её создадут, upload не пройдёт.
+- Связи `media_sources_contexts` не требуются: источник глобальный. В мультиконтекстном проекте проверить доступность источника в нужных контекстах.
+
+Пример bootstrap:
+
+```php
+// tools/bootstrap/media-sources.php (фрагмент)
+$values = [
+    'resource_media_source_name' => getenv('RESOURCE_MEDIA_SOURCE_NAME') ?: 'ResourceMediaPath',
+    'resource_media_root' => getenv('RESOURCE_MEDIA_ROOT') ?: 'assets/resourcefiles/',
+    'resource_media_path' => getenv('RESOURCE_MEDIA_PATH') ?: 'assets/resourcefiles/{id}/',
+    'resource_media_fallback' => getenv('RESOURCE_MEDIA_FALLBACK') ?: 'assets/resourcefiles/_no-docid/',
+];
+// validate: root under assets/, path/fallback inside root, path contains {id}
+foreach ($values as $key => $value) {
+    $setting = $modx->getObject(\MODX\Revolution\modSystemSetting::class, $key)
+        ?: $modx->newObject(\MODX\Revolution\modSystemSetting::class);
+    $setting->fromArray(['key' => $key, 'value' => $value, 'namespace' => 'core', 'area' => 'system']);
+    $setting->save();
+}
+
+$pathTpl = '[[!site_resource_media_path? &createFolder=`1`]]';
+$source = $modx->getObject(\MODX\Revolution\Sources\modMediaSource::class, ['name' => $values['resource_media_source_name']])
+    ?: $modx->newObject(\MODX\Revolution\Sources\modFileMediaSource::class);
+$source->fromArray([
+    'name' => $values['resource_media_source_name'],
+    'description' => 'Загрузки TV в папку ресурса',
+    'class_key' => \MODX\Revolution\Sources\modFileMediaSource::class,
+    'is_stream' => 1,
+]);
+$source->set('properties', [
+    'basePath' => ['name' => 'basePath', 'desc' => 'prop_file.basePath_desc', 'type' => 'textfield', 'options' => [], 'value' => $pathTpl, 'lexicon' => 'core:source'],
+    'baseUrl' => ['name' => 'baseUrl', 'desc' => 'prop_file.baseUrl_desc', 'type' => 'textfield', 'options' => [], 'value' => $pathTpl, 'lexicon' => 'core:source'],
+]);
+$source->save();
+```
+
+### 7.7. Что не трогаем
+
+- `site_url`, `http_host`, `base_url` — их выставляет установщик под `HTTP_HOST` (и патч `X-Forwarded-Proto`).
 - `manager_url`, `connectors_url`, `manager_path`, `connectors_path` — определяются именами каталогов `MODX_MANAGER_DIR` / `MODX_CONNECTORS_DIR`; вручную не править.
 - `core/config/${MODX_CONFIG_KEY}.inc.php` — генерируется установщиком, в Git не хранится (содержит доступы к БД).
-- Само ядро (`core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`) — наоборот, в Git хранится; править его файлы руками нельзя, обновление — только через `fetch-modx.sh`/`update-modx.sh`. Установщик `setup/` в Git не хранится и удаляется после install/upgrade.
+- Само ядро (`core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`) — наоборот, в Git хранится; править его файлы руками нельзя, обновление ядра в задачи стартера не входит (§5.4). Установщик `setup/` в Git не хранится и удаляется после install.
 - `MODX_TABLE_PREFIX` — задаётся при установке, не системная настройка; менять после установки нельзя без миграции.
 - Пароли, SMTP, API-ключи — только `.env` / окружение, не ClientConfig.
 
@@ -841,7 +976,25 @@ Sitemap: [[++site_url]]sitemap.xml
 
 Решено (2026-12-09): используем штатный `pdoSitemap`; свой шаблон или сниппет для sitemap не делаем.
 
-### 10.4. Проверка
+### 10.4. Ресурс `privacy`
+
+| Поле | Значение |
+|------|----------|
+| `pagetitle` | `Политика конфиденциальности` |
+| `alias` | `privacy` |
+| `content_type` | HTML (`text/html`) |
+| `template` | `0` |
+| `parent` | `0` |
+| `published` | `1` |
+| `hidemenu` | `1` |
+| `searchable` | `0` |
+| `cacheable` | `0` |
+| `richtext` | `0` |
+| `content` | Текст политики (заглушка в bootstrap) + ссылка из форм |
+
+Ресурс создаётся `tools/bootstrap/resources.php`. В формах чекбокс согласия ссылается на `/privacy/`. `searchable=0` исключает ресурс из `pdoSitemap`.
+
+### 10.5. Проверка
 
 ```bash
 curl -sI https://<host>/robots.txt | grep -i content-type
@@ -856,11 +1009,14 @@ curl -sI https://<host>/sitemap.xml | grep -i content-type
 curl -s https://<host>/sitemap.xml | head
 # <?xml version="1.0" encoding="UTF-8"?>
 # <urlset ...>
+
+curl -sI https://<host>/privacy/ | grep -i content-type
+# text/html
 ```
 
-В sitemap не должно быть `/${MODX_MANAGER_DIR}/`, `/${MODX_CONNECTORS_DIR}/`, `/core/`, `/robots.txt`, `/sitemap.xml`, а также ресурсов с `searchable=0` (проверить на тестовом скрытом ресурсе).
+В sitemap не должно быть `/${MODX_MANAGER_DIR}/`, `/${MODX_CONNECTORS_DIR}/`, `/core/`, `/robots.txt`, `/sitemap.xml`, `/privacy/`, а также ресурсов с `searchable=0` (проверить на тестовом скрытом ресурсе).
 
-### 10.5. Решения
+### 10.6. Решения
 
 - **robots:** статический текст, динамика (например, `Disallow: /` при `seo_noindex_site`) не нужна. Решено 2026-12-09.
 - **sitemap и `searchable=0`:** такие ресурсы исключаются. Реализация — `&hideUnsearchable=`1`` в `pdoSitemap`. Решено 2026-12-09.
@@ -900,7 +1056,9 @@ assets/static/elements/
 │   ├── tpl/          # tpl_faq, tpl_card, tpl_menu_item
 │   └── common/       # crumbs, disclaimer, pagination
 ├── snippets/
-│   └── site/         # site_asset, site_canonical, site_robots_meta, site_year
+│   └── site/         # site_asset, site_canonical, site_robots_meta, site_resource_media_path, site_year
+├── plugins/
+│   └── resource_media_cleanup.plugin.php
 └── manifest.json
 ```
 
@@ -918,20 +1076,22 @@ assets/static/elements/
 | `chunks/tpl/` | `tpl` |
 | `chunks/common/` | `Общие` |
 | `snippets/site/` | `Сайт` |
+| `plugins/` | `Плагины` |
 
 Отдельных категорий «Главная»/«Контакты» нет: секции страниц лежат в `chunks/blocks/` с префиксом `home_*`, `contacts_*` и т. п. У каждого сайт-элемента в `manifest.json` обязателен `category`.
 
 ### 11.3. Именование
 
-- Файлы: `name.chunk.tpl`, `name.snippet.php`, `name.template.tpl`.
+- Файлы: `name.chunk.tpl`, `name.snippet.php`, `name.template.tpl`, `name.plugin.php`.
 - Lowercase, snake_case.
 - Префиксы по смыслу: `home_*`, `contacts_*`, `menu_*`, `form_*`, `tpl_*`.
 - Каноническое имя MODX — поле `name` в `manifest.json` при необходимости.
 - TV — только bootstrap, в `tools/bootstrap/tvs.php` (или отдельный site-bootstrap проекта).
+- Файловые и изображенческие TV с источником `ResourceMediaPath` получают `description` с предупреждением о сохранении ресурса до загрузки файлов.
 
 ### 11.4. Sync
 
-Путь остаётся стандартным (`assets/static/elements/`), поэтому `tools/sync-static.sh` работает как раньше:
+Путь остаётся стандартным (`assets/static/elements/`), поэтому `tools/sync-static.sh` работает как раньше. Sync импортирует templates, chunks, snippets и plugins; для плагинов события берутся из `manifest.json` (`events`). Если текущий `modx-sync-static-elements.php` не умеет plugins, его нужно расширить до реализации плагина.
 
 ```bash
 ./tools/sync-static.sh import
@@ -1046,9 +1206,18 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 | `site_canonical` | Абсолютный canonical URL |
 | `site_robots_meta` | `meta robots` с учётом `seo_noindex_site` и страничного TV |
 | `site_og_image` | Абсолютный путь OG-картинки + fallback |
+| `site_resource_media_path` | Читает `resource_media_path`/`resource_media_fallback`; путь к папке ресурса, блокирует загрузку без `docid` |
 | `site_year` | Текущий год для подвала |
 
+Файлы из папки ресурса (`ResourceMediaPath`) в шаблонах собираются по `RESOURCE_MEDIA_PATH` с подставленным `docid` и `{$file}` (для текущего ресурса — `{$_modx->resource.id}`); для MIGX — `{$row.file}`. Если файл необязательный, проверять пустое значение.
+
 Это примеры для ИИ; расширять по мере необходимости.
+
+### 12.7. Плагины
+
+| Плагин | События | Назначение |
+|--------|---------|-----------|
+| `resource_media_cleanup` | `OnResourceDelete`, `OnResourceDuplicate`, `OnFileManagerBeforeUpload` | Читает `resource_media_path`/`resource_media_root`; удаляет папку ресурса при удалении; при дублировании файлы не копирует и очищает файловые TV дубликата; отклоняет загрузку в fallback. Работает только внутри `resource_media_root`, не следует symlink. Импортируется sync по `manifest.json`. |
 
 ---
 
@@ -1072,6 +1241,7 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
    - формы — FormIt/FetchIt;
    - повторяемые блоки — MIGX + `getImageList`;
    - простые поля — TV;
+   - файловые и изображенческие поля — TV с источником `ResourceMediaPath` (папка ресурса; в `description` — предупреждение о сохранении ресурса до загрузки; удаление файлов при удалении ресурса, без копирования при дублировании);
    - клиентские данные — ClientConfig.
 5. Fenom-правила и исключение FormIt.
 6. ClientConfig-правила.
@@ -1100,6 +1270,7 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 - Sync-команды.
 - Запрет extras в static.
 - TV только через bootstrap.
+- Плагины сайта и события — в `manifest.json`; sync импортирует их вместе с templates/chunks/snippets.
 
 ### 13.4. `.cursor/rules/`
 
@@ -1109,6 +1280,7 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 | `static-elements.mdc` | Структура `assets/static/elements/`, категории, sync |
 | `fenom.mdc` | Синтаксис, примеры, ловушки, FormIt-исключение |
 | `clientconfig.mdc` | Группы/ключи, `{$_modx->config.*}`, запрет хардкода |
+| `media-sources.mdc` | Источник `ResourceMediaPath`, папка ресурса, привязка TV, предупреждение в `description`, lifecycle файлов, вывод |
 | `seo.mdc` | Title/description/OG/canonical/robots/sitemap |
 | `verstka-integration.mdc` | Аудит макета → ТЗ на интеграцию → утверждение → реализация; ссылка на `docs/ai/layout-integration.md` |
 
@@ -1126,8 +1298,9 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 4. docs/static-elements.md
 5. docs/fenom.md
 6. docs/clientconfig.md
-7. docs/seo.md
-8. .cursor/rules/
+7. docs/media-sources.md
+8. docs/seo.md
+9. .cursor/rules/
 
 Задача: интегрировать вёрстку из `verstka/` в сайт.
 
@@ -1163,14 +1336,16 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 
 ### 13.6. `docs/`
 
-- `docs/README.md` — индекс документации и порядок чтения.
+- `docs/README.md` — индекс документации и явный порядок чтения: quickstart → agents → architecture → settings + media-sources → fenom/clientconfig/seo → deploy/troubleshooting → packages/static-elements/ai.
+- `docs/quickstart.md` — пошаговое руководство: как пользоваться стартером (только действия, команды и ссылки).
 - `docs/agents.md` — полные правила для ИИ.
 - `docs/architecture.md` — как устроен стартер, поток fetch → install → bootstrap.
 - `docs/settings.md` — таблица системных настроек и почему они такие.
+- `docs/media-sources.md` — источник `ResourceMediaPath`: папка ресурса, привязка TV, предупреждение в `description`, блокировка fallback, lifecycle файлов, безопасность (см. §13.8).
 - `docs/fenom.md` — синтаксис, примеры, ловушки, FormIt.
 - `docs/clientconfig.md` — группы/ключи, как добавить, кэш.
 - `docs/seo.md` — title/description/OG/canonical/robots/sitemap, SEO Suite.
-- `docs/deploy.md` — прод: перенос архивом вручную, ручной `core/config/<key>.inc.php` (БД), импорт дампа; без Git/CI.
+- `docs/deploy.md` — прод: файлы из Git, ручной `core/config/<key>.inc.php` (БД), CI, БД.
 - `docs/troubleshooting.md` — типовые ошибки.
 - `docs/packages.md` — матрица extras (бывший `PACKAGES.md`).
 - `docs/static-elements.md` — структура static elements (бывший `STATIC_ELEMENTS.md`).
@@ -1179,9 +1354,55 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 - `docs/tz-integration.md` — заполненное и утверждённое ТЗ конкретного проекта; создаётся после клона стартера, в самом стартере отсутствует.
 - `docs/decisions/tz.md` — это ТЗ в итоговом стартере.
 
+Порядок чтения в `docs/README.md` обязателен и обновляется при добавлении нового документа; он же служит навигацией для нового разработчика или агента.
+
+### 13.7. `docs/quickstart.md`
+
+Отдельное практическое руководство «как пользоваться стартером» — не теория и не дубль других документов. Цель: новый разработчик или агент проходит путь от клона до рабочего сайта и manager, не читая остальные документы.
+
+Обязательные разделы (только действие, команды и ссылки):
+
+1. Требования: `bash`, `git`, `docker`, `dl`; при необходимости `curl`/`unzip`.
+2. Клонирование и `.env`: `cp .env.example .env`, ключевые переменные (`SITE_NAME`, `MODX_MANAGER_DIR`, `MODX_CONNECTORS_DIR`, `MODX_TABLE_PREFIX`, `MODX_CONFIG_KEY`, `ADMIN_USER`, `ADMIN_PASSWORD`, `RESOURCE_MEDIA_*`).
+3. Запуск: `./start-local.sh`; что произойдёт (fetch → install → extras → static → bootstrap).
+4. Адреса и вход: сайт, manager, локальный логин `admin` / пароль `admin123`, где сменить (manager → Пользователи; только local; на проде доступы меняются).
+5. Куда класть вёрстку: `verstka/`; ссылка на `docs/ai/layout-integration.md` и правило утверждения ТЗ.
+6. Где править шаблоны/чанки: `assets/static/elements/`; `./tools/sync-static.sh import|export`.
+7. Клиентские данные: ClientConfig; файлы ресурсов: источник `ResourceMediaPath`, предупреждение о сохранении ресурса, блокировка загрузки без `docid`, удаление файлов при удалении ресурса и отсутствие копирования при дублировании.
+8. Проверка: `./tools/verify.sh` (вызывает `verify.php`), ручные проверки.
+9. Перенос БД и деплой: `tools/db-dump.sh` / `db-restore.sh`, кратко — что уходит в Git, что вручную.
+10. Типовые ошибки: ссылка на `docs/troubleshooting.md`, без пересказа.
+
+Правила:
+
+- только пошаговые действия и команды; без архитектурных объяснений, истории решений и дублирования `docs/agents.md`;
+- каждый шаг заканчивается проверяемым результатом;
+- ссылки на подробные документы вместо копирования их содержимого;
+- документ обновляется вместе с изменением пайплайна/команд;
+- проверка при приёмке: по нему можно поднять проект с нуля, не открывая другие файлы.
+
+### 13.8. `docs/media-sources.md`
+
+Документ описывает работу с файлами ресурса — без пересказа общего пайплайна:
+
+- переменные `.env`: `RESOURCE_MEDIA_SOURCE_NAME`, `RESOURCE_MEDIA_ROOT`, `RESOURCE_MEDIA_PATH`, `RESOURCE_MEDIA_FALLBACK`;
+- системные настройки `resource_media_*` как runtime-источник правды; `.env` только для bootstrap;
+- media source `ResourceMediaPath`: класс, `basePath`/`baseUrl`, `site_resource_media_path`;
+- `resource_media_cleanup` читает те же настройки, что и сниппет;
+- как определяется `docid` и почему загрузка блокируется до первого сохранения ресурса;
+- почему `assets/migxfallback/` не используется и что такое `_no-docid`;
+- привязка TV: типы `image`, `file`, MIGX, `source` по имени, предупреждение в `description`;
+- формат значения: имя файла для MIGX; проверить и зафиксировать для обычных `image` TV;
+- вывод в шаблонах: `RESOURCE_MEDIA_PATH` + `{$file}`;
+- lifecycle: удаление папки при удалении ресурса, очистка файловых TV при дублировании, запрет symlink;
+- upload-guard: `OnFileManagerBeforeUpload` отклоняет загрузку в fallback/docid-unknown независимо от существования папки;
+- sync: плагин и события импортируются из `manifest.json`;
+- безопасность: `.htaccess` с запретом `php/phtml/phar`, `upload_files` без `php`/`tpl`;
+- типовые ошибки: пустой `docid`, нет папки, неверный source у TV, MIGX не установлен.
+
 ---
 
-## 14. Git, переносимость, перенос на прод
+## 14. Git, переносимость, деплой
 
 ### 14.1. Отвязка от стартера
 
@@ -1207,7 +1428,6 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 /core/xpdo/cache/
 /assets/cache_image/
 /.htaccess               # генерируется first-run из ht.access
-/core/.htaccess          # генерируется first-run из core/ht.access
 /.modx-version
 /.cache/
 
@@ -1238,7 +1458,9 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 .DS_Store
 ```
 
-**Не игнорировать** ядро (`core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`, корневые файлы), появившееся после первого запуска, и `assets/**/*.png|jpg|svg|webp` — иначе клон репозитория проекта останется без MODX и картинок (известная ловушка старого стартера). Игнорировать только runtime (`core/cache/`, `core/config/*.inc.php`, `/setup/`), `uploads/` и `assets/components/`.
+**Не игнорировать** ядро (`core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`, корневые файлы), появившееся после первого запуска, и `assets/**/*.png|jpg|svg|webp` — иначе клон останется без MODX и картинок (известная ловушка старого стартера). Игнорировать только runtime (`core/cache/`, `core/config/*.inc.php`, `/setup/`), `uploads/` и `assets/components/`.
+
+`.env` и `.modx-version` не коммитятся; в клоне версия читается из `core/docs/version.inc.php`.
 
 `packages/*.transport.zip` и `core/packages/*.transport.zip` — коммитить.
 
@@ -1248,72 +1470,26 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 2. Забрать дамп (флешка/облако).
 3. На другой машине: `./start-local.sh` (ядро уже в Git, `first-run.sh` установит его в БД и импортирует элементы).
 4. `./tools/db-restore.sh dumps/modx-….sql`.
-5. Если имя папки/хост отличается — выполнить `php tools/set-site-url.php` (значения из `.env` `SITE_URL`/`HTTP_HOST`/`BASE_URL` или аргументы). Пути в конфигах переносимые (§5.5), править их не нужно; `manager_url` / `connectors_url` считаются от имён каталогов.
+5. Если имя папки/хост отличается — проверить `site_url` / `http_host` в System Settings. Пути в конфигах переносимые (§5.5), править их не нужно; `manager_url` / `connectors_url` считаются от имён каталогов.
 6. `MODX_VERSION`, `MODX_MANAGER_DIR`, `MODX_CONNECTORS_DIR`, `MODX_TABLE_PREFIX` в `.env` должны совпадать на обеих машинах.
 
-### 14.4. Production (перенос архивом)
+### 14.4. Production
 
-Деплоя через Git/CI нет: файлы на прод переносятся **архивом вручную**, конфиг с доступами к БД правится на месте, дамп импортируется вручную. Никакого deploy-пайплайна в проекте нет.
+Деплой:
 
-1. **Собрать архив на локальной машине из рабочей копии** (не `git archive` — иначе не попадут config и extras). Включить: `core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`, корневые файлы, `assets/` (включая `assets/static/elements/` и `assets/components/`), `core/components/`, `tools/`, `packages/`, документацию, `core/config/${MODX_CONFIG_KEY}.inc.php`. Исключить: `.git/`, `.env`, `core/cache/`, `core/export/`, `core/import/`, `core/xpdo/cache/`, `setup/`, `dumps/*.sql`, `.docker/`.
-   - `core/components/` и `assets/components/` в Git не хранятся, но на локальной машине они есть; без них extras не заработают — в архив их включаем.
-   - `uploads/` переносить отдельно (`rsync`/`scp`), если на проде нужны пользовательские файлы.
-2. **Распаковать архив на проде** в каталог сайта.
-3. **Настроить `core/config/${MODX_CONFIG_KEY}.inc.php`:** заменить только доступы к БД — `$database_server`, `$dbase`, `$database_user`, `$database_password`, `$database_dsn`, при необходимости `$database_type`/`$database_connection_charset`. Оставить `$table_prefix`, `$site_id`, `$site_sessionname`, `$uuid`; пути не трогать — они переносимые (§5.5). `MODX_CONFIG_KEY` во всех `config.core.php` должен совпадать с именем файла.
-4. **Импортировать БД вручную:** полный дамп (structure + data) через `mysql`/phpMyAdmin. Проверить, что префикс таблиц совпадает с `$table_prefix`.
-5. **Создать `.htaccess` и права:** `cp ht.access .htaccess`, `cp core/ht.access core/.htaccess`; проверить запись в `core/cache`, `core/config`, `core/export`, `core/import`, `core/packages`, `assets/components`, `assets/uploads`.
-6. **Выставить URL окружения:** `php tools/set-site-url.php --site-url=https://example.com/ --http-host=example.com` (§14.5) или поправить `$http_host`/`$modx_base_url` в конфиге вручную. Это разовая утилита, не деплой-скрипт.
-7. **Очистить кэш:** удалить `core/cache/*` (или manager → Clear Cache).
-8. **Проверить:** сайт, `/${MODX_MANAGER_DIR}/`, `/${MODX_CONNECTORS_DIR}/`; `site_url` — с https и завершающим слешем; вход в manager.
-9. **Безопасность:** сменить админский пароль, включить 2FA/ограничение доступа к manager; `setup/` на проде быть не должно.
+1. **Основные файлы — из Git:** `core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`, корневые файлы, `assets/` (включая `assets/static/elements/` и `RESOURCE_MEDIA_ROOT`), `tools/`, `packages/`, документация. Отдельная установка ядра на сервере не нужна.
+2. **`core/config/${MODX_CONFIG_KEY}.inc.php` переносится вручную** (в Git не хранится — содержит доступы). В нём настраивается подключение к БД:
+   - `$database_type`, `$database_server`, `$database_connection_charset`;
+   - `$dbase`, `$database_user`, `$database_password`, `$database_dsn`;
+   - `$table_prefix` — должен совпадать с фактическим префиксом таблиц на сервере;
+   - `$site_id`, `$site_sessionname`, `$uuid` — из перенесённого конфига/дампа либо сгенерированные при чистой установке.
+3. **Пути в конфиге менять не нужно** — они переносимые (§5.5). `MODX_CONFIG_KEY` в корневом/manager/connectors `config.core.php` должен совпадать с именем файла конфига.
+4. **`site_url` и `http_host` — это настройки в БД (System Settings), а не в конфиге.** Если БД развёрнута из локального дампа, выставить прод-домен и протокол.
+5. **`.env` на проде — только для инструментов** (`tools/*`), не для рантайма MODX; секреты не коммитить.
+6. **После деплоя:** очистить кэш, `tools/modx-sync-static-elements.php --no-delete --clear-cache`, bootstrap с `--force` только осознанно. CI `POST_DEPLOY_SCRIPT` проверить: путь static elements не изменился.
+7. **Обновление ядра MODX не предусмотрено** стартером: версия фиксируется при первом запуске и приходит в Git вместе с проектом. Если проект всё же переводят на другую версию, это делается вручную вне инструментов стартера (§5.4).
 
-Если static elements в архиве новее дампа — после импорта выполнить `php tools/modx-sync-static-elements.php --no-delete --clear-cache` (файлы → БД). Если дамп снят после sync, шаг не нужен.
-
-**Не запускать на проде:** `start-local.sh`, `first-run.sh` (это локальный Docker и чистая установка), `post-install.php` (перезаписывает главную страницу), `site-bootstrap.php --force` (перезаписывает настройки/TV) — только осознанно.
-
-**Обновление ядра MODX:** выполняется на локальном стенде (`update-modx.sh`), затем `core/` и manager/connectors переносятся на прод тем же архивом; конфиг и БД сохраняются. Если нужен upgrade БД — временный `setup/` доставляется и удаляется после (§5.4); после upgrade снова прогнать `tools/set-site-url.php`.
-
-Компромисс: репозиторий тяжелее (ядро ~15–25 МБ + packages), зато локальный стенд и прод (перенос архивом) используют одну и ту же раскладку без отдельной установки ядра. Риск конфликтов при обновлении закрывается тем, что ядро меняется только `update-modx.sh` отдельно, а runtime/секреты исключены из Git.
-
-### 14.5. `tools/set-site-url.php`
-
-Назначение: после переноса проекта на другой хост (прод, другая машина) выставить URL окружения, не трогая БД и не редактируя конфиг руками.
-
-Важно: `site_url`, `http_host`, `base_url` — **не** записи в `system_settings`, а константы `MODX_SITE_URL` / `MODX_HTTP_HOST` / `MODX_BASE_URL`, которые установщик генерирует в `core/config/${MODX_CONFIG_KEY}.inc.php`. Поэтому `db-restore` их не обновляет, а System Settings их не содержит.
-
-```bash
-# значения из .env (SITE_URL, HTTP_HOST, BASE_URL, SITE_SCHEME)
-php tools/set-site-url.php
-
-# явно
-php tools/set-site-url.php --site-url=https://example.com/ --http-host=example.com
-php tools/set-site-url.php --site-url=https://example.com/sub/ --base-url=/sub/
-php tools/set-site-url.php --dry-run
-```
-
-Что делает:
-
-1. Читает `config.core.php`, находит `core/config/${MODX_CONFIG_KEY}.inc.php` (БД не нужна).
-2. Берёт значения: аргументы → `.env` (`SITE_URL`, `HTTP_HOST`, `BASE_URL`, `SITE_SCHEME`).
-3. Нормализует: `site_url` — схема + хост + путь с завершающим слешем; `http_host` — без схемы и пути; `base_url` — путь с ведущим/завершающим слешем.
-4. Идемпотентно заменяет managed-блок в начале конфига:
-
-   ```php
-   /* BEGIN set-site-url.php (managed) */
-   if (!defined('MODX_URL_SCHEME')) { define('MODX_URL_SCHEME', 'https://'); }
-   $http_host = 'example.com';
-   if (!defined('MODX_HTTP_HOST')) { define('MODX_HTTP_HOST', 'example.com'); }
-   if (!defined('MODX_SITE_URL')) { define('MODX_SITE_URL', 'https://example.com/'); }
-   /* END set-site-url.php (managed) */
-   ```
-
-   и синхронизирует `$http_host` / `$modx_base_url`.
-5. Чистит `core/cache/system_settings/` (в системных настройках могут быть `{site_url}`-плейсхолдеры).
-6. Пишет файл атомарно (tmp + rename); `--dry-run` только показывает старые/новые значения и ничего не меняет.
-
-Повторный запуск безопасен. После `fetch-modx.sh --force` / upgrade установщик может перезаписать конфиг — прогнать скрипт снова. `site_url` — с завершающим слешем; если сайт в подкаталоге, задать путь в `SITE_URL` или `--base-url`.
-
-Это утилита, а не деплой-процесс: файлы на прод всё равно переносятся архивом вручную, дамп импортируется вручную (§14.4).
+Компромисс: репозиторий тяжелее (ядро ~15–25 МБ + packages), зато клон, локальный стенд и прод используют одну и ту же раскладку без отдельной установки ядра. Обновление ядра в стартере не предусмотрено: версия фиксируется один раз при первом запуске, а runtime и секреты исключены из Git.
 
 ---
 
@@ -1338,6 +1514,8 @@ php tools/set-site-url.php --dry-run
 | SEO Suite | 3.2.3-pl | SEO-инструменты |
 | SimpleSearch | 3.1.0-pl | Поиск |
 | BackupMODX | 3.1.3-pl | Бэкапы |
+
+MIGX должен содержать сниппет `migxResourceMediaPath` (namespace `migx`). Фактическая версия пакета фиксируется в `docs/packages.md`, совместимость с MODX 3.2.4 проверяется на этапе 3.
 
 ### 15.2. Установка
 
@@ -1367,10 +1545,11 @@ php tools/set-site-url.php --dry-run
 
 - `core/` защищён `core/.htaccess` (deny).
 - `assets/static/` защищён собственным `.htaccess` (deny): исходники элементов не должны отдаваться по HTTP.
+- `RESOURCE_MEDIA_ROOT` защищён `.htaccess` от исполнения `php/phtml/phar` — дополнительная защита; `upload_files` не разрешает `php` и `tpl`.
 - `setup/` удаляется после установки.
 - `core/config/${MODX_CONFIG_KEY}.inc.php`, `.env`, дампы — не в Git; ядро (`core/`, manager/connectors) появляется после первого запуска и коммитится, а установщик `setup/` — нет (решения 2026-12-09).
 - `manager/` и `connectors/` переименованы в `${MODX_MANAGER_DIR}` / `${MODX_CONNECTORS_DIR}`; старые `/manager/` и `/connectors/` не существуют.
-- Админ по умолчанию — только локально; в проде сменить пароль, включить 2FA/ограничение доступа.
+- Локальный админ `admin` / `admin123` — только local (см. `docs/quickstart.md`); в проде сменить пароль, включить 2FA/ограничение доступа.
 - ClientConfig — не для секретов.
 - `robots.txt` закрывает `/${MODX_MANAGER_DIR}/`, `/${MODX_CONNECTORS_DIR}/`, `/core/`, `/assets/components/`, `/setup/`.
 - Скачивание MODX — только HTTPS, проверка zip.
@@ -1384,37 +1563,62 @@ php tools/set-site-url.php --dry-run
 
 ### 17.1. Автоматические проверки
 
-`tools/verify.sh` + `tools/verify.php`:
+Точка входа — `tools/verify.sh`. Он проверяет окружение, файлы, Git и HTTP, затем вызывает MODX-проверки:
 
 ```bash
 ./tools/verify.sh
+# внутри:
+dl exec "php tools/verify.php"
 ```
 
-Проверяет:
+`tools/verify.php` работает в режиме MODX API/CLI, только читает данные и возвращает ненулевой код при ошибке. `verify.sh` агрегирует результат и падает, если хотя бы одна проверка не прошла.
 
-- MODX установлен, версия совпадает с `.modx-version`;
-- Fenom-настройки включены;
-- `friendly_urls`, `use_alias_path`, `link_tag_scheme`;
-- HTML content type без `.html`;
-- ресурсы `robots`, `sitemap` и `privacy` существуют; `robots`/`sitemap` опубликованы и имеют правильный content type;
-- `robots.txt` отдаёт 200 `text/plain`;
-- `sitemap.xml` отдаёт 200, `Content-Type: application/xml` и валидный XML;
-- в sitemap нет `/${MODX_MANAGER_DIR}/`, `/${MODX_CONNECTORS_DIR}/`, `/core/`, `/robots.txt`, `/sitemap.xml` и ресурсов с `searchable=0`;
-- ClientConfig группы «Контакты», «SEO», «Шаблон» и их ключи существуют; группа «Формы» проверяется только если она есть в ТЗ на интеграцию;
-- шаблон `Base` существует и назначен default;
-- `site_start=1`;
+**`tools/verify.sh` — окружение, файлы, Git, HTTP:**
+
+- MODX установлен, версия совпадает с `MODX_VERSION_RESOLVED`/`.modx-version`; если их нет — с `core/docs/version.inc.php`;
 - конфиги переносимые: в `config.core.php`, `${MODX_MANAGER_DIR}/config.core.php`, `${MODX_CONNECTORS_DIR}/config.core.php` и `core/config/${MODX_CONFIG_KEY}.inc.php` нет абсолютных путей; `MODX_CORE_PATH` задан через `__DIR__`/`dirname`; `MODX_CONFIG_KEY` совпадает во всех файлах;
-- static elements импортированы (выборочно);
 - `${MODX_MANAGER_DIR}/` открывается, `${MODX_CONNECTORS_DIR}/` отвечает, старые `/manager/` и `/connectors/` дают 404;
-- в `robots.txt` закрыты `/${MODX_MANAGER_DIR}/` и `/${MODX_CONNECTORS_DIR}/`;
+- публичные URL: `/` — 200; `/alias/` — 200; `/alias` — 301 на `/alias/`; `/alias.html` и `/alias.php` — 301 на `/alias/` или 404; `?id=` — 301 на канонический URL; циклов редиректов нет;
+- `robots.txt` отдаёт 200 `text/plain`; в нём закрыты `/${MODX_MANAGER_DIR}/` и `/${MODX_CONNECTORS_DIR}/`;
+- `sitemap.xml` отдаёт 200, `Content-Type: application/xml` и валидный XML; в sitemap нет `/${MODX_MANAGER_DIR}/`, `/${MODX_CONNECTORS_DIR}/`, `/core/`, `/robots.txt`, `/sitemap.xml` и ресурсов с `searchable=0`;
+- `core/.htaccess`, `assets/static/.htaccess` и `RESOURCE_MEDIA_ROOT/.htaccess` (значение из `.env`/настройки) существуют и содержат нужные deny-правила; `RESOURCE_MEDIA_ROOT` существует и доступен на запись; HTTP-проверка запрета — в §17.2;
 - в Git есть ядро (`core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`), но нет установщика `setup/`, `core/config/*.inc.php`, `core/cache/`, `.env` и дампов.
+
+**`tools/verify.php` — MODX API/БД:**
+
+- Fenom-настройки включены;
+- `friendly_urls`, `use_alias_path`, `friendly_urls_strict`, `request_method_strict`, `link_tag_scheme`;
+- системные настройки §7.1–§7.5: `upload_maxsize`, `upload_files` (без `php`/`tpl`), `upload_translit`, `locale`, `manager_date_format`, `manager_week_start`, `which_editor`, `which_element_editor`, `default_media_source` и остальные значения;
+- системные настройки `resource_media_source_name`, `resource_media_root`, `resource_media_path`, `resource_media_fallback` заданы; `resource_media_root` внутри `assets/`, path/fallback внутри root, `resource_media_path` содержит `{id}`;
+- HTML content type без `.html`, XML — `application/xml`, Text — `text/plain`;
+- ресурсы `robots`, `sitemap` и `privacy` существуют; `robots`/`sitemap` опубликованы и имеют правильный content type; `privacy` опубликован, имеет HTML content type и `searchable=0`;
+- шаблоны `Base` и `Home` существуют; `Base` назначен default; ресурс `site_start=1` использует шаблон `Home`;
+- пользователь `ADMIN_USER` существует, активен и имеет `sudo=1`;
+- ClientConfig группы «Контакты», «SEO», «Шаблон» и их ключи существуют; группа «Формы» проверяется только если она есть в ТЗ на интеграцию;
+- источник `ResourceMediaPath` существует, класс `modFileMediaSource`, `basePath`/`baseUrl` содержат `site_resource_media_path`; `resource_media_path`/`resource_media_fallback` совпадают с `.env`;
+- сниппеты `site_resource_media_path` и `migxResourceMediaPath` установлены (MIGX), файловые и изображенческие TV имеют `source` = ID источника;
+- у TV с источником `ResourceMediaPath` в `description` есть предупреждение о сохранении ресурса до загрузки файлов;
+- плагин `resource_media_cleanup` существует, включён, подписан на `OnResourceDelete`, `OnResourceDuplicate` и `OnFileManagerBeforeUpload` и читает `resource_media_path`/`resource_media_root`;
+- `resource_media_fallback` не существует, `assets/migxfallback/` отсутствует;
+- static elements импортированы (выборочно).
 
 ### 17.2. Ручные проверки
 
 - `https://<host>/` открывается, тема/шаблон применяется.
-- `https://<host>/${MODX_MANAGER_DIR}/` открывается, логин из `.env` работает; `https://<host>/manager/` — 404.
+- `https://<host>/${MODX_MANAGER_DIR}/` открывается, локальный логин `admin` / `admin123` из `docs/quickstart.md` работает; `https://<host>/manager/` — 404. На проде доступы меняются.
 - В manager → Elements: шаблоны/чанки в категориях, нет плоской свалки.
 - В manager → ClientConfig: группы «Контакты» (телефоны, почта, соцсети), «SEO», «Шаблон»; группа «Формы» появляется только если она предусмотрена ТЗ на интеграцию.
+- В manager открыть ресурс: у файлового/изображенческого TV и MIGX видно предупреждение о сохранении ресурса до загрузки файлов.
+- В manager открыть ресурс и загрузить файл в файловое/изображенческое TV или MIGX: файл появился по `RESOURCE_MEDIA_PATH`, папка создалась, значение TV — имя файла; на сайте URL собирается корректно.
+- Изменить `RESOURCE_MEDIA_ROOT`/`RESOURCE_MEDIA_PATH` в `.env`, перезапустить bootstrap: настройки `resource_media_*`, источник, `.htaccess` и плагин используют новый путь; вернуть значения обратно.
+- Проверить формат значения обычного `image` TV: имя файла или путь относительно source; результат зафиксировать в `docs/media-sources.md`.
+- Проверить на MODX 3.2.4, что `migxResourceMediaPath` возвращает путь и папка создаётся; при ошибке — обновить MIGX или обёртку.
+- Новый ресурс без сохранения: загрузка в файловое TV блокируется, в `resource_media_fallback` и `assets/migxfallback/` ничего не появляется.
+- Создать `resource_media_fallback` вручную и попробовать загрузку на новом ресурсе: плагин отклоняет загрузку через `OnFileManagerBeforeUpload`, файл не появляется; тестовую папку удалить.
+- Удалить тестовый ресурс: папка по `RESOURCE_MEDIA_PATH` удалена плагином. Дублировать ресурс: файлы не копируются, файловые TV дубликата очищены.
+- После `./tools/sync-static.sh import` плагин `resource_media_cleanup` и его события на месте.
+- `https://<host>/privacy/` открывается, отдаёт политику, отсутствует в `sitemap.xml`.
+- HTTP-запреты: `/core/`, `/assets/static/` и тестовый `RESOURCE_MEDIA_ROOT/check.php` не отдают содержимое и не исполняют PHP (403/404); тестовый файл после проверки удалить.
 - Изменение телефона в ClientConfig меняет его на сайте после сброса кэша.
 - `robots.txt` и `sitemap.xml` открываются в браузере.
 - `./tools/sync-static.sh export` / `import` работают.
@@ -1424,7 +1628,7 @@ php tools/set-site-url.php --dry-run
 ### 17.3. Критерии приёмки стартера
 
 1. Исходный стартер не содержит MODX; первый `./start-local.sh` скачивает, ставит и коммитит раскладку, после чего сайт и manager работают без ручных шагов.
-2. Версия MODX фиксируется в `.env` и в закоммиченном `core/`; клон репозитория инициализированного проекта не скачивает ядро; `${MODX_MANAGER_DIR}`/`${MODX_CONNECTORS_DIR}` работают, старые `/manager/`/`/connectors/` — 404.
+2. Версия MODX фиксируется в `.env` и в закоммиченном `core/`; клон инициализированного проекта не скачивает ядро; `${MODX_MANAGER_DIR}`/`${MODX_CONNECTORS_DIR}` работают, старые `/manager/`/`/connectors/` — 404.
 3. Fenom работает в шаблонах и чанках.
 4. ClientConfig создаётся и выводится в шаблоне.
 5. `robots.txt` и `sitemap.xml` работают как ресурсы.
@@ -1433,6 +1637,14 @@ php tools/set-site-url.php --dry-run
 8. `docs/packages.md` актуален.
 9. После первого запуска в Git есть ядро (`core/`, manager/connectors, корневые файлы), но нет установщика `setup/`, `core/config/*.inc.php`, `core/cache/`, `.env` и дампов.
 10. Повторные запуски идемпотентны.
+11. Источник `ResourceMediaPath` работает: загрузка из TV создаёт папку по `RESOURCE_MEDIA_PATH`, файл доступен на сайте.
+12. `docs/quickstart.md` позволяет пройти путь от клона до рабочего сайта и manager, не открывая другие документы.
+13. Публичные URL заканчиваются `/`, не содержат `.html`/`.php`; с адресов без слеша и с `.html` стоят 301 на URL со слешем, циклов нет.
+14. Локальный админ `admin` / `admin123` создаётся при первом запуске; в quickstart указано, что на проде доступы меняются.
+15. Загрузка без `docid` блокируется (fallback не используется); удаление ресурса удаляет его папку внутри `resource_media_root`, дублирование не копирует файлы и очищает файловые TV.
+16. `privacy` создан, доступен по `/privacy/`, исключён из sitemap; `latest` при первом запуске фиксируется в `MODX_VERSION_RESOLVED`/`.modx-version`.
+17. `docs/README.md` содержит явный порядок чтения, включая `quickstart.md` и `media-sources.md`.
+18. Upload-guard отклоняет загрузку в fallback даже при существующей папке; sync импортирует плагин и события; `post-install` падает, если шаблон `Home` не импортирован.
 
 ---
 
@@ -1442,12 +1654,12 @@ php tools/set-site-url.php --dry-run
 |------|------------|-----------|
 | 0 | Утвердить ТЗ, ответить на открытые вопросы | Согласованная спецификация |
 | 1 | Скелет репозитория без MODX, `.gitignore`, `.env.example`, README | Каркас репозитория |
-| 2 | `fetch-modx.sh` (первый запуск скачивает advanced; `--setup` доставляет установщик; `--force` обновляет), `first-run.sh` (`inplace=0`/`unpacked=0` при первой установке), `post-install.php` (переносимые пути), коммит раскладки в проект | MODX скачан, установлен и лежит в Git проекта; конфиги без абсолютных путей; установщик не коммитится; повторный клон репозитория проекта поднимается |
-| 3 | `settings.php`, `fenom.php`, content types | Базовые настройки и Fenom |
+| 2 | `fetch-modx.sh` (первый запуск скачивает advanced; `--setup` доставляет установщик; `--force` восстанавливает ядро), `first-run.sh` (`inplace=0`/`unpacked=0` при первой установке), `post-install.php` (переносимые пути), коммит раскладки в проект | MODX скачан, установлен и лежит в Git проекта; конфиги без абсолютных путей; установщик не коммитится; повторный клон поднимается |
+| 3 | `settings.php`, `media-sources.php`, `fenom.php`, content types | Базовые настройки, источник файлов и Fenom |
 | 4 | `clientconfig.php`, `resources.php` | ClientConfig + robots/sitemap |
-| 5 | `assets/static/elements/`, шаблоны типов страниц и чанки, sync | Рабочие `Base`/`Home`-шаблоны, собранные из чанков |
-| 6 | `docs/agents.md`, `docs/packages.md`, `docs/static-elements.md`, `.cursor/rules/`, `docs/ai/layout-integration.md`, `docs/ai/integration-tz-template.md`, тонкие `README.md`/`AGENTS.md` | Документация для ИИ и шаблон ТЗ на интеграцию |
-| 7 | `verify.sh` / `verify.php`, тесты, отладка | Приёмка |
+| 5 | `assets/static/elements/` (включая `site_resource_media_path` и `resource_media_cleanup`), шаблоны типов страниц и чанки, sync | Рабочие `Base`/`Home`-шаблоны, обёртка media source и плагин очистки файлов |
+| 6 | `docs/quickstart.md`, `docs/agents.md`, `docs/packages.md`, `docs/static-elements.md`, `.cursor/rules/`, `docs/ai/layout-integration.md`, `docs/ai/integration-tz-template.md`, тонкие `README.md`/`AGENTS.md` | Практическое руководство, документация для ИИ и шаблон ТЗ на интеграцию |
+| 7 | `verify.sh` + `verify.php`, тесты, отладка | Приёмка |
 | 8 | Перенос/адаптация наработок из `newskiywrap.ru` (Fenom, ClientConfig, SEO) | Проверенные паттерны |
 
 ---
@@ -1468,13 +1680,27 @@ php tools/set-site-url.php --dry-run
 | Content type/URI для robots/sitemap | Проверка в `verify.sh`, fallback на `uri_override` |
 | ClientConfig кэширует старые значения | Явный сброс кэша в bootstrap |
 | pdoSitemap кэширует sitemap | `&cache=`0`` |
-| Ядро в Git раздувает репозиторий и риск конфликтов при обновлении | Обновление только `update-modx.sh` отдельным коммитом; runtime и секреты в `.gitignore`; `verify.sh` проверяет чистоту |
+| Ядро в Git раздувает репозиторий | Ядро фиксируется при первом запуске, обновление в стартере не предусмотрено; runtime и секреты в `.gitignore`; `verify.sh` проверяет чистоту |
 | Секреты или кэш ядра попали в Git | `.gitignore` и `verify.sh`: нет `core/config/*.inc.php`, `core/cache/`, `/setup/`, `.env`, дампов |
 | `.gitignore` игнорирует картинки | Не игнорировать `assets/**`, только uploads/components |
 | Исходники в `assets/static/` доступны по HTTP | `assets/static/.htaccess` с `Require all denied`, проверка в `verify.sh` |
-| Разные версии MODX на машинах | `MODX_VERSION` в `.env`, `.modx-version` |
+| `site_resource_media_path` не определяет `docid` (нет referer/request) | загрузка блокируется; fallback `_no-docid` не создаётся; TV `description` предупреждает о сохранении ресурса; проверить вручную |
+| Сниппет несовместим с MODX 3.2.4 (legacy `getObject('modResource')`) | проверить на этапе 3; при ошибке обновить MIGX или заменить вызов на namespaced-класс в обёртке |
+| Исполняемый PHP в `RESOURCE_MEDIA_ROOT` | `upload_files` не разрешает `php`/`tpl`; `.htaccess` с запретом `php/phtml/phar` — дополнительная защита |
+| Путь media source, плагина и verify расходится | единый resolver: `.env` → `resource_media_*` настройки; все компоненты читают только настройки, `verify` сверяет их |
+| Путь без `{id}` при переименовании ресурса | lifecycle-плагин не найдёт старую папку; использовать `{id}` в `RESOURCE_MEDIA_PATH` |
+| Папку `resource_media_fallback` создали вручную | `OnFileManagerBeforeUpload` отклоняет загрузку независимо от существования папки |
+| Sync не импортирует plugins/events | расширить `modx-sync-static-elements.php` или создавать плагин через bootstrap; `verify.php` проверяет события |
+| Шаблон `Home` не импортирован | `post-install.php` проверяет наличие `Home` и падает с понятной ошибкой, не оставляя ресурс без шаблона |
+| Удаление папки ресурса необратимо | плагин удаляет только путь внутри `resource_media_root`, проверяет `realpath`, не следует symlink; перед удалением ресурса — бэкап |
+| Дублирование ресурса ссылается на чужие файлы | плагин очищает файловые TV дубликата; файлы не копируются |
+| `latest` принёс несовместимую версию MODX | `MODX_VERSION_FALLBACK`, фиксация `MODX_VERSION_RESOLVED`, проверка совместимости extras до коммита |
+| Загруженные файлы не попали на прод | `RESOURCE_MEDIA_ROOT` коммитится вместе с `assets/`; проверка в деплое |
+| Локальные `admin`/`admin123` попали в Git | только для local; в quickstart явно указано сменить доступы на проде |
+| Трейлинг-слеш и `.html` дают циклы редиректов | `verify.sh` проверяет `/alias`, `/alias/`, `/alias.html`, `?id=` и отсутствие циклов |
+| Разные версии MODX на машинах | `MODX_VERSION_RESOLVED` в `.env`, `.modx-version`; fallback — `core/docs/version.inc.php` |
 | Абсолютные пути в конфигах ломают перенос между машинами | `post-install.php` переписывает `config.core.php` и `core/config/<key>.inc.php` на `__DIR__`/`dirname`; `verify.sh` проверяет отсутствие абсолютных путей |
-| Ручной `core/config/<key>.inc.php` на проде расходится с БД | Чек-лист §14.4: host, db, user, password, DSN, table_prefix; после переноса проверить подключение и очистить кэш |
+| Ручной `core/config/<key>.inc.php` на проде расходится с БД | Чек-лист §14.4: host, db, user, password, DSN, table_prefix; после деплоя проверить подключение и очистить кэш |
 | Смена `MODX_TABLE_PREFIX` после установки | Задавать до install; после — только миграция БД |
 | Обновление extras ломает MODX 3 | Перед обновлением проверять совместимость, прогонять регресс (меню, формы, MIGX, Fenom, sitemap); проверенные версии фиксировать в `docs/packages.md` |
 | Интеграция начата без утверждённого ТЗ | Gate в `.cursor/rules/verstka-integration.mdc` и `docs/agents.md`; статус в шапке ТЗ; ревью коммитов |
@@ -1647,7 +1873,9 @@ php tools/set-site-url.php --dry-run
 
 ---
 
-## 21. Открытые вопросы для обсуждения
+## 21. Открытые вопросы и решения
+
+Открытых вопросов не осталось; ниже — зафиксированные решения.
 
 Решено: имена каталогов, префикс таблиц и `MODX_CONFIG_KEY` — см. §3.6.
 
@@ -1657,7 +1885,7 @@ php tools/set-site-url.php --dry-run
 
 Решено (2026-12-09): структура чанков — `layout/menu/blocks/forms/tpl/common`, без `chunks/pages/`. Шаблоны типов страниц лежат в `templates/` и собираются из чанков; секции страниц — чанки в `chunks/blocks/` с префиксами `home_*`, `contacts_*` (§11–§12).
 
-Решено (2026-12-09): `robots.txt` — статический текст без динамики; `sitemap.xml` — `application/xml`, исключает `searchable=0`, строится штатным `pdoSitemap` без своего шаблона/сниппета (§10.5).
+Решено (2026-12-09): `robots.txt` — статический текст без динамики; `sitemap.xml` — `application/xml`, исключает `searchable=0`, строится штатным `pdoSitemap` без своего шаблона/сниппета (§10.6).
 
 Решено (2026-12-09): базовые группы ClientConfig — «Контакты» (включая соцсети), «SEO», «Шаблон». Группа «Формы» и другие группы не создаются заранее, а добавляются после анализа макета перед интеграцией (§9.2).
 
@@ -1669,9 +1897,35 @@ php tools/set-site-url.php --dry-run
 
 Решено (2026-12-09): ТЗ на интеграцию утверждает разработчик, меняя статус в шапке на `approved` и заполняя `Утвердил` и `Дата утверждения`; отдельная подпись не нужна, коммит — для истории (§20.6).
 
-Решено (2026-12-09): деплоя через Git/CI нет. Файлы на прод переносятся архивом вручную; `core/config/<key>.inc.php` правится на месте (доступы к БД), дамп импортируется вручную. Пути не правятся (переносимые), `site_url`/`http_host`/`base_url` — константы этого конфига, при необходимости обновляются `tools/set-site-url.php` (§14.4–14.5).
+Решено (2026-12-09): прод-деплой — основные файлы из Git, `core/config/<key>.inc.php` переносится вручную и в нём настраивается подключение к БД; пути не правятся (переносимые), `site_url`/`http_host` — в System Settings (§14.4).
 
-1. **Список системных настроек:** какой финальный набор? (ТЗ даёт базовый.)
+Решено (2026-12-10): финальный список системных настроек зафиксирован в §7.1–§7.5 (Приложение B — только ссылка). `upload_maxsize` — 6 МБ (`6291456`), `upload_files` без `php`/`tpl`, `upload_translit=1`; настройки транслитерации задаёт пакет Translit.
+
+Решено (2026-12-10): обновление MODX в стартере не предусмотрено. Ядро фиксируется при первом запуске и коммитится в проект; `tools/update-modx.sh` не создаётся, отдельного режима обновления в `fetch-modx.sh` нет (§5.4).
+
+Решено (2026-12-10): создаётся источник `ResourceMediaPath` с `basePath`/`baseUrl` на `site_resource_media_path` (обёртка над `migxResourceMediaPath`); имя, путь и fallback берутся из `.env`. При отсутствии `docid` загрузка блокируется, fallback не создаётся. При удалении ресурса папка удаляется плагином, при дублировании файлы не копируются и файловые TV очищаются (§7.6).
+
+Решено (2026-12-10): в `docs/` добавляется `docs/quickstart.md` — практическое руководство по использованию стартера: только шаги, команды и ссылки, без теории и дублирования других документов. Проверяется критерием приёмки (§17.3).
+
+Решено (2026-12-10): `which_editor=TinyMCE`, `default_media_source=1` (Filesystem); ресурс `site_start=1` использует шаблон `Home`, `default_template=Base`.
+
+Решено (2026-12-10): `MODX_VERSION=latest` по умолчанию. При первом запуске выбирается последняя стабильная версия и фиксируется в `MODX_VERSION_RESOLVED`/`.modx-version`; `--force` использует зафиксированную версию, а не новый latest. `.env` и `.modx-version` остаются gitignored; в клоне версия читается из `core/docs/version.inc.php`.
+
+Решено (2026-12-10): публичные URL только со слешем, без `.html`/`.php`; `/alias` и `/alias.html` → 301 на `/alias/`; `?id=` → 301 на канонический URL; проверка в `verify.sh`.
+
+Решено (2026-12-10): ресурс `privacy` создаётся с `searchable=0`, `template=0`, ссылкой из форм; исключён из sitemap (§10.4).
+
+Решено (2026-12-10): локальные доступы `admin` / `admin123` фиксируются в `docs/quickstart.md` и создаются при первом запуске; на проде меняются.
+
+Решено (2026-12-10): единый resolver медиа-пути. `.env` — только вход для bootstrap; `media-sources.php` пишет `resource_media_*` настройки; сниппет `site_resource_media_path`, плагин `resource_media_cleanup`, `verify.php`, `.htaccess` и docs используют только эти настройки.
+
+Решено (2026-12-10): fallback-загрузка блокируется надёжно: обёртка проверяет, что MIGX вернул путь ресурса, а не fallback; плагин на `OnFileManagerBeforeUpload` отклоняет загрузку в fallback/docid-unknown даже при существующей папке.
+
+Решено (2026-12-10): `modx-sync-static-elements.php` импортирует plugins и их события из `manifest.json`; если текущая версия этого не умеет — расширить её. `post-install.php` проверяет наличие шаблона `Home` и падает с понятной ошибкой, если он не импортирован.
+
+Решено (2026-12-10): `docs/README.md` — единый индекс с явным порядком чтения; `quickstart.md` и `media-sources.md` включены в него.
+
+Решено (2026-12-10): дублирование в ТЗ сокращаем. §7 — источник правды по настройкам, Приложение B — ссылка на него; §13.6 — описания документов, §4 — только состав `docs/`.
 
 ---
 
@@ -1686,10 +1940,8 @@ php tools/set-site-url.php --dry-run
 | `tools/modx-sync-static-elements.php` | Сохранить, использовать `assets/static/elements/` |
 | `tools/sync-static.sh` | Путь не меняется; убрать необходимость `--elements-path` |
 | `tools/post-install.php` | Сохранить, использовать `${MODX_CONFIG_KEY}`, дополнить/влить в bootstrap |
-| `tools/set-site-url.php` | Новый: идемпотентно выставляет `MODX_SITE_URL`/`MODX_HTTP_HOST`/`MODX_BASE_URL` в `core/config/<key>.inc.php` после переноса |
-| `tools/db-dump.sh` / `db-restore.sh` | Сохранить для локального переноса офис ↔ дом (Docker); на проде импорт дампа вручную |
-| `.gitlab-ci.yml` / GitLab-деплой | Не переносить: на прод файлы попадают архивом вручную, CI-деплой не используется |
-| `README.md` | Сделать коротким входом; детали — в `docs/README.md` |
+| `tools/db-dump.sh` / `db-restore.sh` | Сохранить |
+| `README.md` | Сделать коротким входом; быстрый старт — `docs/quickstart.md`, детали — `docs/README.md` |
 | `AGENTS.md` | Короткий указатель; полные правила — `docs/agents.md` |
 | `PACKAGES.md` | Перенести в `docs/packages.md`, обновить пояснения |
 | `STATIC_ELEMENTS.md` | Перенести в `docs/static-elements.md`, переписать под `assets/static/elements/` |
@@ -1697,7 +1949,7 @@ php tools/set-site-url.php --dry-run
 | `TZ.md` | Перенести в `docs/decisions/tz.md` |
 | `.cursor/rules/` | Переписать + добавить `fenom.mdc`, `clientconfig.mdc`, `seo.mdc`; `modx-starter.mdc` ссылается на `docs/agents.md` |
 | `assets/static/elements/` | Оставить путь, переструктурировать папки внутри |
-| `modx-setup/` / `setup/` | Старый `modx-setup/` не нужен. Установщик скачивается по требованию в runtime `/setup/` и удаляется после install/upgrade; в стартере и проекте не хранится |
+| `modx-setup/` / `setup/` | Старый `modx-setup/` не нужен. Установщик скачивается по требованию в runtime `/setup/` и удаляется после install; в стартере и проекте не хранится |
 | `core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/` | Хранить в Git (распакованная advanced-раскладка); исключаются `core/config/*.inc.php`, `core/cache/`, `core/export/`, `core/import/` |
 | `config.core.php`, `index.php`, `ht.access` | Хранить в Git вместе с раскладкой; `config.core.php` — с переносимыми путями (`__DIR__`/`dirname`) |
 | `.gitignore` | Переписать: не игнорировать ядро и картинки сайта; игнорировать runtime и секреты |
@@ -1706,37 +1958,9 @@ php tools/set-site-url.php --dry-run
 
 ---
 
-## Приложение B. Пример массива настроек
+## Приложение B. Настройки (источник правды — §7)
 
-```php
-// tools/bootstrap/settings.php (фрагмент)
-return [
-    'friendly_urls' => '1',
-    'use_alias_path' => '1',
-    'friendly_urls_strict' => '0',
-    'link_tag_scheme' => 'full',
-    'automatic_alias' => '1',
-    'friendly_alias_translit' => 'ru',
-    'friendly_alias_lowercase_only' => '1',
-    'container_suffix' => '/',
-    'use_weblink_target' => '1',
-
-    'cultureKey' => 'ru',
-    'manager_language' => 'ru',
-    'date_timezone' => 'Europe/Moscow',
-    'modx_charset' => 'utf-8',
-    'auto_check_pkg_updates' => '0',
-    'send_powered_by_header' => '0',
-
-    'pdotools_fenom_parser' => '1',
-    'pdotools_fenom_default' => '1',
-    'pdotools_fenom_php' => '0',
-    'pdotools_fenom_modx' => '0',
-    'pdotools_fenom_cache' => getenv('APP_ENV') === 'prod' ? '1' : '0',
-    'pdotools_fenom_save_on_errors' => getenv('APP_ENV') === 'prod' ? '0' : '1',
-    'pdotools_fenom_options' => '{"auto_escape":false}',
-];
-```
+Полный перечень и значения — §7.1–§7.5; это единственный источник правды. В `tools/bootstrap/settings.php` они задаются одним массивом. Чтобы не дублировать значения и не допустить расхождений, отдельный пример здесь не приводится: реализация сверяется с §7.1–§7.5 и `verify.php`.
 
 ---
 
@@ -1846,7 +2070,14 @@ Sitemap: [[++site_url]]sitemap.xml
     "site_canonical": { "category": "Сайт" },
     "site_robots_meta": { "category": "Сайт" },
     "site_og_image": { "category": "Сайт" },
+    "site_resource_media_path": { "category": "Сайт" },
     "site_year": { "category": "Сайт" }
+  },
+  "plugins": {
+    "resource_media_cleanup": {
+      "category": "Плагины",
+      "events": ["OnResourceDelete", "OnResourceDuplicate", "OnFileManagerBeforeUpload"]
+    }
   }
 }
 ```
@@ -1864,16 +2095,16 @@ Sitemap: [[++site_url]]sitemap.xml
 - [x] Подтвердить путь `assets/static/elements/` и структуру папок. Решено: путь остаётся, меняется внутренняя структура.
 - [x] Структура чанков: `layout/menu/blocks/forms/tpl/common`, без `chunks/pages/`; шаблоны типов страниц в `templates/`, собираются из чанков (решение 2026-12-09).
 - [x] Перенести документацию в `docs/`; в корне — тонкие `README.md` и `AGENTS.md`.
-- [ ] Утвердить список системных настроек.
+- [x] Утвердить список системных настроек (решение 2026-12-10; §7.1–§7.5).
 - [x] Утвердить базовые группы ClientConfig: «Контакты» (включая соцсети), «SEO», «Шаблон»; «Формы» и другие — после анализа макета перед интеграцией (решение 2026-12-09).
 - [x] Базовые ресурсы: `privacy` создаётся автоматически; отдельный ресурс-контейнер `menu` не создаётся, реализация меню — после анализа макета (решение 2026-12-09).
 - [x] MODX-плейсхолдеры `[[!+fi.*]]` — только в чанке формы, остальное на Fenom (решение 2026-12-09).
 - [x] `robots.txt` — статический текст без динамики; `sitemap.xml` исключает ресурсы с `searchable=0` через `&hideUnsearchable=`1`` (решение 2026-12-09).
 - [x] MIME для `sitemap.xml` — `application/xml` (решение 2026-12-09); XML content type переопределяется в bootstrap, `&forceXML` не использовать.
 - [x] Sitemap строится штатным `pdoSitemap`, без своего шаблона/сниппета (решение 2026-12-09).
-- [x] Прод: перенос архивом вручную (без Git/CI); `core/config/<key>.inc.php` правится на месте (доступы к БД), дамп импортируется вручную; пути переносимые, `site_url`/`http_host`/`base_url` — константы конфига, при необходимости `tools/set-site-url.php` (решение 2026-12-09; §14.4–14.5).
+- [x] Прод-деплой: основные файлы из Git; `core/config/<key>.inc.php` переносится вручную и настраивается подключение к БД; пути переносимые, `site_url`/`http_host` — в System Settings (решение 2026-12-09; §14.4).
 - [x] Extras: обновляем до последних MODX 3-совместимых версий, проверяем совместимость и регресс, фиксируем проверенные версии в `docs/packages.md` (решение 2026-12-09).
-- [ ] Определить, нужен ли `tools/update-modx.sh` в v1.
+- [x] Обновление MODX в стартере не нужно: ядро фиксируется при первом запуске, `tools/update-modx.sh` не создаётся, режим обновления в `fetch-modx.sh` отсутствует (решение 2026-12-10).
 - [x] Утвердить место ТЗ на интеграцию: `docs/tz-integration.md` (решение 2026-12-09); статусы `draft/approved/implemented`; интеграция без `approved` запрещена.
 - [x] Утверждение ТЗ на интеграцию — разработчик через статус `approved` в шапке + `Утвердил` и `Дата утверждения` (решение 2026-12-09).
 - [x] Утвердить формат ТЗ на интеграцию: Markdown по шаблону Приложения G; отдельный JSON-план не нужен (решение 2026-12-09).
@@ -1953,6 +2184,8 @@ Sitemap: [[++site_url]]sitemap.xml
 | Настройка | Значение | Зачем |
 |-----------|----------|-------|
 | `menu_parent` | ... | только если меню реализуется на pdoMenu; для лендинга настройка не нужна |
+
+Файловые и изображенческие TV используют источник `ResourceMediaPath`: файл попадает по `RESOURCE_MEDIA_PATH`, значение TV — имя файла, URL в шаблоне — `RESOURCE_MEDIA_PATH` + `{$file}`. В `description` таких TV обязательно предупреждение: «Перед загрузкой файлов сохраните ресурс хотя бы один раз — папка ресурса создаётся при сохранении».
 
 ## 8. Шаблоны, чанки, сниппеты
 
