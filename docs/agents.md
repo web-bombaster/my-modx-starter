@@ -21,7 +21,8 @@ MODX Revolution 3.x, Deploy Local (`dl`), Docker, Fenom, ClientConfig, static el
 - повторяемые блоки — MIGX + `getImageList`;
 - простые поля — TV;
 - файловые и изображенческие поля — TV с источником `ResourceMediaPath` (папка ресурса; предупреждение в `description`);
-- клиентские данные — ClientConfig.
+- клиентские данные — ClientConfig;
+- проектный контент — `tools/bootstrap/integration.php` (`resources`, `tv_values`, `settings`, `resource_ids`), применяется `site-bootstrap.php`; по умолчанию TV-значения заполняются только если пусты, `--force` — перезаписывает.
 
 ## Fenom
 

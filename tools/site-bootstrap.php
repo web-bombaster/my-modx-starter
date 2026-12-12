@@ -91,6 +91,40 @@ try {
     $count = starter_apply_tvs($modx, $tvs, $dryRun);
     echo "[site-bootstrap] tvs: {$count}\n";
 
+    $integrationFile = __DIR__ . '/bootstrap/integration.php';
+    if (is_file($integrationFile)) {
+        $integration = require $integrationFile;
+
+        if (!empty($integration['resources'])) {
+            $count = starter_apply_resources($modx, $integration['resources'], $dryRun, $force);
+            echo "[site-bootstrap] integration resources: {$count}\n";
+        }
+        if (!empty($integration['tv_values'])) {
+            $count = starter_apply_tv_values($modx, $integration['tv_values'], $dryRun, $force);
+            echo "[site-bootstrap] integration tv values: {$count}\n";
+        }
+        if (!empty($integration['settings'])) {
+            $count = starter_apply_settings($modx, $integration['settings'], $dryRun);
+            echo "[site-bootstrap] integration settings: {$count}\n";
+        }
+        if (!empty($integration['resource_ids'])) {
+            $ids = [];
+            foreach ($integration['resource_ids'] as $settingKey => $alias) {
+                $resource = $modx->getObject(\MODX\Revolution\modResource::class, [
+                    'alias' => (string)$alias,
+                    'deleted' => 0,
+                ]);
+                if ($resource) {
+                    $ids[$settingKey] = (string)$resource->get('id');
+                }
+            }
+            if ($ids) {
+                $count = starter_apply_settings($modx, $ids, $dryRun);
+                echo "[site-bootstrap] integration ids: {$count}\n";
+            }
+        }
+    }
+
     if (!$dryRun) {
         $modx->cacheManager->refresh();
     }

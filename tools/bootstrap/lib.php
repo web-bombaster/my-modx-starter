@@ -470,6 +470,37 @@ function starter_apply_resources($modx, array $resources, bool $dryRun, bool $fo
         }
 
         $parent = (int)($data['parent'] ?? 0);
+        if (!empty($data['parent_alias'])) {
+            $parentResource = $modx->getObject(\MODX\Revolution\modResource::class, [
+                'alias' => (string)$data['parent_alias'],
+                'deleted' => 0,
+            ]);
+            if (!$parentResource) {
+                throw new RuntimeException("Parent resource not found: {$data['parent_alias']}");
+            }
+            $parent = (int)$parentResource->get('id');
+        }
+
+        $templateId = (int)($data['template'] ?? 0);
+        if (!empty($data['template_name'])) {
+            $template = $modx->getObject(\MODX\Revolution\modTemplate::class, [
+                'templatename' => (string)$data['template_name'],
+            ]);
+            if (!$template) {
+                foreach ($modx->getCollection(\MODX\Revolution\modTemplate::class) as $candidate) {
+                    if (strcasecmp((string)$candidate->get('templatename'), (string)$data['template_name']) === 0) {
+                        $template = $candidate;
+                        break;
+                    }
+                }
+            }
+            if (!$template) {
+                throw new RuntimeException("Template not found: {$data['template_name']}");
+            }
+            $templateId = (int)$template->get('id');
+        }
+
+        $classKey = (string)($data['class_key'] ?? \MODX\Revolution\modDocument::class);
         $resource = $modx->getObject(\MODX\Revolution\modResource::class, [
             'alias' => $alias,
             'parent' => $parent,
@@ -484,8 +515,8 @@ function starter_apply_resources($modx, array $resources, bool $dryRun, bool $fo
         }
 
         if (!$resource) {
-            $resource = $modx->newObject(\MODX\Revolution\modDocument::class);
-            $resource->set('class_key', \MODX\Revolution\modDocument::class);
+            $resource = $modx->newObject($classKey);
+            $resource->set('class_key', $classKey);
             $resource->set('context_key', 'web');
             $resource->set('createdon', time());
             $resource->set('publishedon', time());
@@ -493,9 +524,12 @@ function starter_apply_resources($modx, array $resources, bool $dryRun, bool $fo
         }
 
         $resource->set('pagetitle', (string)$data['pagetitle']);
+        $resource->set('longtitle', (string)($data['longtitle'] ?? ''));
+        $resource->set('description', (string)($data['description'] ?? ''));
+        $resource->set('introtext', (string)($data['introtext'] ?? ''));
         $resource->set('alias', $alias);
         $resource->set('parent', $parent);
-        $resource->set('template', (int)($data['template'] ?? 0));
+        $resource->set('template', $templateId);
         $resource->set('content_type', $typeMap[$typeName]);
         $resource->set('isfolder', (int)($data['isfolder'] ?? 0));
         $resource->set('published', (int)($data['published'] ?? 1));
@@ -503,6 +537,7 @@ function starter_apply_resources($modx, array $resources, bool $dryRun, bool $fo
         $resource->set('searchable', (int)($data['searchable'] ?? 1));
         $resource->set('cacheable', (int)($data['cacheable'] ?? 1));
         $resource->set('richtext', (int)($data['richtext'] ?? 0));
+        $resource->set('menuindex', (int)($data['menuindex'] ?? 0));
 
         $content = (string)($data['content'] ?? '');
         $currentContent = (string)$resource->get('content');
@@ -514,6 +549,52 @@ function starter_apply_resources($modx, array $resources, bool $dryRun, bool $fo
             throw new RuntimeException("Cannot save resource: {$alias}");
         }
         $count++;
+    }
+
+    return $count;
+}
+
+function starter_apply_tv_values($modx, array $values, bool $dryRun, bool $force = false): int
+{
+    $count = 0;
+    foreach ($values as $alias => $tvs) {
+        $resource = $modx->getObject(\MODX\Revolution\modResource::class, [
+            'alias' => (string)$alias,
+            'deleted' => 0,
+        ]);
+        if (!$resource) {
+            throw new RuntimeException("Resource not found for TV values: {$alias}");
+        }
+        $resourceId = (int)$resource->get('id');
+        foreach ($tvs as $tvName => $value) {
+            $tv = $modx->getObject(\MODX\Revolution\modTemplateVar::class, ['name' => (string)$tvName]);
+            if (!$tv) {
+                throw new RuntimeException("TV not found: {$tvName}");
+            }
+
+            if (!$force) {
+                $existing = $modx->getObject(\MODX\Revolution\modTemplateVarResource::class, [
+                    'tmplvarid' => $tv->get('id'),
+                    'contentid' => $resourceId,
+                ]);
+                if ($existing && (string)$existing->get('value') !== '') {
+                    echo "[skip] TV {$tvName} -> {$alias} (already set)\n";
+                    continue;
+                }
+            }
+
+            if ($dryRun) {
+                echo "[dry-run] TV {$tvName} -> {$alias}\n";
+                $count++;
+                continue;
+            }
+
+            $tv->setValue($resourceId, $value);
+            if ($tv->save() === false) {
+                throw new RuntimeException("Cannot set TV {$tvName} for {$alias}");
+            }
+            $count++;
+        }
     }
 
     return $count;
