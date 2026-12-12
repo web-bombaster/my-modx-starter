@@ -847,8 +847,8 @@ FormIt устанавливает плейсхолдеры `fi.*` в `$modx->pla
 ClientConfig — единственное место для клиентских данных:
 
 - контакты, соцсети, адрес, график;
-- бренд, логотип, цвета, тексты кнопок;
-- SEO-подтверждения, OG-картинка по-умолчанию, глобальный noindex;
+- бренд, логотип, тексты кнопок;
+- OG-картинка по-умолчанию, глобальный noindex;
 - юридический текст подвала.
 
 Данные форм (email получателя, тема письма и т. п.) в базовый набор не входят: если в макете есть формы, для них заводится отдельная группа после анализа макета перед интеграцией. Также после анализа могут появиться другие группы — базовые три не догма, но и не создаются «на всякий случай».
@@ -860,8 +860,8 @@ ClientConfig — единственное место для клиентских
 | № | Группа | Ключи (пример) | xtype |
 |---|--------|----------------|-------|
 | 1 | Контакты | `contact_phone`, `contact_phone_link`, `contact_email`, `contact_address`, `contact_schedule`, `social_telegram`, `social_whatsapp`, `social_vk`, `social_youtube`, `social_max` | textfield / textarea |
-| 2 | SEO | `seo_title_suffix`, `seo_default_description`, `seo_og_image`, `seo_yandex_verification`, `seo_google_verification`, `seo_noindex_site` | textfield / textarea / image / checkbox |
-| 3 | Шаблон | `brand_name`, `brand_tagline`, `brand_logo`, `brand_logo_alt`, `layout_theme_color`, `layout_header_cta_text`, `layout_header_cta_url`, `layout_footer_text`, `footer_copyright`, `footer_legal`, `footer_tagline` | textfield / textarea / image |
+| 2 | SEO | `seo_title_suffix`, `seo_default_description`, `seo_og_image`, `seo_noindex_site` | textfield / textarea / image / checkbox |
+| 3 | Шаблон | `brand_name`, `brand_tagline`, `brand_logo`, `brand_logo_alt`, `layout_header_cta_text`, `layout_header_cta_url`, `layout_footer_text`, `footer_copyright`, `footer_legal`, `footer_tagline` | textfield / textarea / image |
 
 Базовые группы зафиксированы: «Контакты» (включая соцсети), «SEO», «Шаблон». Точный список ключей (особенно группы «Шаблон» и соцсетей) утверждается в ТЗ на интеграцию после анализа макета. Группа «Формы» (`form_email_to`, `form_subject`, …) и любые другие заранее не создаются — добавляются после анализа макета, если в нём есть формы или соответствующие данные. Ключи и группы легко добавить в `tools/bootstrap/clientconfig.php`.
 
@@ -888,7 +888,6 @@ $modx->cacheManager->refresh();
 ```fenom
 <a href="{$_modx->config.contact_phone_link}">{$_modx->config.contact_phone}</a>
 <img src="{$_modx->config.brand_logo}" alt="{$_modx->config.brand_name}">
-<meta name="theme-color" content="{$_modx->config.layout_theme_color}">
 ```
 
 В PHP-сниппетах:
@@ -1206,7 +1205,7 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 - OG-теги (`og:type`, `og:locale`, `og:site_name`, title/description/image);
 - Twitter `summary_large_image`;
 - meta robots (глобальный + страничный);
-- favicon/theme-color и meta подтверждения Яндекс/Google из ClientConfig;
+- favicon из ClientConfig;
 - CSS через `site_asset`.
 
 ### 12.3. `header`
@@ -1218,7 +1217,7 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 
 ### 12.4. `footer`
 
-- контакты/соцсети/адрес из ClientConfig (соцсети выводятся только при заполненном значении);
+- контакты/адрес из ClientConfig;
 - юридический текст/год;
 - `scripts`.
 
@@ -2017,15 +2016,12 @@ $groups = [
         'seo_title_suffix' => ['Суффикс title', 'textfield', ''],
         'seo_default_description' => ['Description по умолчанию', 'textarea', ''],
         'seo_og_image' => ['OG-картинка', 'image', 'assets/images/og.jpg'],
-        'seo_yandex_verification' => ['Яндекс: подтверждение', 'textfield', ''],
-        'seo_google_verification' => ['Google: подтверждение', 'textfield', ''],
         'seo_noindex_site' => ['Запретить индексацию', 'checkbox', '0'],
     ],
     'Шаблон' => [
         'brand_name' => ['Название бренда', 'textfield', 'MODX Starter'],
         'brand_tagline' => ['Слоган', 'textfield', ''],
         'brand_logo' => ['Логотип', 'image', 'assets/images/logo.svg'],
-        'layout_theme_color' => ['theme-color', 'textfield', '#ffffff'],
         'layout_header_cta_text' => ['Текст CTA в шапке', 'textfield', 'Связаться'],
         'layout_header_cta_url' => ['Ссылка CTA в шапке', 'textfield', '#'],
         'footer_legal' => ['Юридический текст', 'textarea', ''],

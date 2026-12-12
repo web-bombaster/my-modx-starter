@@ -18,7 +18,7 @@
 - description, canonical и `og:url`;
 - OG (`og:type`, `og:locale`, `og:site_name`, title/description/image) и Twitter `summary_large_image`;
 - meta robots с учётом `seo_noindex_site` и страничного TV; для индексируемых страниц тег можно не выводить;
-- favicon, `theme-color`, подтверждения Яндекс/Google из ClientConfig;
+- favicon из ClientConfig;
 
 ## SEO Suite
 

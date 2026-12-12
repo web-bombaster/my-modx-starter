@@ -7,13 +7,6 @@
     <title>{($_modx->resource.longtitle ?: $_modx->resource.pagetitle)} — {$_modx->config.brand_name}</title>
     <meta name="description" content="{$_modx->resource.description}">
     {'!site_robots_meta' | snippet : ['page' => $tv.seo_noindex]}
-    <meta name="theme-color" content="{$_modx->config.layout_theme_color ?: '#ffffff'}">
-    {if $_modx->config.seo_yandex_verification}
-        <meta name="yandex-verification" content="{$_modx->config.seo_yandex_verification}">
-    {/if}
-    {if $_modx->config.seo_google_verification}
-        <meta name="google-site-verification" content="{$_modx->config.seo_google_verification}">
-    {/if}
     <link rel="icon" href="{'site_asset' | snippet : ['file' => 'favicon.ico']}" sizes="any">
     <link rel="icon" type="image/png" href="{'site_asset' | snippet : ['file' => 'favicon.png']}">
     <link rel="apple-touch-icon" href="{'site_asset' | snippet : ['file' => 'apple-touch-icon.png']}">
