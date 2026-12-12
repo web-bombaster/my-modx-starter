@@ -35,6 +35,8 @@
     "site_robots_meta": { "category": "Сайт" },
     "site_og_image": { "category": "Сайт" },
     "site_resource_media_path": { "category": "Сайт" },
+    "site_media_url": { "category": "Сайт" },
+    "site_lines": { "category": "Сайт" },
     "site_year": { "category": "Сайт" }
   },
   "plugins": {
