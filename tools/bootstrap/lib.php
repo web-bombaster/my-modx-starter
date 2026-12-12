@@ -381,6 +381,120 @@ function starter_apply_clientconfig($modx, array $groups, bool $dryRun, bool $fo
     return $count;
 }
 
+/**
+ * Build MIGX input_properties for starter_apply_tvs().
+ *
+ * Fields:  [name, caption, type?] or ['field' => ..., 'caption' => ..., 'type' => ...]
+ * Columns: [name, header, width?] or ['field' => ..., 'header' => ..., 'width' => ...]
+ *
+ * Image/file fields use the MIGX media source. Duplicate fields and columns
+ * that reference unknown fields are rejected.
+ *
+ * @return array{formtabs: string, columns: string}
+ */
+function starter_migx_config(array $fields, array $columns, string $tabCaption = 'Элементы'): array
+{
+    $normalizeField = static function (int $index, mixed $field): array {
+        if (is_string($field)) {
+            $data = ['field' => $field];
+        } elseif (is_array($field)) {
+            $data = array_key_exists('field', $field)
+                ? $field
+                : ['field' => $field[0] ?? '', 'caption' => $field[1] ?? null, 'type' => $field[2] ?? 'text'];
+        } else {
+            throw new InvalidArgumentException("MIGX field #{$index} must be an array or string");
+        }
+
+        $name = trim((string)($data['field'] ?? ''));
+        if ($name === '') {
+            throw new InvalidArgumentException("MIGX field #{$index}: name is required");
+        }
+
+        return [
+            'field' => $name,
+            'caption' => trim((string)($data['caption'] ?? '')) ?: $name,
+            'type' => (string)($data['type'] ?? 'text'),
+            'description' => (string)($data['description'] ?? ''),
+        ];
+    };
+
+    $normalizeColumn = static function (int $index, mixed $column): array {
+        if (is_string($column)) {
+            $data = ['field' => $column];
+        } elseif (is_array($column)) {
+            $data = array_key_exists('field', $column)
+                ? $column
+                : ['field' => $column[0] ?? '', 'header' => $column[1] ?? null, 'width' => $column[2] ?? ''];
+        } else {
+            throw new InvalidArgumentException("MIGX column #{$index} must be an array or string");
+        }
+
+        $name = trim((string)($data['field'] ?? ''));
+        if ($name === '') {
+            throw new InvalidArgumentException("MIGX column #{$index}: field is required");
+        }
+
+        return [
+            'field' => $name,
+            'header' => trim((string)($data['header'] ?? '')) ?: $name,
+            'width' => (string)($data['width'] ?? ''),
+            'sortable' => (string)($data['sortable'] ?? 'true'),
+        ];
+    };
+
+    $formFields = [];
+    $fieldNames = [];
+    $i = 1;
+    foreach ($fields as $index => $field) {
+        $normalized = $normalizeField((int)$index, $field);
+        if (isset($fieldNames[$normalized['field']])) {
+            throw new InvalidArgumentException("MIGX field \"{$normalized['field']}\" is duplicated");
+        }
+        $fieldNames[$normalized['field']] = true;
+        $formFields[] = [
+            'MIGX_id' => $i++,
+            'field' => $normalized['field'],
+            'caption' => $normalized['caption'],
+            'description' => $normalized['description'],
+            'inputTVtype' => $normalized['type'],
+            'sourceFrom' => in_array($normalized['type'], ['image', 'file'], true) ? 'migx' : '',
+        ];
+    }
+
+    $gridColumns = [];
+    $columnNames = [];
+    $i = 1;
+    foreach ($columns as $index => $column) {
+        $normalized = $normalizeColumn((int)$index, $column);
+        if (!isset($fieldNames[$normalized['field']])) {
+            throw new InvalidArgumentException("MIGX column \"{$normalized['field']}\" refers to an unknown field");
+        }
+        if (isset($columnNames[$normalized['field']])) {
+            throw new InvalidArgumentException("MIGX column \"{$normalized['field']}\" is duplicated");
+        }
+        $columnNames[$normalized['field']] = true;
+        $gridColumns[] = [
+            'MIGX_id' => $i++,
+            'header' => $normalized['header'],
+            'dataIndex' => $normalized['field'],
+            'width' => $normalized['width'],
+            'sortable' => $normalized['sortable'],
+        ];
+    }
+
+    $formtabs = [[
+        'MIGX_id' => 1,
+        'caption' => $tabCaption,
+        'print_before_tabs' => '0',
+        'fields' => $formFields,
+    ]];
+
+    return [
+        'formtabs' => json_encode($formtabs, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+        'columns' => json_encode($gridColumns, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+    ];
+}
+
 function starter_apply_tvs($modx, array $tvs, bool $dryRun): int
 {
     $count = 0;

@@ -20,44 +20,7 @@ MIGX-TV создаётся из bootstrap. Конфигурация хранит
 
 ```php
 // tools/bootstrap/tvs.php
-$migx = static function (array $fields, array $columns): array {
-    $formFields = [];
-    $i = 1;
-    foreach ($fields as $field) {
-        $formFields[] = [
-            'MIGX_id' => $i++,
-            'field' => $field[0],
-            'caption' => $field[1],
-            'description' => '',
-            'inputTVtype' => $field[2] ?? 'text',
-            'sourceFrom' => ($field[2] ?? '') === 'image' ? 'migx' : '',
-        ];
-    }
-
-    $formtabs = [[
-        'MIGX_id' => 1,
-        'caption' => 'Элементы',
-        'print_before_tabs' => '0',
-        'fields' => $formFields,
-    ]];
-
-    $gridColumns = [];
-    $i = 1;
-    foreach ($columns as $column) {
-        $gridColumns[] = [
-            'MIGX_id' => $i++,
-            'header' => $column[1],
-            'dataIndex' => $column[0],
-            'width' => '',
-            'sortable' => 'true',
-        ];
-    }
-
-    return [
-        'formtabs' => json_encode($formtabs, JSON_UNESCAPED_UNICODE),
-        'columns' => json_encode($gridColumns, JSON_UNESCAPED_UNICODE),
-    ];
-};
+require_once __DIR__ . '/lib.php';
 
 return [
     'special_offers' => [
@@ -65,7 +28,7 @@ return [
         'caption' => 'Акции',
         'source' => 'resource_media_source_name',
         'templates' => ['Home'],
-        'input_properties' => $migx(
+        'input_properties' => starter_migx_config(
             [
                 ['label', 'Метка'],
                 ['title', 'Заголовок'],
@@ -77,6 +40,8 @@ return [
     ],
 ];
 ```
+
+`starter_migx_config()` собирает JSON, отклоняет дубли полей и колонки, ссылающиеся на несуществующие поля.
 
 Значение TV — JSON-массив объектов. Удобно собирать его в `integration.php`:
 
