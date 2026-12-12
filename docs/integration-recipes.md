@@ -111,10 +111,12 @@ $migx = static fn(array $rows): string => json_encode($rows, JSON_UNESCAPED_UNIC
 
 Правила:
 
-- родитель должен быть **выше** ребёнка в массиве `resources` (валидатор это проверяет);
+- порядок автоматически сортируется по `parent_alias`; циклы и ресурс-родитель самого себя — ошибка;
 - `template_name` должен уже существовать после `sync-static.sh import`;
 - `isfolder=1` нужен HTML-страницам с URL, заканчивающимся `/`;
-- `resource_ids` превращает alias контейнера в системную настройку для шаблонов.
+- `resource_ids` превращает alias контейнера в системную настройку для шаблонов;
+- `menuindex` назначается по порядку внутри parent, если не задан явно;
+- `class_key` можно задавать коротко: `weblink`, `symlink`, `staticresource`, `document`.
 
 Список:
 
@@ -149,6 +151,14 @@ $migx = static fn(array $rows): string => json_encode($rows, JSON_UNESCAPED_UNIC
 ```fenom
 <img src="{'site_media_url' | snippet : ['file' => $image, 'docid' => $_modx->resource.id]}" alt="">
 ```
+
+Превью через pThumb:
+
+```fenom
+<img src="{'site_image' | snippet : ['file' => $tv.hero_image, 'w' => 600, 'h' => 400, 'zc' => 1]}" alt="">
+```
+
+`site_image` возвращает оригинал, если pThumb не установлен, URL внешний или опции не заданы.
 
 ## `site_lines`
 
@@ -289,7 +299,9 @@ pdoResources передаёт TV в tpl с префиксом `tv.`. В Fenom э
 | Симптом | Причина / решение |
 |---------|-------------------|
 | `Template not found: X` | шаблон не импортирован или опечатка в `template_name`; сначала `sync-static.sh import` |
-| `parent_alias "X" must be defined before` | ребёнок стоит в `resources` раньше родителя — переставить |
+| `template_name ... (case differs)` | предупреждение: регистр имени шаблона расходится с manifest; sync нормализует имя |
+| `Circular parent_alias dependency` | цикл в `parent_alias`; разорвать цепочку |
+| `cannot be its own parent` | ресурс ссылается сам на себя в `parent_alias` |
 | `TV not found` | TV нет в `tvs.php` или имя с опечаткой |
 | MIGX пустой на сайте | значение не JSON-массив, TV не привязан к шаблону или не заполнен |
 | Пустая картинка в pdoResources | использовать `$_pls['tv.имя']`, а не `{$имя}` |

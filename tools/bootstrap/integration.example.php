@@ -15,8 +15,7 @@
 $migx = static fn(array $rows): string => json_encode($rows, JSON_UNESCAPED_UNICODE);
 
 return [
-    // Resources are applied in array order: a parent_alias must be defined
-    // before the resource that references it.
+    // Resources are sorted automatically by parent_alias.
     'resources' => [
         'services' => [
             'alias' => 'services',
@@ -45,7 +44,7 @@ return [
             'pagetitle' => 'Контакты',
             'content' => '/#contacts',
             'content_type' => 'HTML',
-            'class_key' => \MODX\Revolution\modWebLink::class,
+            'class_key' => 'weblink',
             'template' => 0,
             'parent' => 0,
             'hidemenu' => 0,

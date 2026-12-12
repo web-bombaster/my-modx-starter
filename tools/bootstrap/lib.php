@@ -568,13 +568,85 @@ function starter_apply_tvs($modx, array $tvs, bool $dryRun): int
     return $count;
 }
 
+function starter_resource_class_key(string $classKey): string
+{
+    $key = strtolower(trim($classKey));
+    return match ($key) {
+        '', 'document', 'moddocument' => \MODX\Revolution\modDocument::class,
+        'weblink', 'modweblink' => \MODX\Revolution\modWebLink::class,
+        'symlink', 'modsymlink' => \MODX\Revolution\modSymLink::class,
+        'staticresource', 'modstaticresource' => \MODX\Revolution\modStaticResource::class,
+        default => ltrim($classKey, '\\'),
+    };
+}
+
+function starter_sort_resources(array $resources): array
+{
+    $aliasByIndex = [];
+    $indexByAlias = [];
+    foreach ($resources as $index => $data) {
+        if (!is_array($data)) {
+            continue;
+        }
+        $alias = trim((string)($data['alias'] ?? ''));
+        if ($alias === '') {
+            continue;
+        }
+        if (isset($indexByAlias[$alias])) {
+            throw new RuntimeException("Duplicate resource alias: {$alias}");
+        }
+        $indexByAlias[$alias] = $index;
+        $aliasByIndex[$index] = $alias;
+    }
+
+    $visited = [];
+    $visiting = [];
+    $ordered = [];
+    $visit = function ($index) use (&$visit, &$visited, &$visiting, &$ordered, $resources, $aliasByIndex, $indexByAlias): void {
+        if (isset($visited[$index])) {
+            return;
+        }
+        if (isset($visiting[$index])) {
+            $alias = $aliasByIndex[$index] ?? (string)$index;
+            throw new RuntimeException("Circular parent_alias dependency at resource \"{$alias}\"");
+        }
+        $visiting[$index] = true;
+        $data = $resources[$index] ?? [];
+        $parentAlias = is_array($data) ? trim((string)($data['parent_alias'] ?? '')) : '';
+        if ($parentAlias !== '' && isset($indexByAlias[$parentAlias])) {
+            if ($indexByAlias[$parentAlias] === $index) {
+                $alias = $aliasByIndex[$index] ?? (string)$index;
+                throw new RuntimeException("Resource \"{$alias}\" cannot be its own parent");
+            }
+            $visit($indexByAlias[$parentAlias]);
+        }
+        unset($visiting[$index]);
+        $visited[$index] = true;
+        $ordered[] = $index;
+    };
+
+    foreach (array_keys($resources) as $index) {
+        $visit($index);
+    }
+
+    $sorted = [];
+    foreach ($ordered as $index) {
+        $sorted[] = $resources[$index];
+    }
+
+    return $sorted;
+}
+
 function starter_apply_resources($modx, array $resources, bool $dryRun, bool $force): int
 {
+    $resources = starter_sort_resources($resources);
+
     $typeMap = [];
     foreach ($modx->getCollection(\MODX\Revolution\modContentType::class) as $contentType) {
         $typeMap[(string)$contentType->get('name')] = (int)$contentType->get('id');
     }
 
+    $menuCounters = [];
     $count = 0;
     foreach ($resources as $data) {
         $alias = (string)$data['alias'];
@@ -597,24 +669,34 @@ function starter_apply_resources($modx, array $resources, bool $dryRun, bool $fo
 
         $templateId = (int)($data['template'] ?? 0);
         if (!empty($data['template_name'])) {
+            $templateName = (string)$data['template_name'];
             $template = $modx->getObject(\MODX\Revolution\modTemplate::class, [
-                'templatename' => (string)$data['template_name'],
+                'templatename' => $templateName,
             ]);
             if (!$template) {
                 foreach ($modx->getCollection(\MODX\Revolution\modTemplate::class) as $candidate) {
-                    if (strcasecmp((string)$candidate->get('templatename'), (string)$data['template_name']) === 0) {
+                    if (strcasecmp((string)$candidate->get('templatename'), $templateName) === 0) {
                         $template = $candidate;
                         break;
                     }
                 }
+                if ($template) {
+                    echo "[warn] template_name \"{$templateName}\" matches \"{$template->get('templatename')}\" with different case\n";
+                }
+            } elseif ((string)$template->get('templatename') !== $templateName) {
+                echo "[warn] template_name \"{$templateName}\" resolves to \"{$template->get('templatename')}\" (case differs)\n";
             }
             if (!$template) {
-                throw new RuntimeException("Template not found: {$data['template_name']}");
+                throw new RuntimeException("Template not found: {$templateName}");
             }
             $templateId = (int)$template->get('id');
         }
 
-        $classKey = (string)($data['class_key'] ?? \MODX\Revolution\modDocument::class);
+        $classKey = starter_resource_class_key((string)($data['class_key'] ?? 'document'));
+        if (!class_exists($classKey) || !is_a($classKey, \MODX\Revolution\modResource::class, true)) {
+            throw new RuntimeException("Invalid class_key: {$classKey}");
+        }
+
         $resource = $modx->getObject(\MODX\Revolution\modResource::class, [
             'alias' => $alias,
             'parent' => $parent,
@@ -637,6 +719,15 @@ function starter_apply_resources($modx, array $resources, bool $dryRun, bool $fo
             $resource->set('content', '');
         }
 
+        $parentKey = (string)$parent;
+        if (array_key_exists('menuindex', $data)) {
+            $menuindex = (int)$data['menuindex'];
+            $menuCounters[$parentKey] = max($menuCounters[$parentKey] ?? 0, $menuindex + 1);
+        } else {
+            $menuindex = $menuCounters[$parentKey] ?? 0;
+            $menuCounters[$parentKey] = $menuindex + 1;
+        }
+
         $resource->set('pagetitle', (string)$data['pagetitle']);
         $resource->set('longtitle', (string)($data['longtitle'] ?? ''));
         $resource->set('description', (string)($data['description'] ?? ''));
@@ -651,7 +742,7 @@ function starter_apply_resources($modx, array $resources, bool $dryRun, bool $fo
         $resource->set('searchable', (int)($data['searchable'] ?? 1));
         $resource->set('cacheable', (int)($data['cacheable'] ?? 1));
         $resource->set('richtext', (int)($data['richtext'] ?? 0));
-        $resource->set('menuindex', (int)($data['menuindex'] ?? 0));
+        $resource->set('menuindex', $menuindex);
 
         $content = (string)($data['content'] ?? '');
         $currentContent = (string)$resource->get('content');
@@ -760,10 +851,7 @@ function starter_validate_integration($modx, array $integration): array
     }
 
     $integrationAliases = [];
-    $order = [];
-    $position = 0;
     foreach ($resources as $index => $data) {
-        $currentOrder = $position++;
         if (!is_array($data)) {
             $errors[] = "resources[{$index}]: item must be an array";
             continue;
@@ -778,7 +866,6 @@ function starter_validate_integration($modx, array $integration): array
             continue;
         }
         $integrationAliases[$alias] = $data;
-        $order[$alias] = $currentOrder;
     }
 
     $exists = static function (string $alias) use ($integrationAliases, $existingByAlias): bool {
@@ -814,7 +901,7 @@ function starter_validate_integration($modx, array $integration): array
         }
 
         if (isset($data['class_key']) && trim((string)$data['class_key']) !== '') {
-            $classKey = ltrim((string)$data['class_key'], '\\');
+            $classKey = starter_resource_class_key((string)$data['class_key']);
             if (!class_exists($classKey) || !is_a($classKey, \MODX\Revolution\modResource::class, true)) {
                 $errors[] = "resources[{$index}]{$label}: class_key \"{$data['class_key']}\" is not a modResource class";
             }
@@ -824,8 +911,6 @@ function starter_validate_integration($modx, array $integration): array
             $parentAlias = trim((string)$data['parent_alias']);
             if (!$exists($parentAlias)) {
                 $errors[] = "resources[{$index}]{$label}: parent_alias \"{$parentAlias}\" not found";
-            } elseif (isset($order[$parentAlias], $order[$alias]) && $order[$parentAlias] >= $order[$alias]) {
-                $errors[] = "resources[{$index}]{$label}: parent_alias \"{$parentAlias}\" must be defined before this resource";
             } elseif ($ambiguous($parentAlias)) {
                 $errors[] = "resources[{$index}]{$label}: parent_alias \"{$parentAlias}\" is ambiguous";
             }
@@ -839,6 +924,15 @@ function starter_validate_integration($modx, array $integration): array
         if (isset($data['template']) && (int)$data['template'] > 0
             && !$modx->getObject(\MODX\Revolution\modTemplate::class, (int)$data['template'])) {
             $errors[] = "resources[{$index}]{$label}: template ID {$data['template']} not found";
+        }
+    }
+
+    try {
+        starter_sort_resources($resources);
+    } catch (Throwable $e) {
+        $message = $e->getMessage();
+        if (str_contains($message, 'Circular') || str_contains($message, 'own parent')) {
+            $errors[] = 'resources: ' . $message;
         }
     }
 

@@ -48,6 +48,16 @@ URL файла/картинки из TV. Абсолютные и корневы�
 {'site_media_url' | snippet : ['file' => $row.image, 'docid' => $_modx->resource.id]}
 ```
 
+### `site_image`
+
+URL файла/картинки с ресайзом через pThumb и fallback на оригинал:
+
+```fenom
+<img src="{'site_image' | snippet : ['file' => $tv.hero_image, 'w' => 600, 'h' => 400, 'zc' => 1]}" alt="">
+```
+
+Опции: `w`, `h`, `zc`, `q`, `f`, `bg`, `far`, `iar`, `dpi`. Без опций или без pThumb возвращает обычный URL из `site_media_url`.
+
 ### `site_lines`
 
 Многострочное значение textarea → `<li>`: режет по переводам строк, убирает пустые строки и экранирует.
