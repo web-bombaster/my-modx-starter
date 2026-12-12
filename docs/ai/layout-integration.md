@@ -25,6 +25,7 @@
 - статус draft; ждать approved.
 
 Этап B. Реализация (только после approved):
+- ассеты — `./tools/import-layout.sh` (карта CSS/JS/изображений, Swiper);
 - шаблоны и чанки — assets/static/elements/, Fenom;
 - имена полей/чанков/ключей — строго из ТЗ;
 - меню — по ТЗ; формы — FormIt/FetchIt;

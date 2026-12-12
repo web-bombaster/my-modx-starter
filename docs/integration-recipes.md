@@ -5,7 +5,7 @@
 ## Порядок работы
 
 1. Разобрать макет и заполнить `docs/tz-integration.md`.
-2. Скопировать ассеты в `assets/`, шаблоны/чанки — в `assets/static/elements/`.
+2. Ассеты — `./tools/import-layout.sh`; шаблоны/чанки — в `assets/static/elements/`.
 3. Описать TV в `tools/bootstrap/tvs.php`, клиентские данные — в `clientconfig.php`, страницы и контент — в `integration.php`.
 4. `./tools/sync-static.sh import` — импортировать шаблоны/чанки/сниппеты/плагины.
 5. `dl exec "php tools/site-bootstrap.php --dry-run"` — проверить валидацию и план.
@@ -13,6 +13,22 @@
 7. `./tools/verify.sh` и ручная проверка в manager.
 
 Шаблон `integration.php` — `tools/bootstrap/integration.example.php`. Валидация выполняется до применения и показывает все ошибки сразу.
+
+## Ассеты из `verstka/`
+
+```bash
+./tools/import-layout.sh
+./tools/import-layout.sh --google-fonts "https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap"
+```
+
+Скрипт:
+
+- копирует файлы по явной карте `FILE_MAP` и каталоги по `DIR_MAP` (карта — в начале скрипта);
+- вендорит Swiper в `assets/vendor/swiper/` (можно отключить `--no-vendor`);
+- опционально скачивает Google Fonts CSS и woff2 в `assets/fonts/`, переписывая `url(...)` на локальные пути;
+- проверяет все `url(...)` в `assets/css/*.css` и падает, если файла нет.
+
+По умолчанию `css/main.css` → `assets/css/main.css`, `js/common.js` → `assets/js/site.js`, `img/` → `assets/img/`. После импорта подключите эти пути в `head`/`scripts` (Swiper — `vendor/swiper/swiper-bundle.min.css/js`).
 
 ## MIGX-поля
 

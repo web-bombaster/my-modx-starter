@@ -47,6 +47,7 @@ cp .env.example .env
 ## 5. Вёрстка и элементы
 
 - макет — в `verstka/`, интеграция по `docs/ai/layout-integration.md`;
+- ассеты — `./tools/import-layout.sh` (CSS/JS/изображения, Swiper; карта в скрипте);
 - шаблоны/чанки/сниппеты/плагины — в `assets/static/elements/`;
 - после правок: `./tools/sync-static.sh import`.
 
