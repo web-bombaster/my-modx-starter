@@ -57,6 +57,8 @@ cp .env.example .env
 ./tools/db-restore.sh dumps/modx-YYYYMMDD-HHMMSS.sql
 ```
 
+`db-restore.sh` перезаписывает таблицы и спрашивает подтверждение; для неинтерактивного запуска — `--force`.
+
 Деплой — `docs/deploy.md`.
 
 ## 9. Ошибки

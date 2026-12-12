@@ -29,4 +29,4 @@ cp .env.example .env
 
 ## Статус
 
-Стартер готов: `start-local.sh` поднимает проект (MODX, extras, bootstrap, ClientConfig, ресурсы, static elements, TV, post-install), `tools/verify.sh` проверяет окружение, конфиги, БД и HTTP. Этап 8 (перенос проверенных паттернов) — опционально.
+Стартер готов: `start-local.sh` поднимает проект (MODX, extras, bootstrap, ClientConfig, ресурсы, static elements, TV, post-install), `tools/verify.sh` проверяет окружение, конфиги, БД и HTTP. Этап 8 (перенос проверенных паттернов) выполнен.
