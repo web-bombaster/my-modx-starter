@@ -12,8 +12,17 @@
 
 > Этап 8: стартер готов — установка, extras, bootstrap, ClientConfig, ресурсы, static elements, TV, post-install, `verify` и проверенные паттерны Fenom/ClientConfig/SEO.
 
+Новый проект из папки стартера:
+
+```bash
+./tools/new-project.sh ../my-project --layout <path|git-url>
+```
+
+Вручную:
+
 ```bash
 cp .env.example .env
+./tools/doctor.sh
 ./start-local.sh
 ```
 

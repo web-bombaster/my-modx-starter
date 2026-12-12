@@ -1,6 +1,7 @@
 # Troubleshooting
 
-- **`dl`/Docker не запускается** — проверить `dl --version`, Docker Desktop, права.
+- **`dl`/Docker не запускается** — запустить `./tools/doctor.sh`; проверить `dl --version`, Docker Desktop, права. Если `dl` не видит `/var/run/docker.sock` (Docker Desktop), выполнить `export DOCKER_HOST=unix://$HOME/.docker/desktop/docker.sock`.
+- **Docker Desktop не монтирует проект** — проект должен лежать под `$HOME` (например, `/tmp` не входит в общие пути).
 - **Нет `core/config/<key>.inc.php`** — установщик не завершился; посмотреть `tools/first-run.sh`, `core/cache/logs/error.log`.
 - **manager 404** — неверные `MODX_MANAGER_DIR`/`context_mgr_path`; проверить `config.core.php`.
 - **Fenom выводит `{include}` сырым текстом** — не загрузился pdoTools/кэш; очистить `core/cache/`.

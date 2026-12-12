@@ -10,6 +10,16 @@
 
 ## 2. Клонирование и `.env`
 
+Быстрый способ из папки стартера:
+
+```bash
+./tools/new-project.sh ../my-project --layout <path|git-url>
+```
+
+Скрипт копирует стартер, переносит вёрстку в `verstka/`, создаёт `.env`, запускает `doctor.sh` и `start-local.sh`. С `--no-install` — только подготовка проекта.
+
+Вручную:
+
 ```bash
 git clone <repo> my-project
 cd my-project
@@ -21,10 +31,11 @@ cp .env.example .env
 ## 3. Запуск
 
 ```bash
+./tools/doctor.sh
 ./start-local.sh
 ```
 
-Пайплайн: fetch → install → extras → static → bootstrap → post-install.
+`doctor.sh` проверяет команды, доступ `dl` к Docker, ключи `.env`, пакеты, диск и порты. Пайплайн установки: fetch → install → extras → static → bootstrap → post-install.
 
 ## 4. Адреса и вход
 
