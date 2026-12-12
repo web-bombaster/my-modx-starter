@@ -62,6 +62,16 @@ cp .env.example .env
 ./tools/verify.sh
 ```
 
+### Статус и сброс
+
+```bash
+./tools/status.sh          # контейнеры, URL, git, error.log, verify
+./tools/reset.sh --dry-run # показать план сброса
+./tools/reset.sh --yes     # снести БД/volume, конфиг, кэш и переустановить
+```
+
+`reset.sh` удаляет локальную БД и `core/config/*.inc.php`, затем запускает `start-local.sh`. Перед сбросом сделайте дамп (`./tools/db-dump.sh`). `--no-install` — только очистка без переустановки.
+
 ## 8. Перенос БД и деплой
 
 ```bash

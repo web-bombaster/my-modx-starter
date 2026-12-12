@@ -59,6 +59,8 @@ check_file tools/verify.php
 check_file tools/verify-manifest.php
 check_file tools/verify-php-lint.php
 check_file tools/patch-htaccess.php
+check_file tools/status.sh
+check_file tools/reset.sh
 check_file assets/static/elements/manifest.json
 check_file assets/static/.htaccess
 
