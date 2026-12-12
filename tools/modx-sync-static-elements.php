@@ -228,6 +228,11 @@ if ($options['export']) {
             if (!empty($definition['script']) && !str_starts_with(ltrim($content), '<?php')) {
                 $content = "<?php\n" . ltrim($content);
             }
+            if ($content !== '') {
+                // MODX strips the trailing newline for snippets/plugins on save;
+                // keep exported files newline-terminated so export does not fight Git.
+                $content = rtrim($content, "\r\n") . "\n";
+            }
             if (!is_file($absolute) || file_get_contents($absolute) !== $content) {
                 echo "[export] {$type}: {$name} -> " . substr($absolute, strlen($root) + 1) . "\n";
                 if (!$options['dry-run']) {
