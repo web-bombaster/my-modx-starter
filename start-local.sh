@@ -36,6 +36,11 @@ ensure_env() {
         rm -f .env.bak
         log "set HTTP_HOST=${PROJECT_HOST}.localhost in .env"
     fi
+
+    if ! grep -qE '^PHP_VERSION=' .env; then
+        printf '\n# PHP-образ Deploy Local; без этой переменной dl не поднимает сервис php\nPHP_VERSION=8.2-apache\n' >>.env
+        log "set PHP_VERSION=8.2-apache in .env"
+    fi
 }
 
 load_env() {

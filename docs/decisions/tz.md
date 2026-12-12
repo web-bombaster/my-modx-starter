@@ -344,6 +344,8 @@ MODX_DOWNLOAD_BASE=https://modx.s3.amazonaws.com/releases
 ## Deploy Local / Docker ##
 # Каталог проекта внутри контейнера (нужен установщику и инструментам)
 DOCUMENT_ROOT=/var/www/html
+# PHP-образ Deploy Local; без этой переменной dl не поднимает сервис php
+PHP_VERSION=8.2-apache
 MYSQL_VERSION=8.0
 # Доступы к БД: dl и MODX используют одни и те же переменные
 MYSQL_HOST=db
