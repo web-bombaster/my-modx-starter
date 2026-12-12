@@ -10,5 +10,5 @@ alwaysApply: false
 - meta robots: глобальный `seo_noindex_site` + страничный TV.
 - `robots.txt` и `sitemap.xml` — ресурсы, не файлы.
 - `privacy` — ресурс, `searchable=0`, ссылка из форм.
-- Публичные URL со слешем, без `.html`/`.php`; HTML-страницы со слешем — `isfolder=1`; редиректы 301.
+- Публичные URL со слешем, без `.html`/`.php`; HTML-страницы со слешем — `isfolder=1`; `/alias` и `?id=` → 301, `/alias.html` → 404.
 - sitemap: `application/xml`, `pdoSitemap` с `&forceXML=`0``, исключает `searchable=0`.

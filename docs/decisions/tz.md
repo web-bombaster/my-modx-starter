@@ -606,7 +606,7 @@ $modx_processors_path = MODX_CORE_PATH . 'src/Revolution/Processors/';
 | `use_weblink_target` | `1` | Weblink target blank |
 | `Content type HTML → file_extensions` | `` (пусто) | Убрать `.html` из URL |
 
-Публичные URL сайта заканчиваются `/`; `.html` и `.php` в них не используются. `container_suffix="/"` применяется MODX только к ресурсам-контейнерам, поэтому HTML-страницы, у которых URL должен заканчиваться слешем, создаются с `isfolder=1` (включая дочерние страницы). `container_suffix="/"` и `friendly_urls_strict=1` дают 301 с `/alias` и `/alias.html` на `/alias/`, а `?id=` — на канонический URL (плагин `site_redirect_canonical`, `OnWebPageInit`). Исключения: `robots.txt`, `sitemap.xml`, manager/connectors и файлы в `assets/` (у них `isfolder=0` и расширение из content type). Если MODX не делает 301 сам, правило добавляется в корневой `.htaccess`/vhost и проверяется `verify.sh`.
+Публичные URL сайта заканчиваются `/`; `.html` и `.php` в них не используются. `container_suffix="/"` применяется MODX только к ресурсам-контейнерам, поэтому HTML-страницы, у которых URL должен заканчиваться слешем, создаются с `isfolder=1` (включая дочерние страницы). `container_suffix="/"` и `friendly_urls_strict=1` дают 301 с `/alias` на `/alias/`, а `?id=` — на канонический URL (плагин `site_redirect_canonical`, `OnWebPageInit`). Адрес с `.html` (например, `/alias.html`) не редиректится и отдаёт 404. Исключения: `robots.txt`, `sitemap.xml`, manager/connectors и файлы в `assets/` (у них `isfolder=0` и расширение из content type). Если MODX не делает 301 сам, правило добавляется в корневой `.htaccess`/vhost и проверяется `verify.sh`.
 
 Три настройки `friendly_alias_translit*` задаёт пакет **Translit**; он обязателен в базовом наборе (§15.1). Без него алиасы не транслитерируются.
 
@@ -1610,7 +1610,7 @@ dl exec "php tools/verify.php"
 - MODX установлен, версия совпадает с `MODX_VERSION_RESOLVED`/`.modx-version`; если их нет — с `core/docs/version.inc.php`;
 - конфиги переносимые: в `config.core.php`, `${MODX_MANAGER_DIR}/config.core.php`, `${MODX_CONNECTORS_DIR}/config.core.php` и `core/config/${MODX_CONFIG_KEY}.inc.php` нет абсолютных путей; `MODX_CORE_PATH` задан через `__DIR__`/`dirname`; `MODX_CONFIG_KEY` совпадает во всех файлах;
 - `${MODX_MANAGER_DIR}/` открывается, `${MODX_CONNECTORS_DIR}/` отвечает, старые `/manager/` и `/connectors/` дают 404;
-- публичные URL: `/` — 200; `/alias/` — 200; `/alias` — 301 на `/alias/`; `/alias.html` и `/alias.php` — 301 на `/alias/` или 404; `?id=` — 301 на канонический URL; циклов редиректов нет;
+- публичные URL: `/` — 200; `/alias/` — 200; `/alias` — 301 на `/alias/`; `/alias.html` и `/alias.php` — 404; `?id=` — 301 на канонический URL; циклов редиректов нет;
 - `robots.txt` отдаёт 200 `text/plain`; в нём закрыты `/${MODX_MANAGER_DIR}/` и `/${MODX_CONNECTORS_DIR}/`;
 - `sitemap.xml` отдаёт 200, `Content-Type: application/xml` и валидный XML; в sitemap нет `/${MODX_MANAGER_DIR}/`, `/${MODX_CONNECTORS_DIR}/`, `/core/`, `/robots.txt`, `/sitemap.xml` и ресурсов с `searchable=0`;
 - `core/.htaccess`, `assets/static/.htaccess` и `RESOURCE_MEDIA_ROOT/.htaccess` (значение из `.env`/настройки) существуют и содержат нужные deny-правила; `RESOURCE_MEDIA_ROOT` существует и доступен на запись; HTTP-проверка запрета — в §17.2;
@@ -1672,7 +1672,7 @@ dl exec "php tools/verify.php"
 10. Повторные запуски идемпотентны.
 11. Источник `ResourceMediaPath` работает: загрузка из TV создаёт папку по `RESOURCE_MEDIA_PATH`, файл доступен на сайте.
 12. `docs/quickstart.md` позволяет пройти путь от клона до рабочего сайта и manager, не открывая другие документы.
-13. Публичные URL заканчиваются `/`, не содержат `.html`/`.php`; с адресов без слеша и с `.html` стоят 301 на URL со слешем, циклов нет.
+13. Публичные URL заканчиваются `/`, не содержат `.html`/`.php`; с адресов без слеша стоят 301 на URL со слешем, адреса с `.html` отдают 404, циклов нет.
 14. Локальный админ `admin` / `admin123` создаётся при первом запуске; в quickstart указано, что на проде доступы меняются.
 15. Загрузка без `docid` блокируется (fallback не используется); удаление ресурса удаляет его папку внутри `resource_media_root`, дублирование не копирует файлы и очищает файловые TV.
 16. `privacy` создан, доступен по `/privacy/`, исключён из sitemap; `latest` при первом запуске фиксируется в `MODX_VERSION_RESOLVED`/`.modx-version`.
@@ -1944,7 +1944,7 @@ dl exec "php tools/verify.php"
 
 Решено (2026-12-10): `MODX_VERSION=latest` по умолчанию. При первом запуске выбирается последняя стабильная версия и фиксируется в `MODX_VERSION_RESOLVED`/`.modx-version`; `--force` использует зафиксированную версию, а не новый latest. `.env` и `.modx-version` остаются gitignored; в клоне версия читается из `core/docs/version.inc.php`.
 
-Решено (2026-12-10): публичные URL только со слешем, без `.html`/`.php`; `/alias` и `/alias.html` → 301 на `/alias/`; `?id=` → 301 на канонический URL; проверка в `verify.sh`.
+Решено (2026-12-10, уточнено 2026-12-12): публичные URL только со слешем, без `.html`/`.php`; `/alias` → 301 на `/alias/`; `/alias.html` → 404; `?id=` → 301 на канонический URL; проверка в `verify.sh`.
 
 Решено (2026-12-10): ресурс `privacy` создаётся с `searchable=0`, `template=0`, ссылкой из форм; исключён из sitemap (§10.4).
 
