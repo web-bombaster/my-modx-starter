@@ -18,6 +18,7 @@ MODX Revolution 3.x, Deploy Local (`dl`), Docker, Fenom, ClientConfig, static el
 
 - меню — `pdoMenu` для многостраничника, якоря для лендинга; пункты не хардкодить;
 - хлебные крошки — `pdoCrumbs` + tpl-чанки (разметка проекта);
+- готовые паттерны — `docs/integration-recipes.md`;
 - формы — FormIt/FetchIt;
 - повторяемые блоки — MIGX + `getImageList`;
 - простые поля — TV;

@@ -13,6 +13,7 @@
 7. docs/media-sources.md
 8. docs/seo.md
 9. .cursor/rules/
+10. docs/integration-recipes.md
 
 Задача: интегрировать вёрстку из verstka/ в сайт.
 
