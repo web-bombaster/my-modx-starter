@@ -30,21 +30,12 @@ die() { printf '[reset] ERROR: %s\n' "$*" >&2; exit 1; }
 section() { printf '\n[reset] %s\n' "$*"; }
 
 [ -f .env ] || die ".env not found"
-set -a
-# shellcheck disable=SC1091
-. ./.env
-set +a
+starter_load_env || die ".env not found"
 CONFIG_KEY="${MODX_CONFIG_KEY:-config}"
 
-if [ -z "${DOCKER_HOST:-}" ] && [ ! -w /var/run/docker.sock ]; then
-    endpoint="$(docker context inspect --format '{{.Endpoints.docker.Host}}' 2>/dev/null || true)"
-    if [ -n "$endpoint" ] && [ -S "${endpoint#unix://}" ]; then
-        export DOCKER_HOST="$endpoint"
-    fi
-fi
+starter_ensure_docker_host
 
 db_volume="$ROOT/.docker/volume/db"
-config_file="$ROOT/core/config/${CONFIG_KEY}.inc.php"
 cache_dir="$ROOT/core/cache"
 setup_dir="$ROOT/setup"
 
@@ -66,12 +57,7 @@ fi
 
 if [ "$YES" != "1" ]; then
     [ -t 0 ] || die "use --yes in non-interactive mode"
-    printf '[reset] Type "reset" to continue: '
-    if ! read -r -t 30 answer; then
-        echo
-        die "cancelled"
-    fi
-    [ "$answer" = "reset" ] || die "cancelled"
+    starter_confirm '[reset] Type "reset" to continue: ' reset 30 || die "cancelled"
 fi
 
 section "Containers"

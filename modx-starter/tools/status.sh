@@ -25,20 +25,11 @@ log() { printf '[status] %s\n' "$*"; }
 section() { printf '\n[status] %s\n' "$*"; }
 
 # dl does not use Docker CLI contexts; use the Desktop socket when needed.
-if [ -z "${DOCKER_HOST:-}" ] && [ ! -w /var/run/docker.sock ]; then
-    endpoint="$(docker context inspect --format '{{.Endpoints.docker.Host}}' 2>/dev/null || true)"
-    if [ -n "$endpoint" ] && [ -S "${endpoint#unix://}" ]; then
-        export DOCKER_HOST="$endpoint"
-    fi
-fi
+starter_ensure_docker_host
 
 section "Project"
 log "path: $ROOT"
-if [ -f .env ]; then
-    set -a
-    # shellcheck disable=SC1091
-    . ./.env
-    set +a
+if [ -f .env ] && starter_load_env; then
     log "HTTP_HOST: ${HTTP_HOST:-not set}"
     log "APP_ENV: ${APP_ENV:-local}"
 else

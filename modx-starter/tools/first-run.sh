@@ -12,10 +12,7 @@ log() { printf '[first-run] %s\n' "$*"; }
 die() { printf '[first-run] ERROR: %s\n' "$*" >&2; exit 1; }
 
 [ -f .env ] || die ".env not found"
-# shellcheck disable=SC1091
-set -a
-. ./.env
-set +a
+starter_load_env || die ".env not found"
 
 CONFIG_KEY="${MODX_CONFIG_KEY:-config}"
 MANAGER_DIR="${MODX_MANAGER_DIR:-manager}"

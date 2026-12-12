@@ -3,12 +3,10 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-STARTER_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-if [ "$(basename "$STARTER_ROOT")" = "modx-starter" ]; then
-    STARTER_PROJECT="$(cd "$STARTER_ROOT/.." && pwd)"
-else
-    STARTER_PROJECT="$STARTER_ROOT"
-fi
+# shellcheck source=lib.sh
+. "$SCRIPT_DIR/lib.sh"
+starter_init "$0"
+STARTER_PROJECT="$PROJECT_ROOT"
 
 TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/new-project.XXXXXX")"
 cleanup() { rm -rf "$TMP_DIR"; }
@@ -216,12 +214,9 @@ fi
 
 # dl does not use Docker CLI contexts; use the Desktop socket when the
 # default socket is not accessible.
-if [ -z "${DOCKER_HOST:-}" ] && [ ! -w /var/run/docker.sock ]; then
-    endpoint="$(docker context inspect --format '{{.Endpoints.docker.Host}}' 2>/dev/null || true)"
-    if [ -n "$endpoint" ] && [ -S "${endpoint#unix://}" ]; then
-        export DOCKER_HOST="$endpoint"
-        log "using DOCKER_HOST=$DOCKER_HOST"
-    fi
+starter_ensure_docker_host
+if [ -n "${DOCKER_HOST:-}" ]; then
+    log "using DOCKER_HOST=$DOCKER_HOST"
 fi
 
 log "running doctor"

@@ -35,11 +35,8 @@ while [ $# -gt 0 ]; do
     shift
 done
 
-[ -f .env ] || die ".env not found; run: cp .env.example .env"
-# shellcheck disable=SC1091
-set -a
-. ./.env
-set +a
+[ -f .env ] || die ".env not found; run: cp modx-starter/.env.example .env"
+starter_load_env || die ".env not found; run: cp modx-starter/.env.example .env"
 
 DISTRIBUTION="${MODX_DISTRIBUTION:-advanced}"
 MANAGER_DIR="${MODX_MANAGER_DIR:-manager}"

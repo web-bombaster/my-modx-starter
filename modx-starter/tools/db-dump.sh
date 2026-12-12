@@ -16,28 +16,13 @@ die() { printf '[db-dump] ERROR: %s\n' "$*" >&2; exit 1; }
 command -v docker >/dev/null 2>&1 || die "docker not found in PATH"
 
 [ -f .env ] || die ".env not found; run ./start-local.sh first"
-# shellcheck disable=SC1091
-set -a
-. ./.env
-set +a
+starter_load_env || die ".env not found; run ./start-local.sh first"
 
 : "${MYSQL_DATABASE:?MYSQL_DATABASE is not set in .env}"
 : "${MYSQL_USER:?MYSQL_USER is not set in .env}"
 : "${MYSQL_PASSWORD:?MYSQL_PASSWORD is not set in .env}"
 
-db_container() {
-    local name
-    name="$(docker ps -q \
-        --filter "label=com.docker.compose.project.working_dir=${ROOT}" \
-        --filter "label=com.docker.compose.service=db" | head -n1)"
-    if [ -z "$name" ]; then
-        # Fallback for environments where compose records a different path.
-        name="$(docker ps -q --filter "name=^$(basename "$ROOT")_db$" | head -n1)"
-    fi
-    printf '%s' "$name"
-}
-
-CONTAINER="$(db_container)"
+CONTAINER="$(starter_db_container)"
 [ -n "$CONTAINER" ] || die "MySQL container is not running; start the project with ./start-local.sh"
 
 mkdir -p dumps

@@ -38,42 +38,19 @@ done
 command -v docker >/dev/null 2>&1 || die "docker not found in PATH"
 
 [ -f .env ] || die ".env not found; run ./start-local.sh first"
-# shellcheck disable=SC1091
-set -a
-. ./.env
-set +a
+starter_load_env || die ".env not found; run ./start-local.sh first"
 
 : "${MYSQL_DATABASE:?MYSQL_DATABASE is not set in .env}"
 : "${MYSQL_USER:?MYSQL_USER is not set in .env}"
 : "${MYSQL_PASSWORD:?MYSQL_PASSWORD is not set in .env}"
 
-db_container() {
-    local name
-    name="$(docker ps -q \
-        --filter "label=com.docker.compose.project.working_dir=${ROOT}" \
-        --filter "label=com.docker.compose.service=db" | head -n1)"
-    if [ -z "$name" ]; then
-        # Fallback for environments where compose records a different path.
-        name="$(docker ps -q --filter "name=^$(basename "$ROOT")_db$" | head -n1)"
-    fi
-    printf '%s' "$name"
-}
-
-CONTAINER="$(db_container)"
+CONTAINER="$(starter_db_container)"
 [ -n "$CONTAINER" ] || die "MySQL container is not running; start the project with ./start-local.sh"
 
 if [ "$FORCE" != "1" ]; then
-    if [ -t 0 ]; then
-        printf '[db-restore] Restore %s into "%s"? Existing tables will be overwritten. [y/N] ' \
-            "$DUMP" "$MYSQL_DATABASE"
-        read -r answer
-        case "$answer" in
-            y|Y|yes|YES) ;;
-            *) die "cancelled" ;;
-        esac
-    else
-        die "refusing to overwrite the database in non-interactive mode; pass --force"
-    fi
+    [ -t 0 ] || die "refusing to overwrite the database in non-interactive mode; pass --force"
+    starter_confirm "[db-restore] Restore ${DUMP} into \"${MYSQL_DATABASE}\"? Existing tables will be overwritten. [y/N] " yes 30 \
+        || die "cancelled"
 fi
 
 log "restoring ${DUMP} into ${MYSQL_DATABASE}"
