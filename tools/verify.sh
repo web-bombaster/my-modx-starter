@@ -27,6 +27,7 @@ check_file tools/modx-sync-static-elements.php
 check_file tools/post-install.php
 check_file tools/site-bootstrap.php
 check_file tools/verify.php
+check_file tools/patch-htaccess.php
 check_file assets/static/elements/manifest.json
 check_file assets/static/.htaccess
 
@@ -37,6 +38,14 @@ for rule in '.env' 'core/cache/' '/setup/' '.modx-version'; do
         bad ".gitignore misses $rule"
     fi
 done
+
+if [ -f .htaccess ]; then
+    if grep -q "starter:seo-redirects" .htaccess; then
+        ok "SEO redirects in .htaccess"
+    else
+        warn "SEO redirects not in .htaccess (run: php tools/patch-htaccess.php)"
+    fi
+fi
 
 if [ ! -f .env ]; then
     bad ".env not found; run cp .env.example .env"

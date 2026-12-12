@@ -47,6 +47,14 @@ ensure_htaccess() {
     fi
 }
 
+apply_seo_redirects() {
+    if php tools/patch-htaccess.php; then
+        log "applied SEO redirects to ht.access/.htaccess"
+    else
+        log "WARNING: could not apply SEO redirects to ht.access/.htaccess"
+    fi
+}
+
 ensure_writable_dirs() {
     local dirs=(
         "core/cache"
@@ -172,6 +180,7 @@ ensure_writable_dirs
 wait_for_mysql
 install_modx
 ensure_htaccess
+apply_seo_redirects
 remove_runtime_setup
 run_next_steps
 

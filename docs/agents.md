@@ -35,7 +35,7 @@ MODX Revolution 3.x, Deploy Local (`dl`), Docker, Fenom, ClientConfig, static el
 
 ## SEO
 
-title/description/OG/canonical/`og:url` на странице; `robots.txt` и `sitemap.xml` — ресурсы; `privacy` — ресурс с `searchable=0`. Публичные URL со слешем, без `.html`/`.php`; HTML-страницы со слешем — `isfolder=1`, `robots`/`sitemap` — `isfolder=0`.
+title/description/OG/canonical/`og:url` на странице; `robots.txt` и `sitemap.xml` — ресурсы; `privacy` — ресурс с `searchable=0`. Публичные URL со слешем, без `.html`/`.php`; HTML-страницы со слешем — `isfolder=1`, `robots`/`sitemap` — `isfolder=0`. `/index.php`, `/index.html` → 301 (`starter:seo-redirects`), регистр → 301 (`site_canonical_case`), `//` Apache схлопывает до rewrite; HTTPS/www — только прод.
 
 ## Пакеты
 
