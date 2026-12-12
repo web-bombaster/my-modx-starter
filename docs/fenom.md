@@ -35,6 +35,7 @@ pdotools_fenom_options={"auto_escape":false}
 7. `auto_escape=false` — экранировать пользовательские данные вручную в PHP (`htmlspecialchars(..., ENT_QUOTES, 'UTF-8')`).
 8. JS/CSS держать внешними файлами; inline с `{}` — через `{ignore}` или некешируемый сниппет.
 9. `{ignore}...{/ignore}` — для inline-JS/CSS.
+10. Ссылки из `pdoResources`: `{$uri}` — **относительный** URI (`uslugi/...`). Использовать `{$id | url}` или `$_modx->makeUrl($id, '', '', 'full')`, иначе на вложенной странице путь дублируется (`/uslugi/uslugi/...`). `{$link}` из `pdoMenu` уже абсолютный.
 
 ## Исключение FormIt
 

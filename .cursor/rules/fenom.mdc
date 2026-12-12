@@ -14,5 +14,6 @@ alwaysApply: false
 - Вывод сниппета не переразбирается Fenom; JSON/`<script>` можно отдавать из сниппета.
 - JS/CSS — внешними файлами; inline с `{}` — через `{ignore}` или некешируемый сниппет.
 - `{ignore}...{/ignore}` — для inline-JS/CSS.
+- `pdoResources`: `{$uri}` относительный — для ссылок `{$id | url}` или `makeUrl(..., 'full')`; иначе дублируется алиас родителя.
 - Форма: `[[!+fi.field]]` / `[[!+fi.error.field]]`; emailTpl — обычные Fenom-переменные.
 - Ошибки: `core/cache/logs/error.log`.

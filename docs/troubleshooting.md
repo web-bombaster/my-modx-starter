@@ -9,5 +9,6 @@
 - **Плагин не появился после sync** — расширить sync на plugins/events или создать плагин через bootstrap.
 - **`post-install` не находит `Home`** — статик-элементы не импортированы; выполнить sync до post-install.
 - **URL без слеша** — проверить `isfolder=1` у HTML-ресурса (иначе `container_suffix` не применяется), `container_suffix`, `friendly_urls_strict`, правила `.htaccess`/vhost. Адреса с `.html` штатно отдают 404.
+- **В URL дублируется алиас родителя** (`/uslugi/uslugi/...`) — в шаблоне pdoResources используется относительный `{$uri}`; заменить на `{$id | url}`. В хлебных крошках — `makeUrl($id, '', '', 'full')`.
 - **sitemap отдаёт `text/xml`** — у pdoSitemap `forceXML` по умолчанию `true`; в контенте ресурса должен быть `&forceXML=`0``.
 - **Логи MODX** — `core/cache/logs/error.log`.

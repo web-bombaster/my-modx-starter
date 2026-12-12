@@ -25,7 +25,7 @@ MODX Revolution 3.x, Deploy Local (`dl`), Docker, Fenom, ClientConfig, static el
 
 ## Fenom
 
-Только Fenom в шаблонах и чанках. Исключение — чанк формы FormIt (`[[!+fi.*]]`). `{php}` запрещён. Ошибки — `core/cache/logs/error.log`.
+Только Fenom в шаблонах и чанках. Исключение — чанк формы FormIt (`[[!+fi.*]]`). `{php}` запрещён. Ошибки — `core/cache/logs/error.log`. В pdoResources `{$uri}` относительный: для ссылок — `{$id | url}` или `makeUrl(..., 'full')`.
 
 ## ClientConfig
 
