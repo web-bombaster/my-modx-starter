@@ -6,10 +6,10 @@ alwaysApply: true
 # my-modx-starter
 
 - Стек: MODX Revolution 3.x, Deploy Local (`dl`), Docker, Fenom, ClientConfig, static elements.
-- Источник правды: `assets/static/elements/`, `tools/bootstrap/`, `packages/`, `assets/`.
-- Полные правила: `docs/agents.md`; ТЗ: `docs/decisions/tz.md`.
+- Источник правды: `assets/static/elements/`, `modx-starter/tools/bootstrap/`, `modx-starter/packages/`, `assets/`.
+- Полные правила: `modx-starter/docs/agents.md`; ТЗ: `modx-starter/docs/decisions/tz.md`.
 - Не смешивать Fenom и MODX-теги (исключение — чанк формы FormIt).
 - Клиентские данные — только ClientConfig.
 - TV и поля — bootstrap-скриптами, не руками в manager.
 - Перед интеграцией вёрстки нужно утверждённое ТЗ.
-- После изменений: `./tools/sync-static.sh import`, bootstrap, `./tools/verify.sh`.
+- После изменений: `./modx-starter/tools/sync-static.sh import`, bootstrap, `./modx-starter/tools/verify.sh`.
