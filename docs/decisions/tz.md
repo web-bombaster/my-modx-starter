@@ -356,6 +356,10 @@ MYSQL_ROOT_PASSWORD=modx_starter_root_local
 
 ## Окружение ##
 APP_ENV=local
+# Production redirects/security headers (active only when APP_ENV=prod)
+FORCE_HTTPS=0
+# Canonical host without scheme, e.g. example.com
+CANONICAL_HOST=
 SITE_NAME="MODX Starter"
 # Язык установки MODX и manager
 MODX_LANGUAGE=ru

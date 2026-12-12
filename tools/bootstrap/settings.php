@@ -27,6 +27,7 @@ return [
     // 7.2 Сайт, локаль, manager
     // site_start (1) и default_template (ID шаблона Base) назначает post-install.php.
     'site_name' => starter_env('SITE_NAME', 'MODX Starter'),
+    'app_env' => starter_env('APP_ENV', 'local'),
     'cultureKey' => 'ru',
     'manager_language' => 'ru',
     'locale' => 'ru_RU.utf8',

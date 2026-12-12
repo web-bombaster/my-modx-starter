@@ -17,7 +17,8 @@
 - `/index.php`, `/index.html` → 301; блок `starter:seo-redirects` в `ht.access`/`.htaccess`, ставится `tools/patch-htaccess.php` в first-run;
 - дубли с другим регистром → 301 на канонический URL (плагин `site_canonical_case`, `OnWebPagePrerender`);
 - двойные слеши `//`: Apache схлопывает их до `mod_rewrite` (`MergeSlashes On` по умолчанию), поэтому 301 в `.htaccess` невозможен; canonical уже указывает на нормализованный URL. Для редиректа нужен `MergeSlashes Off` на vhost/proxy;
-- HTTPS/www — только для прода: примеры в `ht.access` закомментированы, для локальных `.localhost` их не включать;
+- HTTPS/www — для прода: `APP_ENV=prod`, `FORCE_HTTPS=1`, `CANONICAL_HOST=example.com`; `patch-htaccess.php` генерирует активные правила (учитывается `X-Forwarded-Proto` за прокси);
+- security headers для прода: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, HSTS, `Options -Indexes` — генерируются `patch-htaccess.php`; динамические страницы дополнительно получают их от плагина `site_security_headers`, если `mod_headers` не включён;
 - трейлинг-слеш обрабатывает MODX (`container_suffix`, `friendly_urls_strict`).
 
 ## Шаблоны
