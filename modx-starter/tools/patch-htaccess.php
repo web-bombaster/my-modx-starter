@@ -14,9 +14,7 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
-$starterRoot = dirname(__DIR__);
-$projectRoot = basename($starterRoot) === 'modx-starter' ? dirname($starterRoot) : $starterRoot;
-$root = $projectRoot;
+require_once __DIR__ . '/bootstrap/roots.php';
 require_once __DIR__ . '/bootstrap/lib.php';
 
 $dryRun = in_array('--dry-run', $argv, true);

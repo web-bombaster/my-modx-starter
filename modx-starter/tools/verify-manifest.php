@@ -11,9 +11,7 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
-$starterRoot = dirname(__DIR__);
-$projectRoot = basename($starterRoot) === 'modx-starter' ? dirname($starterRoot) : $starterRoot;
-$root = $projectRoot;
+require_once __DIR__ . '/bootstrap/roots.php';
 $file = $root . '/assets/static/elements/manifest.json';
 if (!is_file($file)) {
     fwrite(STDERR, "[manifest] ERROR missing: assets/static/elements/manifest.json\n");

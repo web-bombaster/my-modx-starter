@@ -6,6 +6,14 @@
 
 Скрипты определяют `PROJECT_ROOT` и `STARTER_ROOT` автоматически, поэтому поддерживаются обе раскладки: изолированная (`modx-starter/`) и legacy (файлы стартера в корне).
 
+## Общие хелперы
+
+- `modx-starter/tools/lib.sh` — `starter_init`, `starter_load_env`, `starter_ensure_docker_host`, `starter_db_container`, `starter_confirm`;
+- `modx-starter/tools/bootstrap/roots.php` — единое определение `$starterRoot`, `$projectRoot`, `$root`;
+- `modx-starter/tools/bootstrap/lib.php` — `starter_apply_env()` и `starter_config_file()` для CLI-инструментов.
+
+Новые shell/PHP-инструменты должны использовать эти хелперы, а не дублировать пути, загрузку `.env` и поиск контейнера БД.
+
 ## Поток первого запуска
 
 1. Корневой `start-local.sh` вызывает `modx-starter/start-local.sh`; скрипт проверяет окружение, создаёт `.env` из `modx-starter/.env.example`, поднимает `dl`.

@@ -7,9 +7,7 @@
  * already present (clone of an initialized project).
  */
 
-$starterRoot = dirname(__DIR__);
-$projectRoot = basename($starterRoot) === 'modx-starter' ? dirname($starterRoot) : $starterRoot;
-$root = $projectRoot;
+require_once __DIR__ . '/bootstrap/roots.php';
 $envFile = $root . '/.env';
 if (!is_file($envFile)) {
     fwrite(STDERR, "generate-setup-config: .env not found\n");

@@ -11,22 +11,13 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
-$starterRoot = dirname(__DIR__);
-$projectRoot = basename($starterRoot) === 'modx-starter' ? dirname($starterRoot) : $starterRoot;
-$root = $projectRoot;
+require_once __DIR__ . '/bootstrap/roots.php';
 require_once __DIR__ . '/bootstrap/lib.php';
 
-$envFile = $root . '/.env';
-if (is_file($envFile)) {
-    foreach (starter_load_env($envFile) as $key => $value) {
-        if (getenv($key) === false) {
-            putenv($key . '=' . $value);
-        }
-    }
-}
+starter_apply_env($root);
 
 $configKey = starter_env('MODX_CONFIG_KEY', 'config');
-$configFile = $root . '/core/config/' . $configKey . '.inc.php';
+$configFile = starter_config_file($root, $configKey);
 if (!is_file($configFile)) {
     fwrite(STDERR, "[verify.php] FAIL: MODX is not installed ({$configFile} missing)\n");
     exit(1);

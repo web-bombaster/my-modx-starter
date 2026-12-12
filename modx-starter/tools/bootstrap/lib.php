@@ -49,6 +49,32 @@ function starter_load_env(string $file): array
 }
 
 /**
+ * Export .env values into getenv() without overriding values that are already
+ * present in the process environment.
+ */
+function starter_apply_env(string $root): void
+{
+    $file = rtrim($root, '/') . '/.env';
+    foreach (starter_load_env($file) as $key => $value) {
+        if (getenv($key) === false) {
+            putenv($key . '=' . $value);
+        }
+    }
+}
+
+/**
+ * Absolute path to the generated MODX config file. Env must already be loaded
+ * when $configKey is omitted.
+ */
+function starter_config_file(string $root, string $configKey = ''): string
+{
+    if ($configKey === '') {
+        $configKey = starter_env('MODX_CONFIG_KEY', 'config');
+    }
+    return rtrim($root, '/') . '/core/config/' . $configKey . '.inc.php';
+}
+
+/**
  * Single source for media path settings.
  * .env is read by media-sources.php and written to resource_media_* settings;
  * runtime code must use starter_media_settings(), not getenv().

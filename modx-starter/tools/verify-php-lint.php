@@ -8,9 +8,7 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
-$starterRoot = dirname(__DIR__);
-$projectRoot = basename($starterRoot) === 'modx-starter' ? dirname($starterRoot) : $starterRoot;
-$root = $projectRoot;
+require_once __DIR__ . '/bootstrap/roots.php';
 $directories = [
     $starterRoot . '/tools',
     $projectRoot . '/assets/static/elements/snippets',
