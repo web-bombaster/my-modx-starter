@@ -6,6 +6,7 @@
  * Usage:
  *   php tools/modx-sync-static-elements.php [--dry-run] [--no-delete] [--clear-cache]
  *   php tools/modx-sync-static-elements.php --export [--dry-run]
+ *   php tools/modx-sync-static-elements.php --prune [--yes] [--dry-run]
  *   php tools/modx-sync-static-elements.php --elements-path=assets/static/elements
  */
 
@@ -31,6 +32,8 @@ $options = [
     'dry-run' => false,
     'no-delete' => false,
     'clear-cache' => false,
+    'prune' => false,
+    'yes' => false,
     'elements-path' => 'assets/static/elements',
 ];
 
@@ -41,12 +44,16 @@ foreach (array_slice($argv, 1) as $arg) {
         $options['dry-run'] = true;
     } elseif ($arg === '--no-delete') {
         $options['no-delete'] = true;
+    } elseif ($arg === '--prune') {
+        $options['prune'] = true;
+    } elseif ($arg === '--yes') {
+        $options['yes'] = true;
     } elseif ($arg === '--clear-cache') {
         $options['clear-cache'] = true;
     } elseif (str_starts_with($arg, '--elements-path=')) {
         $options['elements-path'] = substr($arg, strlen('--elements-path='));
     } elseif ($arg === '--help' || $arg === '-h') {
-        echo "Usage: php tools/modx-sync-static-elements.php [--export] [--dry-run] [--no-delete] [--clear-cache] [--elements-path=path]\n";
+        echo "Usage: php tools/modx-sync-static-elements.php [--export] [--dry-run] [--no-delete] [--prune] [--yes] [--clear-cache] [--elements-path=path]\n";
         exit(0);
     } else {
         fwrite(STDERR, "sync-static: unknown argument {$arg}\n");
@@ -123,7 +130,7 @@ $definitions = [
     ],
 ];
 
-$stats = ['created' => 0, 'updated' => 0, 'unchanged' => 0, 'exported' => 0, 'skipped' => 0, 'errors' => 0];
+$stats = ['created' => 0, 'updated' => 0, 'unchanged' => 0, 'exported' => 0, 'skipped' => 0, 'deleted' => 0, 'errors' => 0];
 
 $defaultSource = $modx->getObject(\MODX\Revolution\Sources\modMediaSource::class, 1);
 if ($defaultSource) {
@@ -354,18 +361,116 @@ if ($options['export']) {
     }
 }
 
+if ($options['prune'] && !$options['export']) {
+    if ($options['no-delete']) {
+        echo "[prune] skipped: --no-delete\n";
+    } else {
+        $candidates = [];
+        foreach ($definitions as $type => $definition) {
+            foreach ($modx->getCollection($definition['class']) as $element) {
+                if (!$element->get('static')) {
+                    continue;
+                }
+                $sourceId = (int)$element->get('source');
+                $staticFile = (string)$element->get('static_file');
+                $absolute = '';
+                if ($sourceId > 0) {
+                    $source = $modx->getObject(\MODX\Revolution\Sources\modMediaSource::class, $sourceId);
+                    if ($source) {
+                        $source->initialize();
+                        $absolute = rtrim(str_replace('\\', '/', $source->getBasePath()), '/')
+                            . '/' . ltrim($staticFile, '/');
+                    }
+                } elseif ($staticFile !== '' && str_starts_with($staticFile, '/')) {
+                    $absolute = $staticFile;
+                }
+                $absolute = str_replace('\\', '/', $absolute);
+                if ($absolute === '' || !str_starts_with($absolute . '/', $elementsRoot . '/')) {
+                    continue;
+                }
+                if (is_file($absolute)) {
+                    continue;
+                }
+
+                $name = (string)$element->get($definition['nameField']);
+                if ($type === 'templates') {
+                    $used = $modx->getCount(\MODX\Revolution\modResource::class, [
+                        'template' => $element->get('id'),
+                        'deleted' => 0,
+                    ]);
+                    if ($used > 0) {
+                        echo "[prune] skip template {$name}: {$used} resource(s) use it\n";
+                        continue;
+                    }
+                }
+
+                $candidates[] = [
+                    'type' => $type,
+                    'element' => $element,
+                    'name' => $name,
+                    'file' => ltrim(substr($absolute, strlen($root)), '/'),
+                ];
+            }
+        }
+
+        if ($candidates === []) {
+            echo "[prune] nothing to delete\n";
+        } else {
+            echo "[prune] will delete:\n";
+            foreach ($candidates as $candidate) {
+                echo "  {$candidate['type']}: {$candidate['name']} ({$candidate['file']})\n";
+            }
+
+            if ($options['dry-run']) {
+                echo "[prune] dry-run: nothing deleted\n";
+            } else {
+                if (!$options['yes']) {
+                    $confirmed = starter_confirm('[prune] Continue? [y/N] ');
+                    if ($confirmed === null) {
+                        fwrite(STDERR, "sync-static: prune requires --yes in non-interactive mode\n");
+                        exit(1);
+                    }
+                    if (!$confirmed) {
+                        echo "[prune] cancelled\n";
+                        exit(1);
+                    }
+                }
+
+                foreach ($candidates as $candidate) {
+                    $element = $candidate['element'];
+                    if ($candidate['type'] === 'plugins') {
+                        foreach ($modx->getCollection(\MODX\Revolution\modPluginEvent::class, [
+                            'pluginid' => $element->get('id'),
+                        ]) as $event) {
+                            $event->remove();
+                        }
+                    }
+                    if ($element->remove()) {
+                        echo "[prune] deleted {$candidate['type']}: {$candidate['name']}\n";
+                        $stats['deleted']++;
+                    } else {
+                        fwrite(STDERR, "sync-static: cannot delete {$candidate['type']}: {$candidate['name']}\n");
+                        $stats['errors']++;
+                    }
+                }
+            }
+        }
+    }
+}
+
 if ($options['clear-cache'] && !$options['dry-run'] && $modx->getCacheManager()) {
     $modx->cacheManager->refresh();
     echo "[sync-static] cache cleared\n";
 }
 
 printf(
-    "[sync-static] done: created=%d updated=%d exported=%d unchanged=%d skipped=%d errors=%d%s\n",
+    "[sync-static] done: created=%d updated=%d exported=%d unchanged=%d skipped=%d deleted=%d errors=%d%s\n",
     $stats['created'],
     $stats['updated'],
     $stats['exported'],
     $stats['unchanged'],
     $stats['skipped'],
+    $stats['deleted'],
     $stats['errors'],
     $options['dry-run'] ? ' (dry-run)' : ''
 );

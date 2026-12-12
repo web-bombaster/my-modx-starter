@@ -5,7 +5,7 @@
  * Stage 3–5: applies base settings, Fenom, media source, content types,
  * ClientConfig, base resources and TVs.
  *
- * Usage: php tools/site-bootstrap.php [--dry-run] [--force]
+ * Usage: php tools/site-bootstrap.php [--dry-run] [--force] [--prune] [--yes]
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -24,11 +24,17 @@ require __DIR__ . '/bootstrap/lib.php';
 
 $dryRun = false;
 $force = false;
+$prune = false;
+$yes = false;
 foreach (array_slice($argv, 1) as $arg) {
     if ($arg === '--dry-run') {
         $dryRun = true;
     } elseif ($arg === '--force') {
         $force = true;
+    } elseif ($arg === '--prune') {
+        $prune = true;
+    } elseif ($arg === '--yes') {
+        $yes = true;
     } else {
         fwrite(STDERR, "site-bootstrap: unknown argument {$arg}\n");
         exit(1);
@@ -106,6 +112,10 @@ try {
             throw new RuntimeException('integration.php has ' . count($integrationErrors) . ' error(s)');
         }
 
+        if ($prune) {
+            starter_prune_integration($modx, $integration, $dryRun, $yes);
+        }
+
         if (!empty($integration['resources'])) {
             $count = starter_apply_resources($modx, $integration['resources'], $dryRun, $force);
             echo "[site-bootstrap] integration resources: {$count}\n";
@@ -134,6 +144,8 @@ try {
                 echo "[site-bootstrap] integration ids: {$count}\n";
             }
         }
+
+        starter_update_integration_registry($modx, $integration, $dryRun);
     }
 
     if (!$dryRun) {

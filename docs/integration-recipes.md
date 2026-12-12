@@ -325,6 +325,39 @@ pdoResources передаёт TV в tpl с префиксом `tv.`. В Fenom э
 | `dl recreate` падает на `chown ... mysql.sock` | doctor предупредит; остановить контейнеры и удалить `.docker/volume/db/mysql.sock` |
 | Изменения в БД не видны | очистить `core/cache/` или перезапустить bootstrap |
 
+## Prune
+
+Удаление из БД того, что уже удалено из файлов, — только явно и с планом.
+
+### Статические элементы
+
+```bash
+dl exec "php tools/modx-sync-static-elements.php --prune --dry-run"
+dl exec "php tools/modx-sync-static-elements.php --prune --yes"
+```
+
+- удаляются только `static=1` элементы, чьи файлы исчезли из `assets/static/elements/`;
+- печатается список «что будет удалено»;
+- шаблоны, используемые ресурсами, пропускаются;
+- у плагинов удаляются события;
+- без `--yes` — интерактивное подтверждение (таймаут 30 секунд); `--no-delete` отключает prune.
+
+### Ресурсы и TV из `integration.php`
+
+```bash
+dl exec "php tools/site-bootstrap.php --prune --dry-run"
+dl exec "php tools/site-bootstrap.php --prune --yes"
+```
+
+- реестр управляемых элементов хранится в настройках `integration_managed_resources` и `integration_managed_tvs`;
+- обычный bootstrap **добавляет** текущие элементы в реестр, поэтому удалённые из `integration.php` остаются до `--prune`;
+- prune удаляет ресурсы, которые раньше были в integration, но теперь отсутствуют;
+- TV-значения очищаются, если ресурс остался, а TV убран из `tv_values`;
+- `site_start` и ресурсы с дочерними элементами пропускаются с предупреждением;
+- первый запуск prune только создаёт реестр — удалять пока нечего.
+
+`--dry-run` показывает план и ничего не меняет. Для неинтерактивного запуска обязателен `--yes`.
+
 ## Мини-чеклист
 
 - [ ] `integration.php` проходит валидацию (`site-bootstrap --dry-run`);

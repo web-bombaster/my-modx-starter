@@ -805,6 +805,249 @@ function starter_apply_tv_values($modx, array $values, bool $dryRun, bool $force
     return $count;
 }
 
+function starter_confirm(string $prompt = 'Continue? [y/N] ', int $timeout = 30): ?bool
+{
+    $isTty = function_exists('stream_isatty')
+        ? @stream_isatty(STDIN)
+        : (function_exists('posix_isatty') && @posix_isatty(STDIN));
+    if (!$isTty) {
+        return null;
+    }
+
+    echo $prompt;
+    $read = [STDIN];
+    $write = null;
+    $except = null;
+    $ready = @stream_select($read, $write, $except, $timeout);
+    if (!$ready) {
+        echo "\n";
+        return false;
+    }
+
+    $answer = trim((string)fgets(STDIN));
+    return in_array(strtolower($answer), ['y', 'yes'], true);
+}
+
+function starter_integration_registry($modx): array
+{
+    $resources = json_decode((string)$modx->getOption('integration_managed_resources', null, ''), true);
+    $tvs = json_decode((string)$modx->getOption('integration_managed_tvs', null, ''), true);
+    if (!is_array($resources)) {
+        $resources = [];
+    }
+    if (!is_array($tvs)) {
+        $tvs = [];
+    }
+
+    $cleanResources = [];
+    foreach ($resources as $alias) {
+        $alias = trim((string)$alias);
+        if ($alias !== '') {
+            $cleanResources[$alias] = true;
+        }
+    }
+
+    $cleanTvs = [];
+    foreach ($tvs as $alias => $names) {
+        $alias = trim((string)$alias);
+        if ($alias === '' || !is_array($names)) {
+            continue;
+        }
+        $cleanTvs[$alias] = array_values(array_unique(array_filter(
+            array_map('strval', $names),
+            static fn($name) => $name !== ''
+        )));
+    }
+
+    return [array_keys($cleanResources), $cleanTvs];
+}
+
+function starter_save_integration_registry($modx, array $resources, array $tvs, bool $dryRun): void
+{
+    $resources = array_values(array_unique(array_filter(
+        array_map('strval', $resources),
+        static fn($alias) => $alias !== ''
+    )));
+    sort($resources);
+    ksort($tvs);
+
+    starter_apply_settings($modx, [
+        'integration_managed_resources' => json_encode($resources, JSON_UNESCAPED_UNICODE),
+        'integration_managed_tvs' => json_encode($tvs, JSON_UNESCAPED_UNICODE),
+    ], $dryRun);
+}
+
+function starter_integration_current(array $integration): array
+{
+    $resources = [];
+    foreach (($integration['resources'] ?? []) as $data) {
+        if (!is_array($data)) {
+            continue;
+        }
+        $alias = trim((string)($data['alias'] ?? ''));
+        if ($alias !== '') {
+            $resources[$alias] = true;
+        }
+    }
+
+    $tvs = [];
+    foreach (($integration['tv_values'] ?? []) as $alias => $values) {
+        $alias = trim((string)$alias);
+        if ($alias === '' || !is_array($values)) {
+            continue;
+        }
+        $tvs[$alias] = array_values(array_map('strval', array_keys($values)));
+    }
+
+    return [array_keys($resources), $tvs];
+}
+
+function starter_update_integration_registry($modx, array $integration, bool $dryRun): void
+{
+    [$previousResources, $previousTvs] = starter_integration_registry($modx);
+    [$currentResources, $currentTvs] = starter_integration_current($integration);
+
+    $resources = array_values(array_unique(array_merge($previousResources, $currentResources)));
+    $tvs = $previousTvs;
+    foreach ($currentTvs as $alias => $names) {
+        $tvs[$alias] = array_values(array_unique(array_merge($tvs[$alias] ?? [], $names)));
+    }
+
+    starter_save_integration_registry($modx, $resources, $tvs, $dryRun);
+}
+
+function starter_prune_integration($modx, array $integration, bool $dryRun, bool $yes = false): array
+{
+    [$previousResources, $previousTvs] = starter_integration_registry($modx);
+    [$currentResources, $currentTvs] = starter_integration_current($integration);
+    $currentResourceSet = array_fill_keys($currentResources, true);
+
+    $resourcePlan = [];
+    $keepResources = [];
+    $tvsAfter = $currentTvs;
+
+    foreach ($previousResources as $alias) {
+        if (isset($currentResourceSet[$alias])) {
+            continue;
+        }
+        $resource = $modx->getObject(\MODX\Revolution\modResource::class, [
+            'alias' => $alias,
+            'deleted' => 0,
+        ]);
+        if (!$resource) {
+            continue;
+        }
+        $id = (int)$resource->get('id');
+        if ($id === (int)$modx->getOption('site_start')) {
+            echo "[prune] skip resource \"{$alias}\": site_start\n";
+            continue;
+        }
+        $children = $modx->getCount(\MODX\Revolution\modResource::class, [
+            'parent' => $id,
+            'deleted' => 0,
+        ]);
+        if ($children > 0) {
+            echo "[prune] skip resource \"{$alias}\": {$children} child resource(s)\n";
+            $keepResources[] = $alias;
+            if (isset($previousTvs[$alias])) {
+                $tvsAfter[$alias] = $previousTvs[$alias];
+            }
+            continue;
+        }
+        $resourcePlan[$alias] = ['resource' => $resource, 'id' => $id];
+    }
+
+    $tvPlan = [];
+    $tvAliases = array_unique(array_merge(array_keys($currentTvs), array_keys($previousTvs)));
+    foreach ($tvAliases as $alias) {
+        if (!isset($currentResourceSet[$alias])) {
+            continue;
+        }
+        $stale = array_values(array_diff($previousTvs[$alias] ?? [], $currentTvs[$alias] ?? []));
+        if ($stale !== []) {
+            $tvPlan[$alias] = $stale;
+        }
+    }
+
+    if ($resourcePlan === [] && $tvPlan === []) {
+        echo "[prune] nothing to delete\n";
+        if (!$dryRun) {
+            starter_save_integration_registry($modx, array_merge($currentResources, $keepResources), $tvsAfter, false);
+        }
+        return [];
+    }
+
+    echo "[prune] will delete:\n";
+    foreach ($resourcePlan as $alias => $item) {
+        echo "  resource: {$alias} (id {$item['id']})\n";
+    }
+    foreach ($tvPlan as $alias => $names) {
+        echo "  TV values: {$alias}: " . implode(', ', $names) . "\n";
+    }
+
+    if ($dryRun) {
+        return [];
+    }
+
+    if (!$yes) {
+        $confirmed = starter_confirm('[prune] Continue? [y/N] ');
+        if ($confirmed === null) {
+            throw new RuntimeException('prune requires --yes in non-interactive mode');
+        }
+        if (!$confirmed) {
+            throw new RuntimeException('prune cancelled');
+        }
+    }
+
+    foreach ($tvPlan as $alias => $names) {
+        $resource = $modx->getObject(\MODX\Revolution\modResource::class, [
+            'alias' => $alias,
+            'deleted' => 0,
+        ]);
+        if (!$resource) {
+            continue;
+        }
+        $resourceId = (int)$resource->get('id');
+        foreach ($names as $tvName) {
+            $tv = $modx->getObject(\MODX\Revolution\modTemplateVar::class, ['name' => $tvName]);
+            if (!$tv) {
+                continue;
+            }
+            $value = $modx->getObject(\MODX\Revolution\modTemplateVarResource::class, [
+                'tmplvarid' => $tv->get('id'),
+                'contentid' => $resourceId,
+            ]);
+            if ($value) {
+                $value->remove();
+                echo "[prune] cleared TV {$alias}.{$tvName}\n";
+            }
+        }
+    }
+
+    foreach ($resourcePlan as $alias => $item) {
+        $resourceId = (int)$item['id'];
+        foreach ($modx->getCollection(\MODX\Revolution\modTemplateVarResource::class, ['contentid' => $resourceId]) as $value) {
+            $value->remove();
+        }
+        if ($item['resource']->remove()) {
+            echo "[prune] deleted resource {$alias}\n";
+        } else {
+            echo "[prune] WARN cannot delete resource {$alias}\n";
+            $keepResources[] = $alias;
+            if (isset($previousTvs[$alias])) {
+                $tvsAfter[$alias] = $previousTvs[$alias];
+            }
+        }
+    }
+
+    starter_save_integration_registry($modx, array_merge($currentResources, $keepResources), $tvsAfter, false);
+
+    return [
+        'resources' => array_keys($resourcePlan),
+        'tvs' => $tvPlan,
+    ];
+}
+
 function starter_validate_integration($modx, array $integration): array
 {
     $errors = [];
