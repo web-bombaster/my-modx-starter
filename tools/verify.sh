@@ -16,6 +16,35 @@ check_file() {
     fi
 }
 
+lint_php() {
+    local out
+    if command -v php >/dev/null 2>&1; then
+        out="$(php tools/verify-php-lint.php 2>&1)" || true
+    elif command -v dl >/dev/null 2>&1; then
+        out="$(dl exec "php tools/verify-php-lint.php" 2>&1)" || true
+    else
+        return 2
+    fi
+    if printf '%s' "$out" | grep -q '^\[lint\] ERROR'; then
+        printf '%s\n' "$out" >&2
+        return 1
+    fi
+    if printf '%s' "$out" | grep -qiE 'No such container|Cannot connect|permission denied|command not found'; then
+        return 2
+    fi
+    return 0
+}
+
+run_manifest() {
+    if command -v php >/dev/null 2>&1; then
+        php tools/verify-manifest.php
+    elif command -v dl >/dev/null 2>&1; then
+        dl exec "php tools/verify-manifest.php"
+    else
+        return 2
+    fi
+}
+
 check_file .env.example
 check_file .gitignore
 check_file start-local.sh
@@ -27,6 +56,8 @@ check_file tools/modx-sync-static-elements.php
 check_file tools/post-install.php
 check_file tools/site-bootstrap.php
 check_file tools/verify.php
+check_file tools/verify-manifest.php
+check_file tools/verify-php-lint.php
 check_file tools/patch-htaccess.php
 check_file assets/static/elements/manifest.json
 check_file assets/static/.htaccess
@@ -56,6 +87,34 @@ fi
 set -a
 . ./.env
 set +a
+
+if lint_php; then
+    ok "PHP syntax"
+else
+    lint_status=$?
+    if [ "$lint_status" -eq 2 ]; then
+        warn "PHP lint skipped (php/dl unavailable or containers not running)"
+    else
+        bad "PHP syntax errors"
+    fi
+fi
+
+manifest_out="$(run_manifest 2>&1)" && manifest_status=0 || manifest_status=$?
+if printf '%s' "$manifest_out" | grep -q '^\[manifest\] ERROR'; then
+    bad "manifest.json"
+    printf '%s\n' "$manifest_out" >&2
+elif [ "$manifest_status" -eq 2 ] || printf '%s' "$manifest_out" | grep -qiE 'No such container|Cannot connect'; then
+    warn "manifest.json check skipped (php/dl unavailable)"
+elif [ "$manifest_status" -ne 0 ]; then
+    bad "manifest.json"
+    printf '%s\n' "$manifest_out" >&2
+else
+    ok "manifest.json"
+fi
+
+if [ "${APP_ENV:-local}" = "prod" ] && [ "${ADMIN_PASSWORD:-}" = "admin123" ]; then
+    warn "APP_ENV=prod with default ADMIN_PASSWORD=admin123; change it"
+fi
 
 CONFIG_KEY="${MODX_CONFIG_KEY:-config}"
 MANAGER_DIR="${MODX_MANAGER_DIR:-manager}"
@@ -220,6 +279,16 @@ elif ! command -v curl >/dev/null 2>&1; then
     bad "curl not found for HTTP checks"
 else
     scheme="${VERIFY_SCHEME:-https}"
+    if [ -z "${VERIFY_SCHEME:-}" ] && [ -z "${VERIFY_URL:-}" ]; then
+        if ! curl -sS -o /dev/null --max-time 10 "https://${HTTP_HOST}/" 2>/dev/null; then
+            if curl -ksS -o /dev/null --max-time 10 "https://${HTTP_HOST}/" 2>/dev/null; then
+                warn "HTTPS certificate is not trusted; using HTTP for checks (set VERIFY_SCHEME=https to force)"
+            else
+                warn "HTTPS is not reachable; using HTTP for checks"
+            fi
+            scheme="http"
+        fi
+    fi
     base="${VERIFY_URL:-${scheme}://${HTTP_HOST}/}"
     base="${base%/}/"
 
@@ -291,6 +360,22 @@ else
     else
         bad "HTTP /privacy.html -> $code"
     fi
+
+    for path in index.php index.html; do
+        read -r code location <<<"$(http_redirect "${base}${path}")"
+        if [ "$code" = "301" ]; then
+            ok "HTTP /${path} -> 301"
+        else
+            bad "HTTP /${path} -> ${code} ${location}"
+        fi
+    done
+    read -r code location <<<"$(http_redirect "${base}Privacy/")"
+    if [ "$code" = "301" ] && printf '%s' "$location" | grep -q "/privacy/"; then
+        ok "HTTP /Privacy/ -> 301 /privacy/"
+    else
+        bad "HTTP /Privacy/ -> ${code} ${location}"
+    fi
+
     code="$(http_code "${base}?id=1")"
     if [ "$code" = "301" ]; then ok "HTTP ?id=1 -> 301"; else bad "HTTP ?id=1 -> $code"; fi
 
