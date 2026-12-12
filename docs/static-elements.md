@@ -35,7 +35,7 @@ manifest.json
 ./tools/sync-static.sh export
 ```
 
-Sync импортирует templates, chunks, snippets и plugins; события плагинов — из `manifest.json` (`events`).
+Sync импортирует templates, chunks, snippets и plugins; события плагинов — из `manifest.json` (`events`). Имена шаблонов сопоставляются без учёта регистра и подчёркиваний (`PortfolioItem` ↔ `portfolio_item`), поэтому sync переименовывает существующий шаблон, а не создаёт дубль.
 
 ## Правила
 

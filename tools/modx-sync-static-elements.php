@@ -291,9 +291,22 @@ if ($options['export']) {
             $categoryIdValue = $categoryId($category);
 
             $element = $modx->getObject($definition['class'], [$definition['nameField'] => $name]);
+            if (!$element && $type === 'templates') {
+                // Loosely match existing templates instead of creating duplicates:
+                // names may differ only by case or underscores (PortfolioItem/portfolio_item).
+                $normalize = static fn(string $value): string => preg_replace('/[^a-z0-9]+/', '', mb_strtolower($value)) ?? '';
+                foreach ($modx->getCollection($definition['class']) as $candidate) {
+                    if ($normalize((string)$candidate->get($definition['nameField'])) === $normalize($name)) {
+                        $element = $candidate;
+                        break;
+                    }
+                }
+            }
             $isNew = !$element;
             if (!$element) {
                 $element = $modx->newObject($definition['class']);
+            }
+            if ((string)$element->get($definition['nameField']) !== $name) {
                 $element->set($definition['nameField'], $name);
             }
 
