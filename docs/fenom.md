@@ -37,6 +37,57 @@ pdotools_fenom_options={"auto_escape":false}
 9. `{ignore}...{/ignore}` — для inline-JS/CSS.
 10. Ссылки из `pdoResources`: `{$uri}` — **относительный** URI (`uslugi/...`). Использовать `{$id | url}` или `$_modx->makeUrl($id, '', '', 'full')`, иначе на вложенной странице путь дублируется (`/uslugi/uslugi/...`). `{$link}` из `pdoMenu` уже абсолютный.
 
+## Сниппеты-утилиты
+
+### `site_media_url`
+
+URL файла/картинки из TV. Абсолютные и корневые пути возвращаются как есть; голое имя файла собирается с папкой текущего ресурса (`ResourceMediaPath`). Для MIGX можно передать `docid`.
+
+```fenom
+<img src="{'site_media_url' | snippet : ['file' => $tv.hero_image]}">
+{'site_media_url' | snippet : ['file' => $row.image, 'docid' => $_modx->resource.id]}
+```
+
+### `site_lines`
+
+Многострочное значение textarea → `<li>`: режет по переводам строк, убирает пустые строки и экранирует.
+
+```fenom
+<ul>{'site_lines' | snippet : ['text' => $features]}</ul>
+```
+
+## Хлебные крошки
+
+Используйте `pdoCrumbs` с tpl-чанками: разметка в разных проектах разная.
+
+```fenom
+{'!pdoCrumbs' | snippet : [
+    'showLog' => 0,
+    'showHome' => 1,
+    'showCurrent' => 1,
+    'outputSeparator' => ' / ',
+    'tplWrapper' => 'tpl_crumbs',
+    'tplHome' => 'tpl_crumb',
+    'tpl' => 'tpl_crumb',
+    'tplCurrent' => 'tpl_crumb_current'
+]}
+```
+
+Чанки:
+
+```fenom
+<!-- tpl_crumbs -->
+<div class="breadcrumbs"><div class="breadcrumbs-box">{$crumbs}</div></div>
+
+<!-- tpl_crumb -->
+<a href="{$link}" itemprop="url"><span itemprop="title">{$menutitle}</span></a>
+
+<!-- tpl_crumb_current -->
+<span itemprop="title">{$menutitle}</span>
+```
+
+`pdoCrumbs` отдаёт `{$link}`; при `link_tag_scheme=full` (значение стартера) он абсолютный. Если схема другая — используйте `{$id | url}`.
+
 ## Исключение FormIt
 
 Разметка формы — `[[!+fi.field]]` / `[[!+fi.error.field]]`; emailTpl — обычные Fenom-переменные.
