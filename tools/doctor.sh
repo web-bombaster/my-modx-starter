@@ -13,8 +13,8 @@ for arg in "$@"; do
             cat <<'EOF'
 Usage: tools/doctor.sh [--online]
 
-Checks commands, Docker/dl access, .env keys, packages, disk and ports.
---online also checks the MODX download host.
+Checks commands, Docker/dl access, .env keys, packages, containers, disk and ports.
+--online also checks the MODX download host and GitHub SSH.
 EOF
             exit 0
             ;;
@@ -25,6 +25,7 @@ done
 ok_count=0
 warn_count=0
 fail_count=0
+dl_ok=0
 ok() { printf '[doctor] OK   %s\n' "$*"; ok_count=$((ok_count + 1)); }
 warn() { printf '[doctor] WARN %s\n' "$*"; warn_count=$((warn_count + 1)); }
 fail() { printf '[doctor] FAIL %s\n' "$*"; fail_count=$((fail_count + 1)); }
@@ -53,11 +54,13 @@ if command -v docker >/dev/null 2>&1; then
         if [ -n "${DOCKER_HOST:-}" ]; then
             if docker info >/dev/null 2>&1; then
                 ok "DOCKER_HOST is reachable"
+                dl_ok=1
             else
                 fail "DOCKER_HOST is set but not reachable: ${DOCKER_HOST}"
             fi
         elif [ -S /var/run/docker.sock ] && [ -r /var/run/docker.sock ] && [ -w /var/run/docker.sock ]; then
             ok "/var/run/docker.sock is accessible for dl"
+            dl_ok=1
         else
             fail "dl cannot access /var/run/docker.sock"
             endpoint="$(docker context inspect --format '{{.Endpoints.docker.Host}}' 2>/dev/null || true)"
@@ -139,6 +142,32 @@ else
 fi
 [ -f .detached-from-starter ] && warn "project is detached from the starter"
 
+if [ -L .docker/volume/db/mysql.sock ] || [ -e .docker/volume/db/mysql.sock ]; then
+    warn ".docker/volume/db/mysql.sock exists; if 'dl recreate' fails on chown, remove it while containers are stopped"
+fi
+
+section "Containers"
+if [ ! -f .env ]; then
+    warn "skipped (no .env)"
+elif [ "$dl_ok" != "1" ]; then
+    warn "skipped (dl cannot reach Docker)"
+elif ! command -v dl >/dev/null 2>&1; then
+    warn "skipped (dl not found)"
+else
+    ps_out="$(dl ps 2>&1 || true)"
+    if printf '%s' "$ps_out" | grep -q 'not running'; then
+        warn "project containers are not running"
+    elif printf '%s' "$ps_out" | grep -qi '_db' && printf '%s' "$ps_out" | grep -qi '_php'; then
+        if printf '%s' "$ps_out" | grep -qi 'running'; then
+            ok "project containers: db and php are present"
+        else
+            warn "project containers exist but are not running"
+        fi
+    else
+        warn "cannot determine container state (dl ps)"
+    fi
+fi
+
 section "System"
 free_kb="$(df -Pk . 2>/dev/null | awk 'NR==2 {print $4}')"
 case "$free_kb" in
@@ -175,6 +204,17 @@ if [ "$ONLINE" = "1" ]; then
             2*|3*|403) ok "MODX download host is reachable (HTTP ${code})" ;;
             *) warn "cannot reach MODX download host (HTTP ${code:-000})" ;;
         esac
+    fi
+
+    if command -v ssh >/dev/null 2>&1; then
+        ssh_out="$(ssh -o BatchMode=yes -o ConnectTimeout=5 -T git@github.com 2>&1 || true)"
+        if printf '%s' "$ssh_out" | grep -qi 'successfully authenticated'; then
+            ok "GitHub SSH authentication works"
+        else
+            warn "GitHub SSH is not available (git@github.com)"
+        fi
+    else
+        warn "ssh not found; cannot check GitHub access"
     fi
 fi
 
