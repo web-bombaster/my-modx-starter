@@ -416,8 +416,8 @@ function starter_apply_tvs($modx, array $tvs, bool $dryRun): int
         $tv->set('description', (string)($data['description'] ?? ''));
         $tv->set('source', $sourceId);
         $tv->set('default_text', (string)($data['default'] ?? ''));
-        $tv->set('input_properties', []);
-        $tv->set('output_properties', []);
+        $tv->set('input_properties', is_array($data['input_properties'] ?? null) ? $data['input_properties'] : []);
+        $tv->set('output_properties', is_array($data['output_properties'] ?? null) ? $data['output_properties'] : []);
         $tv->set('category', 0);
 
         if (!$tv->save()) {
