@@ -69,6 +69,8 @@ HTML-страницы с URL, заканчивающимся `/`, создают
 
 ## 11. SEO и поведение
 
+SEO-поля задаются на вкладке SEO Suite в ресурсе; defaults — `tools/bootstrap/seosuite.php`. Не заводить TV/ClientConfig под title/description/OG/canonical.
+
 | Страница | Title | Description | OG | Canonical |
 |----------|-------|-------------|----|-----------|
 

@@ -15,12 +15,8 @@ return [
         'social_whatsapp' => ['WhatsApp', 'textfield', ''],
         'social_vk' => ['ВКонтакте', 'textfield', ''],
     ],
-    'SEO' => [
-        'seo_title_suffix' => ['Суффикс title', 'textfield', ''],
-        'seo_default_description' => ['Description по умолчанию', 'textarea', ''],
-        'seo_og_image' => ['OG-картинка', 'image', 'assets/images/og.jpg'],
-        'seo_noindex_site' => ['Запретить индексацию', 'checkbox', '0'],
-    ],
+    // SEO-настройки живут в SEO Suite (tools/bootstrap/seosuite.php),
+    // а не в ClientConfig: не дублируем конкурирующие поля.
     'Шаблон' => [
         'brand_name' => ['Название бренда', 'textfield', 'MODX Starter'],
         'brand_tagline' => ['Слоган', 'textfield', ''],

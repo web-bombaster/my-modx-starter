@@ -14,8 +14,8 @@
 1. Стартер поставляется **без MODX**. При первом запуске проекта скачивать официальную **Advanced**-сборку MODX Revolution 3, устанавливать её локально через Deploy Local (`dl`) + Docker с переименованными служебными каталогами и своим префиксом таблиц, а после установки коммитить полученную раскладку (`core/`, `manager`/`connectors`, корневые файлы) в Git проекта. Установщик в Git не попадает.
 2. Применять согласованный набор системных настроек (§7.1–§7.5): ЧПУ и локаль, загрузки файлов, настройки manager, Fenom, кэш, SEO-базис, схема URL — full.
 3. Включать **Fenom** для шаблонов и чанков (через pdoTools 3) и использовать его как основной синтаксис сайта.
-4. Создавать **ClientConfig** с группами «Контакты» (все, что относится к контактам - телефоны, почта, соцсети), «SEO» (должно быть поле с галочкой для запрета индексации всего сайта), «Шаблон» (поля для редактирования чего-то типа копирайта) и выводить значения в шаблоне через `{$_modx->config.*}`. Точный список полей для ClientConfig будет согласован после анализа макета с помощью ИИ перед интеграцией.
-5. Создавать ресурсы **`robots.txt`** (content-type `text/plain`) и **`sitemap.xml`** (content-type `XML`, на базе `pdoSitemap` из pdoTools).
+4. Создавать **ClientConfig** с группами «Контакты» (все, что относится к контактам — телефоны, почта, соцсети) и «Шаблон» (поля для редактирования копирайта и т.п.) и выводить значения в шаблоне через `{$_modx->config.*}`. SEO — только SEO Suite, не через ClientConfig. Точный список полей для ClientConfig будет согласован после анализа макета с помощью ИИ перед интеграцией.
+5. Создавать ресурсы **`robots.txt`** (content-type `text/plain`) и **`sitemap.xml`** (content-type `XML`, на базе `SeoSuiteSitemap`).
 6. Хранить шаблоны, чанки и сниппеты в Git как static elements.
 7. Содержать тонкие `README.md` и `AGENTS.md` в корне, полные правила и справочники в `docs/`, отдельное практическое руководство `docs/quickstart.md` («как пользоваться стартером», без лишнего), правила `.cursor/rules/` и отдельный промпт для ИИ-агента по интеграции вёрстки из `verstka/`.
 8. Сохранять подходы `modx-starter`: Docker/`dl`, отвязка Git от стартера, дампы БД для переноса офис ↔ дом, идемпотентные bootstrap-скрипты.
@@ -33,7 +33,7 @@
 | Docker через Deploy Local (`dl`) | Сохраняем: `dl up/down/exec`, `start-local.sh` |
 | CLI-установка MODX | Сохраняем: `generate-setup-config.php`, `setup/index.php --installmode=new` |
 | Отвязка Git от стартера | Сохраняем, но делаем имя стартера настраиваемым |
-| `PACKAGES.md` с матрицей MODX 3 | Переносим в `docs/packages.md`, расширяем пояснениями по Fenom/ClientConfig/pdoSitemap |
+| `PACKAGES.md` с матрицей MODX 3 | Переносим в `docs/packages.md`, расширяем пояснениями по Fenom/ClientConfig/SEO Suite |
 | `AGENTS.md` и `.cursor/rules/` | Полные правила — `docs/agents.md`, в корне — короткий `AGENTS.md`-указатель |
 | Static elements + sync | Сохраняем путь `assets/static/elements/` |
 | `tools/*` | Сохраняем `db-dump.sh`, `db-restore.sh`, `sync-static.sh`, добавляем `fetch-modx.sh` (первичная заливка ядра), `verify.sh` и `verify.php` |
@@ -796,7 +796,6 @@ pdotools_fenom_modx = 0;        // в шаблонах доступен $_modx, 
   'tpl' => 'menu_row'
 ]}
 
-{if $tv.seo_noindex}...{/if}
 ```
 
 ### 8.3. Правила
@@ -826,19 +825,12 @@ FormIt устанавливает плейсхолдеры `fi.*` в `$modx->pla
 ### 8.5. Пример `head` (Fenom)
 
 ```fenom
-{set $tv = $_modx->getResource($_modx->resource.id, ['includeTVs' => 'og_title,og_description,og_image,seo_noindex'])}
 <!doctype html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{($_modx->resource.longtitle ?: $_modx->resource.pagetitle)} — {$_modx->config.brand_name}</title>
-  <meta name="description" content="{$_modx->resource.description}">
-  {'!site_robots_meta' | snippet : ['page' => $tv.seo_noindex]}
-  <link rel="canonical" href="{'!site_canonical' | snippet}">
-  <meta property="og:title" content="{$tv.og_title ?: $_modx->resource.longtitle}">
-  <meta property="og:description" content="{$tv.og_description ?: $_modx->resource.description}">
-  <meta property="og:image" content="{'!site_og_image' | snippet : ['value' => $tv.og_image]}">
+  {'!SeoSuiteMeta' | snippet}
   <link rel="stylesheet" href="{'site_asset' | snippet : ['file' => 'css/site.css']}">
 </head>
 <body>
@@ -854,7 +846,7 @@ ClientConfig — единственное место для клиентских
 
 - контакты, соцсети, адрес, график;
 - бренд, логотип, тексты кнопок;
-- OG-картинка по-умолчанию, глобальный noindex;
+- SEO не хранится здесь: единственный источник — SEO Suite;
 - юридический текст подвала.
 
 Данные форм (email получателя, тема письма и т. п.) в базовый набор не входят: если в макете есть формы, для них заводится отдельная группа после анализа макета перед интеграцией. Также после анализа могут появиться другие группы — базовые три не догма, но и не создаются «на всякий случай».
@@ -866,10 +858,9 @@ ClientConfig — единственное место для клиентских
 | № | Группа | Ключи (пример) | xtype |
 |---|--------|----------------|-------|
 | 1 | Контакты | `contact_phone`, `contact_phone_link`, `contact_email`, `contact_address`, `contact_schedule`, `social_telegram`, `social_whatsapp`, `social_vk`, `social_youtube`, `social_max` | textfield / textarea |
-| 2 | SEO | `seo_title_suffix`, `seo_default_description`, `seo_og_image`, `seo_noindex_site` | textfield / textarea / image / checkbox |
-| 3 | Шаблон | `brand_name`, `brand_tagline`, `brand_logo`, `brand_logo_alt`, `layout_header_cta_text`, `layout_header_cta_url`, `layout_footer_text`, `footer_copyright`, `footer_legal`, `footer_tagline` | textfield / textarea / image |
+| 2 | Шаблон | `brand_name`, `brand_tagline`, `brand_logo`, `brand_logo_alt`, `layout_header_cta_text`, `layout_header_cta_url`, `layout_footer_text`, `footer_copyright`, `footer_legal`, `footer_tagline` | textfield / textarea / image |
 
-Базовые группы зафиксированы: «Контакты» (включая соцсети), «SEO», «Шаблон». Точный список ключей (особенно группы «Шаблон» и соцсетей) утверждается в ТЗ на интеграцию после анализа макета. Группа «Формы» (`form_email_to`, `form_subject`, …) и любые другие заранее не создаются — добавляются после анализа макета, если в нём есть формы или соответствующие данные. Ключи и группы легко добавить в `tools/bootstrap/clientconfig.php`.
+Базовые группы зафиксированы: «Контакты» (включая соцсети), «Шаблон». Точный список ключей (особенно группы «Шаблон» и соцсетей) утверждается в ТЗ на интеграцию после анализа макета. Группа «Формы» (`form_email_to`, `form_subject`, …) и любые другие заранее не создаются — добавляются после анализа макета, если в нём есть формы или соответствующие данные. Ключи и группы легко добавить в `tools/bootstrap/clientconfig.php`.
 
 ### 9.3. Правила bootstrap
 
@@ -963,7 +954,7 @@ Disallow: /setup/
 Sitemap: [[++site_url]]sitemap.xml
 ```
 
-Содержимое статическое: bootstrap создаёт и при необходимости обновляет текст; динамический `Disallow: /` при `seo_noindex_site` не делаем (решение 2026-12-09). При этом `seo_noindex_site` продолжает управлять meta robots через сниппет `site_robots_meta`, но на текст `robots.txt` не влияет.
+Содержимое статическое: bootstrap создаёт и при необходимости обновляет текст. SEO Suite управляет meta robots на страницах, но на текст `robots.txt` не влияет.
 
 Если имена каталогов изменены, bootstrap должен обновить `robots` (при `--force`), иначе в тексте останутся старые пути. `[[++site_url]]` обрабатывается MODX-парсером; `site_url` всегда с завершающим слешем. Если хочется полностью Fenom-подход — можно использовать `{$_modx->config.site_url}` (но контент ресурса — не шаблон, поэтому надёжнее MODX-тег).
 
@@ -981,33 +972,15 @@ Sitemap: [[++site_url]]sitemap.xml
 | `searchable` | `0` |
 | `cacheable` | `0` |
 | `richtext` | `0` |
-| `content` | `[[!pdoSitemap? &scheme=`full` &cache=`0`]]` |
+| `content` | `[[!SeoSuiteSitemap]]` |
 
-`pdoSitemap` входит в pdoTools 3. Он:
+`SeoSuiteSitemap` строит XML-карту по настройкам SEO Suite:
 
-- строит абсолютные URL (`scheme=full`);
-- добавляет `lastmod`, `changefreq`, `priority`;
-- отдаёт XML с корректным declaration.
+- абсолютные URL;
+- `lastmod`, `changefreq`, `priority` из настроек ресурса/пакета;
+- исключение скрытых и `searchable=0` ресурсов.
 
-Рекомендуемые параметры:
-
-```text
-[[!pdoSitemap?
-    &parents=`0`
-    &showHidden=`1`
-    &hideUnsearchable=`1`
-    &scheme=`full`
-    &forceXML=`0`
-]]
-```
-
-`&hideUnsearchable=`1`` — исключает ресурсы с `searchable=0`: pdoFetch добавляет условие `searchable=1`. `robots`, `sitemap` и `privacy` создаются с `searchable=0`, поэтому в карту не попадают; хардкодить их ID в `&resources` не нужно — ID зависят от установки. Параметр `&searchable` не использовать: pdoSitemap преобразует его в `showUnsearchable`, который pdoFetch не обрабатывает.
-
-**Важно:** у pdoSitemap свойство `forceXML` по умолчанию `true`. Без явного `&forceXML=`0`` сниппет ставит `Content-Type: text/xml` и делает `exit`, из-за чего MODX не успевает отдать `application/xml`. Поэтому `&forceXML=`0`` обязателен.
-
-Если `pdoSitemap` не установлен/не найден — bootstrap должен упасть с понятной ошибкой, а не создавать пустой sitemap.
-
-Решено (2026-12-09): используем штатный `pdoSitemap`; свой шаблон или сниппет для sitemap не делаем.
+Ресурс `sitemap` создаётся с `searchable=0` и content type `XML`; используется `SeoSuiteSitemap`.
 
 ### 10.4. Ресурс `privacy`
 
@@ -1026,7 +999,7 @@ Sitemap: [[++site_url]]sitemap.xml
 | `richtext` | `0` |
 | `content` | Текст политики (заглушка в bootstrap) + ссылка из форм |
 
-Ресурс создаётся `tools/bootstrap/resources.php`. В формах чекбокс согласия ссылается на `/privacy/`. `searchable=0` исключает ресурс из `pdoSitemap`.
+Ресурс создаётся `tools/bootstrap/resources.php`. В формах чекбокс согласия ссылается на `/privacy/`. `searchable=0` исключает ресурс из sitemap.
 
 ### 10.5. Проверка
 
@@ -1052,10 +1025,10 @@ curl -sI https://<host>/privacy/ | grep -i content-type
 
 ### 10.6. Решения
 
-- **robots:** статический текст, динамика (например, `Disallow: /` при `seo_noindex_site`) не нужна. Решено 2026-12-09.
-- **sitemap и `searchable=0`:** такие ресурсы исключаются. Реализация — `&hideUnsearchable=`1`` в `pdoSitemap`. Решено 2026-12-09.
-- **sitemap-движок:** штатный `pdoSitemap`, без своего шаблона/сниппета. Решено 2026-12-09.
-- **MIME для sitemap:** `application/xml`. Решено 2026-12-09. MODX по умолчанию ставит `text/xml`; меняем `mime_type` XML content type в bootstrap на `application/xml`. `&forceXML=`1`` не использовать: pdoSitemap в этом режиме жёстко отдаёт `text/xml`.
+- **robots:** статический текст, динамика не нужна; SEO Suite управляет meta robots на страницах. Решено 2026-12-09, уточнено 2026-12-13.
+- **sitemap и `searchable=0`:** такие ресурсы исключаются настройками SEO Suite. Решено 2026-12-13.
+- **sitemap-движок:** `SeoSuiteSitemap` — единый SEO Suite, без pdoSitemap. Решено 2026-12-13.
+- **MIME для sitemap:** `application/xml`. Решено 2026-12-09; content type XML в bootstrap. `SeoSuiteSitemap` отдаёт XML, `forceXML` не используется.
 
 #### Почему `application/xml`
 
@@ -1090,7 +1063,7 @@ assets/static/elements/
 │   ├── tpl/          # tpl_faq, tpl_card, tpl_menu_item
 │   └── common/       # crumbs, disclaimer, pagination
 ├── snippets/
-│   └── site/         # site_asset, site_canonical, site_robots_meta, site_resource_media_path, site_year
+│   └── site/         # site_asset, site_resource_media_path, site_year, site_media_url, site_image, site_lines
 ├── plugins/
 │   └── resource_media_cleanup.plugin.php
 └── manifest.json
@@ -1238,11 +1211,9 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 | Сниппет | Назначение |
 |---------|-----------|
 | `site_asset` | URL ассета с `?v=filemtime` |
-| `site_canonical` | Абсолютный canonical URL |
-| `site_robots_meta` | `meta robots` с учётом `seo_noindex_site` и страничного TV |
-| `site_og_image` | Абсолютный путь OG-картинки + fallback |
 | `site_resource_media_path` | Читает `resource_media_path`/`resource_media_fallback`; путь к папке ресурса, блокирует загрузку без `docid` |
 | `site_year` | Текущий год для подвала |
+| `site_media_url`, `site_image`, `site_lines` | URL TV-файла, pThumb-превью, textarea → `<li>` |
 
 Файлы из папки ресурса (`ResourceMediaPath`) в шаблонах собираются по `RESOURCE_MEDIA_PATH` с подставленным `docid` и `{$file}` (для текущего ресурса — `{$_modx->resource.id}`); для MIGX — `{$row.file}`. Если файл необязательный, проверять пустое значение.
 
@@ -1291,7 +1262,7 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 - Матрица MODX 3-совместимых версий; политика — последние совместимые, проверенные на стенде.
 - Проверенные фактические версии, установленные в `packages/`.
 - Пояснение: Fenom — внутри pdoTools 3, отдельно не ставить.
-- `pdoSitemap` — часть pdoTools.
+- SEO — только SEO Suite: `SeoSuiteMeta` и `SeoSuiteSitemap`; SEO-TV и SEO-поля ClientConfig не дублируются.
 - ClientConfig — для клиентских настроек.
 - SEO Suite — установлен, но базовые шаблоны используют штатные поля + собственные TV; не смешивать два подхода.
 - Запрещённые версии (pdoTools 2, FormIt 4, phpThumbOf, AjaxForm, Collections 3, SimpleSearch 2).
@@ -1537,7 +1508,7 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 
 | Пакет | Версия-ориентир | Зачем |
 |-------|-------------------|-------|
-| pdoTools | 3.1.0-pl | pdoMenu, pdoResources, pdoPage, pdoSitemap, Fenom |
+| pdoTools | 3.1.0-pl | pdoMenu, pdoResources, pdoPage, Fenom |
 | FormIt | 5.2.4-pl | Формы |
 | FetchIt | 4.0.0-pl | AJAX-формы |
 | MIGX | 3.0.2-beta1 | Повторяемые блоки |
@@ -1547,7 +1518,7 @@ dl exec "php tools/modx-sync-static-elements.php --no-delete --clear-cache"
 | Translit | 1.0.0-beta | Алиасы |
 | ClientConfig | 2.5.0-pl | Настройки клиента |
 | Collections | 4.1.1-pl | Коллекции |
-| SEO Suite | 3.2.3-pl | SEO-инструменты |
+| SEO Suite | 3.2.3-pl | SEO: SeoSuiteMeta, SeoSuiteSitemap, редиректы |
 | SimpleSearch | 3.1.0-pl | Поиск |
 | BackupMODX | 3.1.3-pl | Бэкапы |
 
@@ -1630,7 +1601,7 @@ dl exec "php tools/verify.php"
 - ресурсы `robots`, `sitemap` и `privacy` существуют; `robots`/`sitemap` опубликованы и имеют правильный content type; `privacy` опубликован, имеет HTML content type и `searchable=0`;
 - шаблоны `Base` и `Home` существуют; `Base` назначен default; ресурс `site_start=1` использует шаблон `Home`;
 - пользователь `ADMIN_USER` существует, активен и имеет `sudo=1`;
-- ClientConfig группы «Контакты», «SEO», «Шаблон» и их ключи существуют; группа «Формы» проверяется только если она есть в ТЗ на интеграцию;
+- ClientConfig группы «Контакты» и «Шаблон» и их ключи существуют; SEO — SEO Suite; группа «Формы» проверяется только если она есть в ТЗ на интеграцию;
 - источник `ResourceMediaPath` существует, класс `modFileMediaSource`, `basePath`/`baseUrl` содержат `site_resource_media_path`; `resource_media_path`/`resource_media_fallback` совпадают с `.env`;
 - сниппеты `site_resource_media_path` и `migxResourceMediaPath` установлены (MIGX), файловые и изображенческие TV имеют `source` = ID источника;
 - у TV с источником `ResourceMediaPath` в `description` есть предупреждение о сохранении ресурса до загрузки файлов;
@@ -1644,7 +1615,7 @@ dl exec "php tools/verify.php"
 - `https://<host>/` открывается, тема/шаблон применяется.
 - `https://<host>/${MODX_MANAGER_DIR}/` открывается, локальный логин `admin` / `admin123` из `docs/quickstart.md` работает; `https://<host>/manager/` — 404. На проде доступы меняются.
 - В manager → Elements: шаблоны/чанки в категориях, нет плоской свалки.
-- В manager → ClientConfig: группы «Контакты» (телефоны, почта, соцсети), «SEO», «Шаблон»; группа «Формы» появляется только если она предусмотрена ТЗ на интеграцию.
+- В manager → ClientConfig: группы «Контакты» (телефоны, почта, соцсети) и «Шаблон»; SEO — на вкладке SEO Suite; группа «Формы» появляется только если она предусмотрена ТЗ на интеграцию.
 - В manager открыть ресурс: у файлового/изображенческого TV и MIGX видно предупреждение о сохранении ресурса до загрузки файлов.
 - В manager открыть ресурс и загрузить файл в файловое/изображенческое TV или MIGX: файл появился по `RESOURCE_MEDIA_PATH`, папка создалась, значение TV — имя файла; на сайте URL собирается корректно.
 - Изменить `RESOURCE_MEDIA_ROOT`/`RESOURCE_MEDIA_PATH` в `.env`, перезапустить bootstrap: настройки `resource_media_*`, источник, `.htaccess` и плагин используют новый путь; вернуть значения обратно.
@@ -1716,7 +1687,6 @@ dl exec "php tools/verify.php"
 | FormIt не отдаёт `fi.*` как Fenom-переменные | Документированное исключение: `[[!+fi.*]]` только в чанке формы |
 | Content type/URI для robots/sitemap | Проверка в `verify.sh`, fallback на `uri_override` |
 | ClientConfig кэширует старые значения | Явный сброс кэша в bootstrap |
-| pdoSitemap кэширует sitemap | `&cache=`0`` |
 | Ядро в Git раздувает репозиторий | Ядро фиксируется при первом запуске, обновление в стартере не предусмотрено; runtime и секреты в `.gitignore`; `verify.sh` проверяет чистоту |
 | Секреты или кэш ядра попали в Git | `.gitignore` и `verify.sh`: нет `core/config/*.inc.php`, `core/cache/`, `/setup/`, `.env`, дампов |
 | `.gitignore` игнорирует картинки | Не игнорировать `assets/**`, только uploads/components |
@@ -1922,9 +1892,9 @@ dl exec "php tools/verify.php"
 
 Решено (2026-12-09): структура чанков — `layout/menu/blocks/forms/tpl/common`, без `chunks/pages/`. Шаблоны типов страниц лежат в `templates/` и собираются из чанков; секции страниц — чанки в `chunks/blocks/` с префиксами `home_*`, `contacts_*` (§11–§12).
 
-Решено (2026-12-09): `robots.txt` — статический текст без динамики; `sitemap.xml` — `application/xml`, исключает `searchable=0`, строится штатным `pdoSitemap` без своего шаблона/сниппета (§10.6).
+Решено (2026-12-09, уточнено 2026-12-13): `robots.txt` — статический текст без динамики; `sitemap.xml` — `application/xml`, строится `SeoSuiteSitemap`; SEO — только SEO Suite (§10.6).
 
-Решено (2026-12-09): базовые группы ClientConfig — «Контакты» (включая соцсети), «SEO», «Шаблон». Группа «Формы» и другие группы не создаются заранее, а добавляются после анализа макета перед интеграцией (§9.2).
+Решено (2026-12-09, уточнено 2026-12-13): базовые группы ClientConfig — «Контакты» (включая соцсети) и «Шаблон»; SEO — только SEO Suite. Группа «Формы» и другие группы не создаются заранее, а добавляются после анализа макета перед интеграцией (§9.2).
 
 Решено (2026-12-09): ресурс `privacy` создаётся bootstrap-скриптом; отдельный ресурс-контейнер `menu` и настройка `menu_parent` в базовый набор не входят. Реализация меню определяется после анализа макета в ТЗ на интеграцию: `pdoMenu` для многостраничного дерева, для лендинга — якорные ссылки или другой вариант.
 
@@ -2019,10 +1989,6 @@ $groups = [
         'social_vk' => ['ВКонтакте', 'textfield', ''],
     ],
     'SEO' => [
-        'seo_title_suffix' => ['Суффикс title', 'textfield', ''],
-        'seo_default_description' => ['Description по умолчанию', 'textarea', ''],
-        'seo_og_image' => ['OG-картинка', 'image', 'assets/images/og.jpg'],
-        'seo_noindex_site' => ['Запретить индексацию', 'checkbox', '0'],
     ],
     'Шаблон' => [
         'brand_name' => ['Название бренда', 'textfield', 'MODX Starter'],
@@ -2061,13 +2027,7 @@ Sitemap: [[++site_url]]sitemap.xml
 ### `sitemap`
 
 ```text
-[[!pdoSitemap?
-  &scheme=`full`
-  &context=`web`
-  &cache=`0`
-  &showHidden=`1`
-  &hideUnsearchable=`1`
-]]
+[[!SeoSuiteSitemap]]
 ```
 
 ---
@@ -2103,10 +2063,10 @@ Sitemap: [[++site_url]]sitemap.xml
   },
   "snippets": {
     "site_asset": { "category": "Сайт" },
-    "site_canonical": { "category": "Сайт" },
-    "site_robots_meta": { "category": "Сайт" },
-    "site_og_image": { "category": "Сайт" },
     "site_resource_media_path": { "category": "Сайт" },
+    "site_media_url": { "category": "Сайт" },
+    "site_image": { "category": "Сайт" },
+    "site_lines": { "category": "Сайт" },
     "site_year": { "category": "Сайт" }
   },
   "plugins": {
@@ -2136,12 +2096,12 @@ Sitemap: [[++site_url]]sitemap.xml
 - [x] Структура чанков: `layout/menu/blocks/forms/tpl/common`, без `chunks/pages/`; шаблоны типов страниц в `templates/`, собираются из чанков (решение 2026-12-09).
 - [x] Перенести документацию в `docs/`; в корне — тонкие `README.md` и `AGENTS.md`.
 - [x] Утвердить список системных настроек (решение 2026-12-10; §7.1–§7.5).
-- [x] Утвердить базовые группы ClientConfig: «Контакты» (включая соцсети), «SEO», «Шаблон»; «Формы» и другие — после анализа макета перед интеграцией (решение 2026-12-09).
+- [x] Утвердить базовые группы ClientConfig: «Контакты» (включая соцсети), «Шаблон»; SEO — только SEO Suite; «Формы» и другие — после анализа макета (решение 2026-12-09, уточнено 2026-12-13).
 - [x] Базовые ресурсы: `privacy` создаётся автоматически; отдельный ресурс-контейнер `menu` не создаётся, реализация меню — после анализа макета (решение 2026-12-09).
 - [x] MODX-плейсхолдеры `[[!+fi.*]]` — только в чанке формы, остальное на Fenom (решение 2026-12-09).
-- [x] `robots.txt` — статический текст без динамики; `sitemap.xml` исключает ресурсы с `searchable=0` через `&hideUnsearchable=`1`` (решение 2026-12-09).
-- [x] MIME для `sitemap.xml` — `application/xml` (решение 2026-12-09); XML content type переопределяется в bootstrap, в ресурсе обязателен `&forceXML=`0`` (дефолт pdoSitemap — `true`).
-- [x] Sitemap строится штатным `pdoSitemap`, без своего шаблона/сниппета (решение 2026-12-09).
+- [x] `robots.txt` — статический текст без динамики; `sitemap.xml` строится `SeoSuiteSitemap` и исключает `searchable=0` настройками пакета (решение 2026-12-09, уточнено 2026-12-13).
+- [x] MIME для `sitemap.xml` — `application/xml` (решение 2026-12-09); XML content type переопределяется в bootstrap.
+- [x] Sitemap строится `SeoSuiteSitemap` — единый SEO Suite (уточнено 2026-12-13).
 - [x] Прод-деплой: основные файлы из Git; `core/config/<key>.inc.php` переносится вручную и настраивается подключение к БД; пути переносимые, `site_url`/`http_host` — в System Settings (решение 2026-12-09; §14.4).
 - [x] Extras: обновляем до последних MODX 3-совместимых версий, проверяем совместимость и регресс, фиксируем проверенные версии в `docs/packages.md` (решение 2026-12-09).
 - [x] Обновление MODX в стартере не нужно: ядро фиксируется при первом запуске, `tools/update-modx.sh` не создаётся, режим обновления в `fetch-modx.sh` отсутствует (решение 2026-12-10).

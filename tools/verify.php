@@ -137,8 +137,8 @@ try {
     );
     $sitemapContent = $resourceObjects['sitemap'] ? (string)$resourceObjects['sitemap']->get('content') : '';
     $check(
-        'sitemap uses pdoSitemap + hideUnsearchable',
-        str_contains($sitemapContent, 'pdoSitemap') && str_contains($sitemapContent, 'hideUnsearchable'),
+        'sitemap uses SeoSuiteSitemap',
+        str_contains($sitemapContent, 'SeoSuiteSitemap'),
         $sitemapContent
     );
 

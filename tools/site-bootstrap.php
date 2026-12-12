@@ -67,6 +67,13 @@ try {
     $count = starter_apply_settings($modx, $settings, $dryRun);
     echo "[site-bootstrap] settings: {$count}\n";
 
+    $seosuiteFile = __DIR__ . '/bootstrap/seosuite.php';
+    if (is_file($seosuiteFile) && $modx->getObject(\MODX\Revolution\modNamespace::class, ['name' => 'seosuite'])) {
+        $seosuite = require $seosuiteFile;
+        $count = starter_apply_settings($modx, $seosuite, $dryRun);
+        echo "[site-bootstrap] seosuite: {$count}\n";
+    }
+
     $fenom = require __DIR__ . '/bootstrap/fenom.php';
     $count = starter_apply_settings($modx, $fenom, $dryRun);
     echo "[site-bootstrap] fenom: {$count}\n";
@@ -146,6 +153,11 @@ try {
         }
 
         starter_update_integration_registry($modx, $integration, $dryRun);
+    }
+
+    if ($modx->getObject(\MODX\Revolution\modNamespace::class, ['name' => 'seosuite'])) {
+        $count = starter_apply_seosuite_resources($modx, $dryRun);
+        echo "[site-bootstrap] seosuite resources: {$count}\n";
     }
 
     if (!$dryRun) {

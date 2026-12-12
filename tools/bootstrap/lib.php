@@ -159,6 +159,11 @@ function starter_apply_settings($modx, array $settings, bool $dryRun): int
         if (str_starts_with((string)$key, 'pdotools_')) {
             $namespace = 'pdotools';
             $area = 'pdotools';
+        } elseif (str_starts_with((string)$key, 'seosuite.')) {
+            $namespace = 'seosuite';
+            $area = str_starts_with((string)$key, 'seosuite.meta.')
+                ? 'seosuite_tab_meta'
+                : (str_starts_with((string)$key, 'seosuite.tab_social.') ? 'seosuite_tab_social' : 'seosuite');
         }
 
         $setting = $modx->getObject(\MODX\Revolution\modSystemSetting::class, ['key' => $key]);
@@ -1046,6 +1051,52 @@ function starter_prune_integration($modx, array $integration, bool $dryRun, bool
         'resources' => array_keys($resourcePlan),
         'tvs' => $tvPlan,
     ];
+}
+
+function starter_apply_seosuite_resources($modx, bool $dryRun): int
+{
+    $class = \Sterc\SeoSuite\Model\SeoSuiteResource::class;
+    if (!class_exists($class)) {
+        return 0;
+    }
+
+    $count = 0;
+    foreach ($modx->getCollection(\MODX\Revolution\modResource::class, [
+        'deleted' => 0,
+        'published' => 1,
+        'searchable' => 1,
+    ]) as $resource) {
+        $resourceId = (int)$resource->get('id');
+        if ($resourceId < 1 || $modx->getObject($class, ['resource_id' => $resourceId])) {
+            continue;
+        }
+        if ($dryRun) {
+            echo "[dry-run] seosuite resource {$resourceId}\n";
+            $count++;
+            continue;
+        }
+        $row = $modx->newObject($class);
+        $row->fromArray([
+            'resource_id' => $resourceId,
+            'keywords' => '',
+            'use_default_meta' => 1,
+            'meta_title' => '',
+            'meta_description' => '',
+            'index_type' => 1,
+            'follow_type' => 1,
+            'sitemap' => 1,
+            'sitemap_prio' => '',
+            'sitemap_changefreq' => '',
+            'canonical' => 0,
+            'canonical_uri' => '',
+        ]);
+        if (!$row->save()) {
+            throw new RuntimeException("Cannot create SEO Suite row for resource {$resourceId}");
+        }
+        $count++;
+    }
+
+    return $count;
 }
 
 function starter_validate_integration($modx, array $integration): array

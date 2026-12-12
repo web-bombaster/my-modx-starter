@@ -32,11 +32,11 @@ MODX Revolution 3.x, Deploy Local (`dl`), Docker, Fenom, ClientConfig, static el
 
 ## ClientConfig
 
-Контакты, соцсети, бренд, SEO, подвал. Не хранить секреты. Не дублировать в TV/чанках. После bootstrap очищать кэш ClientConfig.
+Контакты, соцсети, бренд, подвал. Не хранить секреты. Не дублировать в TV/чанках. После bootstrap очищать кэш ClientConfig.
 
 ## SEO
 
-title/description/OG/canonical/`og:url` на странице; `robots.txt` и `sitemap.xml` — ресурсы; `privacy` — ресурс с `searchable=0`. Публичные URL со слешем, без `.html`/`.php`; HTML-страницы со слешем — `isfolder=1`, `robots`/`sitemap` — `isfolder=0`. `/index.php`, `/index.html` → 301 (`starter:seo-redirects`), регистр → 301 (`site_canonical_case`), `//` Apache схлопывает до rewrite; HTTPS/www и security headers — только прод (`APP_ENV`, `FORCE_HTTPS`, `CANONICAL_HOST`).
+SEO Suite — единственный источник: `{'!SeoSuiteMeta' | snippet}` в head, `[[!SeoSuiteSitemap]]` в sitemap, defaults в `tools/bootstrap/seosuite.php`. Не дублировать SEO в TV/ClientConfig. `robots.txt` и `sitemap.xml` — ресурсы; `privacy` — ресурс с `searchable=0`. Публичные URL со слешем, без `.html`/`.php`; HTML-страницы со слешем — `isfolder=1`, `robots`/`sitemap` — `isfolder=0`. `/index.php`, `/index.html` → 301 (`starter:seo-redirects`), регистр → 301 (`site_canonical_case`), `//` Apache схлопывает до rewrite; HTTPS/www и security headers — только прод (`APP_ENV`, `FORCE_HTTPS`, `CANONICAL_HOST`).
 
 ## Пакеты
 

@@ -1,11 +1,28 @@
 # SEO
 
+## SEO Suite
+
+Единственный источник SEO. В `head`:
+
+```fenom
+{'!SeoSuiteMeta' | snippet}
+```
+
+- title по умолчанию: `[[+pagetitle]] | [[++site_name]]`;
+- description по умолчанию: `[[+description]]`;
+- для страницы SEO-поля (meta title/description, robots, canonical, OG/Twitter) задаются на вкладке SEO Suite в ресурсе;
+- defaults — `tools/bootstrap/seosuite.php` (namespace `seosuite`, применяется только если пакет установлен);
+- bootstrap создаёт записи `SeoSuiteResource` для опубликованных `searchable=1` ресурсов — без них sitemap остаётся пустым;
+- `seosuite.default_media_source=1` нужен для абсолютного URL OG-картинки.
+
+Не дублировать SEO в TV (`og_*`, `seo_noindex`) и ClientConfig (`seo_*`). Сниппеты `site_robots_meta`, `site_og_image`, `site_canonical` из стартера удалены: их роль выполняет SEO Suite.
+
 ## Ресурсы
 
 | Ресурс | Alias | Content type | Особенности |
 |--------|-------|--------------|-------------|
 | robots | `robots` | Text (`text/plain`) | статический текст, закрывает manager/connectors/core |
-| sitemap | `sitemap` | XML (`application/xml`) | `pdoSitemap` с `forceXML=0`, `searchable=0` исключены |
+| sitemap | `sitemap` | XML (`application/xml`) | контент `[[!SeoSuiteSitemap]]` |
 | privacy | `privacy` | HTML (`text/html`) | `searchable=0`, ссылка из форм |
 
 ## URL
@@ -20,18 +37,6 @@
 - HTTPS/www — для прода: `APP_ENV=prod`, `FORCE_HTTPS=1`, `CANONICAL_HOST=example.com`; `patch-htaccess.php` генерирует активные правила (учитывается `X-Forwarded-Proto` за прокси);
 - security headers для прода: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, HSTS, `Options -Indexes` — генерируются `patch-htaccess.php`; динамические страницы дополнительно получают их от плагина `site_security_headers`, если `mod_headers` не включён;
 - трейлинг-слеш обрабатывает MODX (`container_suffix`, `friendly_urls_strict`).
-
-## Шаблоны
-
-- title из `longtitle ?: pagetitle` + бренд;
-- description, canonical и `og:url`;
-- OG (`og:type`, `og:locale`, `og:site_name`, title/description/image) и Twitter `summary_large_image`;
-- meta robots с учётом `seo_noindex_site` и страничного TV; для индексируемых страниц тег можно не выводить;
-- favicon из ClientConfig;
-
-## SEO Suite
-
-Пакет установлен, но базовые шаблоны используют штатные поля ресурса + TV проекта. Не смешивать два подхода: иначе возможны конкурирующие `<title>`/`description`.
 
 ## Проверка
 

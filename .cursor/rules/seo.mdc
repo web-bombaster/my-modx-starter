@@ -1,15 +1,13 @@
 ---
-description: SEO — title/description/OG/canonical/robots/sitemap/privacy
+description: SEO — SEO Suite, robots/sitemap, редиректы
 alwaysApply: false
 ---
 
 # SEO
 
-- title: `longtitle ?: pagetitle` + бренд.
-- description, canonical, `og:url`, OG, Twitter на странице.
-- meta robots: глобальный `seo_noindex_site` + страничный TV.
+- SEO Suite — единственный источник: `{'!SeoSuiteMeta' | snippet}` в head, `[[!SeoSuiteSitemap]]` в sitemap.
+- Не дублировать SEO в TV (`og_*`, `seo_noindex`) и ClientConfig (`seo_*`).
 - `robots.txt` и `sitemap.xml` — ресурсы, не файлы.
 - `/index.php`, `/index.html` → 301 (starter:seo-redirects); регистр → 301 (`site_canonical_case`); `//` Apache схлопывает до rewrite; HTTPS/www и security headers — только прод (`APP_ENV`, `FORCE_HTTPS`, `CANONICAL_HOST`).
 - `privacy` — ресурс, `searchable=0`, ссылка из форм.
 - Публичные URL со слешем, без `.html`/`.php`; HTML-страницы со слешем — `isfolder=1`; `/alias` и `?id=` → 301, `/alias.html` → 404.
-- sitemap: `application/xml`, `pdoSitemap` с `&forceXML=`0``, исключает `searchable=0`.

@@ -325,6 +325,19 @@ pdoResources передаёт TV в tpl с префиксом `tv.`. В Fenom э
 | `dl recreate` падает на `chown ... mysql.sock` | doctor предупредит; остановить контейнеры и удалить `.docker/volume/db/mysql.sock` |
 | Изменения в БД не видны | очистить `core/cache/` или перезапустить bootstrap |
 
+## SEO
+
+Единственный источник — SEO Suite:
+
+```fenom
+{'!SeoSuiteMeta' | snippet}
+```
+
+- title/description defaults — `tools/bootstrap/seosuite.php`;
+- для страницы поля (meta title/description, robots, canonical, OG/Twitter) — вкладка SEO Suite в ресурсе;
+- sitemap — ресурс с контентом `[[!SeoSuiteSitemap]]`; bootstrap создаёт `SeoSuiteResource` для published/searchable ресурсов;
+- SEO-TV (`og_*`, `seo_noindex`) и SEO-поля ClientConfig не заводить.
+
 ## Prune
 
 Удаление из БД того, что уже удалено из файлов, — только явно и с планом.
