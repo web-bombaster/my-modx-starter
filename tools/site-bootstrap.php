@@ -94,6 +94,17 @@ try {
     $integrationFile = __DIR__ . '/bootstrap/integration.php';
     if (is_file($integrationFile)) {
         $integration = require $integrationFile;
+        if (!is_array($integration)) {
+            throw new RuntimeException('integration.php must return an array');
+        }
+
+        $integrationErrors = starter_validate_integration($modx, $integration);
+        if ($integrationErrors) {
+            foreach ($integrationErrors as $integrationError) {
+                fwrite(STDERR, "[site-bootstrap] integration: {$integrationError}\n");
+            }
+            throw new RuntimeException('integration.php has ' . count($integrationErrors) . ' error(s)');
+        }
 
         if (!empty($integration['resources'])) {
             $count = starter_apply_resources($modx, $integration['resources'], $dryRun, $force);

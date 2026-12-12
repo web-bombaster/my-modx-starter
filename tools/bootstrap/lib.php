@@ -599,3 +599,209 @@ function starter_apply_tv_values($modx, array $values, bool $dryRun, bool $force
 
     return $count;
 }
+
+function starter_validate_integration($modx, array $integration): array
+{
+    $errors = [];
+    $resources = $integration['resources'] ?? [];
+    $tvValues = $integration['tv_values'] ?? [];
+    $resourceIds = $integration['resource_ids'] ?? [];
+    $settings = $integration['settings'] ?? [];
+
+    if (!is_array($resources)) {
+        $errors[] = 'resources must be an array';
+        $resources = [];
+    }
+    if (!is_array($tvValues)) {
+        $errors[] = 'tv_values must be an array';
+        $tvValues = [];
+    }
+    if (!is_array($resourceIds)) {
+        $errors[] = 'resource_ids must be an array';
+        $resourceIds = [];
+    }
+    if (!is_array($settings)) {
+        $errors[] = 'settings must be an array';
+        $settings = [];
+    }
+
+    $existingByAlias = [];
+    foreach ($modx->getCollection(\MODX\Revolution\modResource::class, ['deleted' => 0]) as $resource) {
+        $existingByAlias[(string)$resource->get('alias')][] = (int)$resource->get('id');
+    }
+
+    $contentTypes = [];
+    foreach ($modx->getCollection(\MODX\Revolution\modContentType::class) as $contentType) {
+        $contentTypes[(string)$contentType->get('name')] = true;
+    }
+
+    $templates = [];
+    foreach ($modx->getCollection(\MODX\Revolution\modTemplate::class) as $template) {
+        $templates[strtolower((string)$template->get('templatename'))] = true;
+    }
+
+    $tvs = [];
+    foreach ($modx->getCollection(\MODX\Revolution\modTemplateVar::class) as $tv) {
+        $tvs[(string)$tv->get('name')] = (string)$tv->get('type');
+    }
+
+    $integrationAliases = [];
+    $order = [];
+    $position = 0;
+    foreach ($resources as $index => $data) {
+        $currentOrder = $position++;
+        if (!is_array($data)) {
+            $errors[] = "resources[{$index}]: item must be an array";
+            continue;
+        }
+        $alias = trim((string)($data['alias'] ?? ''));
+        if ($alias === '') {
+            $errors[] = "resources[{$index}]: alias is required";
+            continue;
+        }
+        if (isset($integrationAliases[$alias])) {
+            $errors[] = "resources[{$index}] (alias \"{$alias}\"): duplicate alias";
+            continue;
+        }
+        $integrationAliases[$alias] = $data;
+        $order[$alias] = $currentOrder;
+    }
+
+    $exists = static function (string $alias) use ($integrationAliases, $existingByAlias): bool {
+        return isset($integrationAliases[$alias]) || isset($existingByAlias[$alias]);
+    };
+    $ambiguous = static function (string $alias) use ($integrationAliases, $existingByAlias): bool {
+        return !isset($integrationAliases[$alias])
+            && isset($existingByAlias[$alias])
+            && count($existingByAlias[$alias]) > 1;
+    };
+
+    foreach ($resources as $index => $data) {
+        if (!is_array($data)) {
+            continue;
+        }
+        $alias = trim((string)($data['alias'] ?? ''));
+        $label = $alias !== '' ? " (alias \"{$alias}\")" : '';
+
+        if (trim((string)($data['pagetitle'] ?? '')) === '') {
+            $errors[] = "resources[{$index}]{$label}: pagetitle is required";
+        }
+
+        $type = (string)($data['content_type'] ?? '');
+        if (!isset($contentTypes[$type])) {
+            $errors[] = "resources[{$index}]{$label}: content_type \"{$type}\" not found";
+        }
+
+        if (isset($data['template_name']) && trim((string)$data['template_name']) !== '') {
+            $name = strtolower(trim((string)$data['template_name']));
+            if (!isset($templates[$name])) {
+                $errors[] = "resources[{$index}]{$label}: template_name \"{$data['template_name']}\" not found";
+            }
+        }
+
+        if (isset($data['class_key']) && trim((string)$data['class_key']) !== '') {
+            $classKey = ltrim((string)$data['class_key'], '\\');
+            if (!class_exists($classKey) || !is_a($classKey, \MODX\Revolution\modResource::class, true)) {
+                $errors[] = "resources[{$index}]{$label}: class_key \"{$data['class_key']}\" is not a modResource class";
+            }
+        }
+
+        if (isset($data['parent_alias']) && trim((string)$data['parent_alias']) !== '') {
+            $parentAlias = trim((string)$data['parent_alias']);
+            if (!$exists($parentAlias)) {
+                $errors[] = "resources[{$index}]{$label}: parent_alias \"{$parentAlias}\" not found";
+            } elseif (isset($order[$parentAlias], $order[$alias]) && $order[$parentAlias] >= $order[$alias]) {
+                $errors[] = "resources[{$index}]{$label}: parent_alias \"{$parentAlias}\" must be defined before this resource";
+            } elseif ($ambiguous($parentAlias)) {
+                $errors[] = "resources[{$index}]{$label}: parent_alias \"{$parentAlias}\" is ambiguous";
+            }
+        }
+
+        if (isset($data['parent']) && (int)$data['parent'] > 0
+            && !$modx->getObject(\MODX\Revolution\modResource::class, (int)$data['parent'])) {
+            $errors[] = "resources[{$index}]{$label}: parent ID {$data['parent']} not found";
+        }
+
+        if (isset($data['template']) && (int)$data['template'] > 0
+            && !$modx->getObject(\MODX\Revolution\modTemplate::class, (int)$data['template'])) {
+            $errors[] = "resources[{$index}]{$label}: template ID {$data['template']} not found";
+        }
+    }
+
+    foreach ($tvValues as $alias => $values) {
+        $alias = (string)$alias;
+        if ($alias === '') {
+            $errors[] = 'tv_values: resource alias is empty';
+            continue;
+        }
+        if (!$exists($alias)) {
+            $errors[] = "tv_values[\"{$alias}\"]: resource alias not found";
+            continue;
+        }
+        if ($ambiguous($alias)) {
+            $errors[] = "tv_values[\"{$alias}\"]: resource alias is ambiguous";
+            continue;
+        }
+        if (!is_array($values)) {
+            $errors[] = "tv_values[\"{$alias}\"]: must be an array of TV => value";
+            continue;
+        }
+        foreach ($values as $tvName => $value) {
+            $tvName = (string)$tvName;
+            if (!isset($tvs[$tvName])) {
+                $errors[] = "tv_values[\"{$alias}\"][\"{$tvName}\"]: TV not found";
+                continue;
+            }
+            if ($tvs[$tvName] !== 'migx' || $value === '') {
+                continue;
+            }
+            if (!is_string($value)) {
+                $errors[] = "tv_values[\"{$alias}\"][\"{$tvName}\"]: MIGX value must be a JSON string";
+                continue;
+            }
+            $decoded = json_decode($value, true);
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                $errors[] = "tv_values[\"{$alias}\"][\"{$tvName}\"]: invalid MIGX JSON (" . json_last_error_msg() . ')';
+                continue;
+            }
+            if (!is_array($decoded) || !array_is_list($decoded)) {
+                $errors[] = "tv_values[\"{$alias}\"][\"{$tvName}\"]: MIGX value must be a JSON array";
+                continue;
+            }
+            foreach ($decoded as $rowIndex => $row) {
+                if (!is_array($row)) {
+                    $errors[] = "tv_values[\"{$alias}\"][\"{$tvName}\"][{$rowIndex}]: MIGX row must be an object";
+                }
+            }
+        }
+    }
+
+    foreach ($resourceIds as $key => $alias) {
+        $key = (string)$key;
+        $alias = (string)$alias;
+        if ($key === '') {
+            $errors[] = 'resource_ids: key is empty';
+            continue;
+        }
+        if ($alias === '' || !$exists($alias)) {
+            $errors[] = "resource_ids[\"{$key}\"]: resource alias \"{$alias}\" not found";
+            continue;
+        }
+        if ($ambiguous($alias)) {
+            $errors[] = "resource_ids[\"{$key}\"]: resource alias \"{$alias}\" is ambiguous";
+        }
+    }
+
+    foreach ($settings as $key => $value) {
+        $key = (string)$key;
+        if ($key === '') {
+            $errors[] = 'settings: key is empty';
+            continue;
+        }
+        if (!is_scalar($value) && $value !== null) {
+            $errors[] = "settings[\"{$key}\"]: value must be scalar";
+        }
+    }
+
+    return $errors;
+}

@@ -30,7 +30,7 @@
 - повторяемые блоки — MIGX + getImageList;
 - контакты/соцсети/SEO/логотип — ClientConfig;
 - поля и ресурсы — bootstrap-скриптами;
-- контент и TV — `tools/bootstrap/integration.php` (`resources`, `tv_values`, `settings`, `resource_ids`); TV по умолчанию заполняются только если пусты, `--force` перезаписывает;
+- контент и TV — `tools/bootstrap/integration.php` (`resources`, `tv_values`, `settings`, `resource_ids`); TV по умолчанию заполняются только если пусты, `--force` перезаписывает; пример — `tools/bootstrap/integration.example.php`, валидация выполняется до применения;
 - после правок: ./tools/sync-static.sh import, bootstrap, ./tools/verify.sh.
 
 Отклонение от ТЗ — новая версия ТЗ и повторное утверждение.
