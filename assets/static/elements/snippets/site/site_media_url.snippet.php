@@ -16,6 +16,10 @@ if (preg_match('~^(https?:)?//~i', $file) || str_starts_with($file, '/')) {
 }
 
 $docid = (int)$modx->getOption('docid', $scriptProperties, 0);
+if ($docid < 1) {
+    // getImageList sets the "docid" placeholder for its row tpls (including cross-page lists).
+    $docid = (int)$modx->getPlaceholder('docid');
+}
 if ($docid < 1 && is_object($modx->resource)) {
     $docid = (int)$modx->resource->get('id');
 }
@@ -27,5 +31,11 @@ $base = trim((string)$modx->runSnippet('site_resource_media_path', [
     'docid' => $docid,
     'createFolder' => 0,
 ]));
+if ($base === '') {
+    return '';
+}
+if (!preg_match('~^(https?:)?//~i', $base) && !str_starts_with($base, '/')) {
+    $base = '/' . $base;
+}
 
-return $base === '' ? '' : rtrim($base, '/') . '/' . ltrim($file, '/');
+return rtrim($base, '/') . '/' . ltrim($file, '/');

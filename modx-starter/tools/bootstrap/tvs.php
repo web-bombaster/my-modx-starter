@@ -2,9 +2,17 @@
 /**
  * Site TVs. Skeleton stage 5: project TVs are added during integration.
  *
- * Every file/image/MIGX TV must:
- * - use source = resource_media_source_name;
+ * File/image/MIGX TVs that store uploads in the resource folder must:
+ * - use source = resource_media_source_name (resolved to the actual
+ *   ResourceMediaPath media source name from settings);
  * - have description with the "save resource first" warning.
+ * TVs with the Filesystem/default source (source 0) must NOT have this warning.
+ *
+ * Group TVs by page block with 'category' => 'Название блока'. The starter
+ * creates modCategory rows and sets rank for categories and TVs in array order.
+ * Every block (except global header/footer/menu/popup/video modal) must expose
+ * its texts, links and images via TVs; repeated items pulled from another
+ * section are not duplicated here, only the block's own heading/description/link.
  */
 
 require_once __DIR__ . '/lib.php';
@@ -12,15 +20,26 @@ require_once __DIR__ . '/lib.php';
 $warning = 'Перед загрузкой файлов сохраните ресурс хотя бы один раз — папка ресурса создаётся при сохранении.';
 
 return [
+    // 'example_hero_title' => [
+    //     'type' => 'text',
+    //     'caption' => 'Заголовок',
+    //     'category' => 'Hero',
+    //     'templates' => ['Home'],
+    // ],
+
     // 'example_image' => [
     //     'type' => 'image',
+    //     'caption' => 'Фон',
+    //     'category' => 'Hero',
     //     'source' => 'resource_media_source_name',
     //     'description' => $warning,
+    //     'templates' => ['Home'],
     // ],
 
     // 'example_items' => [
     //     'type' => 'migx',
     //     'caption' => 'Повторяемые элементы',
+    //     'category' => 'Блок с элементами',
     //     'source' => 'resource_media_source_name',
     //     'templates' => ['Home'],
     //     'input_properties' => starter_migx_config(

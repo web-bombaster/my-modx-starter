@@ -7,7 +7,8 @@ alwaysApply: false
 
 - `.env` — только вход для bootstrap; runtime читает `resource_media_*`.
 - Источник: `basePath`/`baseUrl` = `[[!site_resource_media_path? &createFolder=`1`]]`.
-- TV типов image/file/MIGX получают `source` по имени и `description` с предупреждением о сохранении ресурса.
+- TV типов image/file/MIGX с источником ResourceMediaPath получают `source` по имени (ключ `resource_media_source_name` резолвится в имя источника), строку в `media_sources_elements` для контекста web (bootstrap) и `description` с предупреждением о сохранении ресурса; у TV с источником Filesystem/default этого предупреждения быть не должно. Без строки в `media_sources_elements` MIGX-поля (`getSource(..., false)`) падают на Filesystem.
+- `site_resource_media_path` берёт docid из `$_REQUEST['id']`, ресурса, плейсхолдера `docid` или `HTTP_REFERER`; реферер декодируется через `html_entity_decode` (`MODX::protect()` превращает `&` в `&amp;`).
 - Без `docid` загрузка блокируется; fallback-папка не создаётся.
 - Плагин `resource_media_cleanup`: delete/duplicate/upload-guard + удаление файлов из fallback на `OnFileManagerUpload`.
 - `RESOURCE_MEDIA_ROOT/.htaccess` запрещает `php/phtml/phar`.

@@ -15,7 +15,10 @@
 
 - класс `modFileMediaSource`;
 - `basePath`/`baseUrl` = `[[!site_resource_media_path? &createFolder=`1`]]`;
-- TV типов `image`, `file`, MIGX получают `source` по имени;
+- TV типов `image`, `file`, MIGX с источником `ResourceMediaPath` получают `source` по имени (`'source' => 'resource_media_source_name'` резолвится в значение настройки `resource_media_source_name`) и `description` с предупреждением «сохраните ресурс…»;
+- в MODX 3.2 связь TV → источник хранится в `media_sources_elements` (по контекстам, кроме `mgr`); bootstrap `starter_apply_tvs()` создаёт/обновляет эти строки, иначе `getSource($context, false)` (используется MIGX) возвращает `null` и поля падают на Filesystem;
+- `site_resource_media_path` определяет `docid` из `$_REQUEST['id']`, `$modx->resource`, плейсхолдера `docid` и `HTTP_REFERER`; реферер предварительно декодируется (`html_entity_decode`), т.к. `MODX::protect()` экранирует `&` в `&amp;`;
+- это предупреждение добавляется **только** к TV с источником `ResourceMediaPath`; у TV с источником Filesystem/default (`source` 0) его быть не должно;
 - глобальный `default_media_source` остаётся `1` (Filesystem).
 
 ## Путь и fallback

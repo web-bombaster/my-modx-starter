@@ -19,7 +19,9 @@ if ($docid < 1 && !empty($_REQUEST['id'])) {
     $docid = (int)$_REQUEST['id'];
 }
 if ($docid < 1 && !empty($_SERVER['HTTP_REFERER'])) {
-    $query = parse_url((string)$_SERVER['HTTP_REFERER'], PHP_URL_QUERY);
+    // MODX::protect() HTML-escapes HTTP_REFERER: '&' becomes '&amp;'.
+    $referer = html_entity_decode((string)$_SERVER['HTTP_REFERER'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $query = parse_url($referer, PHP_URL_QUERY);
     parse_str((string)$query, $params);
     if (!empty($params['id'])) {
         $docid = (int)$params['id'];

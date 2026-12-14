@@ -529,16 +529,26 @@ function starter_migx_config(array $fields, array $columns, string $tabCaption =
 function starter_apply_tvs($modx, array $tvs, bool $dryRun): int
 {
     $count = 0;
+    $categoryCache = [];
+    $categoryRank = 0;
+    $tvRankByCategory = [];
     foreach ($tvs as $name => $data) {
         $source = $data['source'] ?? null;
         $sourceId = 0;
         if (is_int($source) || (is_string($source) && ctype_digit($source))) {
             $sourceId = (int)$source;
         } elseif (is_string($source) && $source !== '') {
+            // Logical key from .env settings: resolve to the real media source name.
+            $sourceName = $source === 'resource_media_source_name'
+                ? (string)$modx->getOption('resource_media_source_name', null, 'ResourceMediaPath')
+                : $source;
             $sourceObject = $modx->getObject(
                 \MODX\Revolution\Sources\modMediaSource::class,
-                ['name' => $source]
+                ['name' => $sourceName]
             );
+            if (!$sourceObject && !$dryRun) {
+                throw new RuntimeException("Media source not found for TV {$name}: {$sourceName}");
+            }
             $sourceId = $sourceObject ? (int)$sourceObject->get('id') : 0;
         }
 
@@ -556,6 +566,29 @@ function starter_apply_tvs($modx, array $tvs, bool $dryRun): int
             $tv->set('name', $name);
         }
 
+        $categoryId = 0;
+        $categoryName = trim((string)($data['category'] ?? ''));
+        if ($categoryName !== '') {
+            if (!isset($categoryCache[$categoryName])) {
+                $category = $modx->getObject(\MODX\Revolution\modCategory::class, ['category' => $categoryName]);
+                if (!$category) {
+                    $category = $modx->newObject(\MODX\Revolution\modCategory::class);
+                    $category->set('category', $categoryName);
+                    $category->set('parent', 0);
+                }
+                $categoryRank++;
+                $category->set('rank', $categoryRank);
+                if (!$category->save()) {
+                    throw new RuntimeException("Cannot save TV category: {$categoryName}");
+                }
+                $categoryCache[$categoryName] = (int)$category->get('id');
+                $tvRankByCategory[$categoryCache[$categoryName]] = 0;
+            }
+            $categoryId = $categoryCache[$categoryName];
+        }
+        $tvRankByCategory[$categoryId] = ($tvRankByCategory[$categoryId] ?? 0) + 1;
+        $tvRank = $tvRankByCategory[$categoryId];
+
         $tv->set('type', (string)($data['type'] ?? 'text'));
         $tv->set('caption', (string)($data['caption'] ?? $name));
         $tv->set('description', (string)($data['description'] ?? ''));
@@ -563,14 +596,14 @@ function starter_apply_tvs($modx, array $tvs, bool $dryRun): int
         $tv->set('default_text', (string)($data['default'] ?? ''));
         $tv->set('input_properties', is_array($data['input_properties'] ?? null) ? $data['input_properties'] : []);
         $tv->set('output_properties', is_array($data['output_properties'] ?? null) ? $data['output_properties'] : []);
-        $tv->set('category', 0);
+        $tv->set('category', $categoryId);
+        $tv->set('rank', $tvRank);
 
         if (!$tv->save()) {
             throw new RuntimeException("Cannot save TV: {$name}");
         }
 
         if (!empty($data['templates']) && is_array($data['templates'])) {
-            $rank = 0;
             foreach ($data['templates'] as $templateName) {
                 $template = $modx->getObject(
                     \MODX\Revolution\modTemplate::class,
@@ -579,7 +612,6 @@ function starter_apply_tvs($modx, array $tvs, bool $dryRun): int
                 if (!$template) {
                     continue;
                 }
-                $rank++;
                 $link = $modx->getObject(\MODX\Revolution\modTemplateVarTemplate::class, [
                     'tmplvarid' => $tv->get('id'),
                     'templateid' => $template->get('id'),
@@ -589,8 +621,34 @@ function starter_apply_tvs($modx, array $tvs, bool $dryRun): int
                     $link->set('tmplvarid', $tv->get('id'));
                     $link->set('templateid', $template->get('id'));
                 }
-                $link->set('rank', $rank);
+                $link->set('rank', $tvRank);
                 $link->save();
+            }
+        }
+
+        // MODX 3.2 stores TV → media source links per context in media_sources_elements.
+        // modElement::getSource($context, false) (used by MIGX) relies on these rows.
+        foreach ($modx->getCollection(\MODX\Revolution\modContext::class) as $context) {
+            $contextKey = (string)$context->get('key');
+            if ($contextKey === 'mgr') {
+                continue;
+            }
+            $sourceElement = $modx->getObject(\MODX\Revolution\Sources\modMediaSourceElement::class, [
+                'object' => $tv->get('id'),
+                'object_class' => $tv->_class,
+                'context_key' => $contextKey,
+            ]);
+            if ($sourceId > 0) {
+                if (!$sourceElement) {
+                    $sourceElement = $modx->newObject(\MODX\Revolution\Sources\modMediaSourceElement::class);
+                    $sourceElement->set('object', $tv->get('id'));
+                    $sourceElement->set('object_class', $tv->_class);
+                    $sourceElement->set('context_key', $contextKey);
+                }
+                $sourceElement->set('source', $sourceId);
+                $sourceElement->save();
+            } elseif ($sourceElement) {
+                $sourceElement->remove();
             }
         }
 
