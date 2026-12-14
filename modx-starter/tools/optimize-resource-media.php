@@ -54,7 +54,7 @@ foreach (array_slice($argv, 1) as $arg) {
     } elseif ($arg === '--keep-original') {
         $cliOverrides['keep_original'] = '1';
     } elseif ($arg === '--help' || $arg === '-h') {
-        echo "Usage: php modx-starter/tools/optimize-resource-media.php [--dry-run] [--max-width=1200] [--max-height=1200] [--quality=92] [--keep-original]\n";
+        echo "Usage: php modx-starter/tools/optimize-resource-media.php [--dry-run] [--max-width=1400] [--max-height=1400] [--quality=92] [--keep-original]\n";
         exit(0);
     } else {
         fwrite(STDERR, "optimize-resource-media: unknown argument {$arg}\n");
