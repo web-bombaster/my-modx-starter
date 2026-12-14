@@ -1,0 +1,13 @@
+---
+description: Даты ресурсов — штатные поля publishedon/pub_date и форматирование в чанке
+alwaysApply: true
+---
+
+# Даты ресурсов
+
+- Для даты публикации использовать штатное поле ресурса `publishedon`, для плановой/событийной даты — `pub_date`. Не создавать TV «Дата», «Дата ISO» и т. п. (в том числе `post_date`, `post_date_iso`).
+- Форматировать дату в чанке/шаблоне: сниппет `site_date` (`format`: `long` — «3 августа 2022», `iso` — `2022-08-03`, `short` — `03.08.2022`, `datetime` — `03.08.2022 12:00`) или Fenom-модификаторы `date`/`dateFormat`.
+- Для `<time datetime="...">` — ISO `Y-m-d`; для видимого текста — нужный локализованный формат.
+- Сортировка и фильтрация списков по дате — `sortby => 'publishedon'` (или `pub_date`).
+- Исключение: даты/годы внутри повторяемых MIGX-блоков (например, таймлайн) — обычные поля MIGX, а не `publishedon`.
+- Для bootstrap-ресурсов `publishedon` задаётся в `integration.php` (`'publishedon' => timestamp`); `starter_apply_resources()` поддерживает это поле.

@@ -13,6 +13,10 @@
  * Every block (except global header/footer/menu/popup/video modal) must expose
  * its texts, links and images via TVs; repeated items pulled from another
  * section are not duplicated here, only the block's own heading/description/link.
+ *
+ * Do not create date TVs (e.g. post_date/post_date_iso): use the resource
+ * fields publishedon/pub_date and format them in the chunk with the site_date
+ * snippet (format: long/iso/short/datetime).
  */
 
 require_once __DIR__ . '/lib.php';

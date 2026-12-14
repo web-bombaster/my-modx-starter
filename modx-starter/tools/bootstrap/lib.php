@@ -821,6 +821,9 @@ function starter_apply_resources($modx, array $resources, bool $dryRun, bool $fo
         $resource->set('longtitle', (string)($data['longtitle'] ?? ''));
         $resource->set('description', (string)($data['description'] ?? ''));
         $resource->set('introtext', (string)($data['introtext'] ?? ''));
+        if (array_key_exists('publishedon', $data)) {
+            $resource->set('publishedon', (int)$data['publishedon']);
+        }
         $resource->set('alias', $alias);
         $resource->set('parent', $parent);
         $resource->set('template', $templateId);

@@ -25,6 +25,7 @@ MODX Revolution 3.x, Deploy Local (`dl`), Docker, Fenom, ClientConfig, static el
 - все блоки страницы (кроме сквозных: шапка/topbar, подвал, мобильное меню, попап, модалка видео) настраиваются через TV; тексты, надзаголовки, описания, подписи кнопок, ссылки (текст и URL), изображения и alt редактируются через TV;
 - TV группируются по блокам через `'category' => 'Название блока'` в `tvs.php`; `starter_apply_tvs()` создаёт `modCategory` и выставляет `rank` группам и TV;
 - повторяющиеся элементы из другого раздела (последние новости, программы, партнёры, награды) не дублируются в TV страницы — только заголовок/описание/ссылка/кнопка блока; повторяемые элементы самого блока — MIGX-TV в его категории;
+- даты ресурсов — только штатные поля `publishedon` (публикация) или `pub_date` (плановая), без TV «дата/дата ISO»; формат вывода задаётся в чанке (сниппет `site_date` с `format` `long`/`iso`/`short`/`datetime`), сортировка — `sortby => 'publishedon'`;
 - файловые и изображенческие поля — TV с источником `ResourceMediaPath` (папка ресурса; предупреждение в `description` только у TV с этим источником, а не с Filesystem/default);
 - клиентские данные — ClientConfig;
 - проектный контент — `modx-starter/tools/bootstrap/integration.php` (`resources`, `tv_values`, `settings`, `resource_ids`), применяется `site-bootstrap.php`; по умолчанию TV-значения заполняются только если пусты, `--force` — перезаписывает; пример — `modx-starter/tools/bootstrap/integration.example.php`, валидация выполняется до применения.
