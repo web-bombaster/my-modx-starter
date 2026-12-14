@@ -43,7 +43,7 @@ return [
     'send_powered_by_header' => '0',
 
     // 7.3 Загрузка файлов
-    'upload_maxsize' => '6291456',
+    'upload_maxsize' => '26214400',
     'upload_translit' => '1',
     // upload_files не переопределяем: остаётся значение MODX по умолчанию (без php/tpl).
 

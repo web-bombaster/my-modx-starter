@@ -83,6 +83,7 @@ function starter_media_settings(): array
 {
     return [
         'resource_media_source_name' => starter_env('RESOURCE_MEDIA_SOURCE_NAME', 'ResourceMediaPath'),
+        'resource_media_original_source_name' => starter_env('RESOURCE_MEDIA_ORIGINAL_SOURCE_NAME', 'ResourceMediaPathOriginal'),
         'resource_media_root' => starter_env('RESOURCE_MEDIA_ROOT', 'assets/resourcefiles/'),
         'resource_media_path' => starter_env('RESOURCE_MEDIA_PATH', 'assets/resourcefiles/{id}/'),
         'resource_media_fallback' => starter_env('RESOURCE_MEDIA_FALLBACK', 'assets/resourcefiles/_no-docid/'),
@@ -113,6 +114,13 @@ function starter_validate_media_settings(array $values): array
     if ($sourceName === '') {
         throw new RuntimeException('resource_media_source_name must not be empty');
     }
+    $originalSourceName = trim((string)($values['resource_media_original_source_name'] ?? 'ResourceMediaPathOriginal'));
+    if ($originalSourceName === '') {
+        throw new RuntimeException('resource_media_original_source_name must not be empty');
+    }
+    if ($originalSourceName === $sourceName) {
+        throw new RuntimeException('resource_media_original_source_name must differ from resource_media_source_name');
+    }
 
     $root = starter_rel_path((string)($values['resource_media_root'] ?? ''));
     $path = starter_rel_path((string)($values['resource_media_path'] ?? ''));
@@ -133,6 +141,7 @@ function starter_validate_media_settings(array $values): array
 
     return [
         'resource_media_source_name' => $sourceName,
+        'resource_media_original_source_name' => $originalSourceName,
         'resource_media_root' => $root,
         'resource_media_path' => $path,
         'resource_media_fallback' => $fallback,
@@ -263,58 +272,98 @@ function starter_apply_content_types($modx, array $types, bool $dryRun): int
 function starter_apply_media_sources($modx, array $config, string $projectRoot, bool $dryRun): int
 {
     $values = starter_validate_media_settings($config['settings'] ?? []);
-    $sourceData = $config['source'] ?? [];
     starter_ensure_media_root($projectRoot, $values['resource_media_root'], $dryRun);
 
     $count = starter_apply_settings($modx, $values, $dryRun);
 
-    $name = (string)$sourceData['name'];
-    $pathTpl = (string)$sourceData['basePath'];
-
-    $source = $modx->getObject(\MODX\Revolution\Sources\modMediaSource::class, ['name' => $name]);
-    if (!$source && $dryRun) {
-        echo "[dry-run] create media source {$name}\n";
-        return $count + 1;
-    }
-    if (!$source) {
-        $source = $modx->newObject(\MODX\Revolution\Sources\modFileMediaSource::class);
+    $sources = $config['sources'] ?? [];
+    if (!is_array($sources) || $sources === []) {
+        $sources = !empty($config['source']) && is_array($config['source']) ? [$config['source']] : [];
     }
 
-    if ($dryRun) {
-        echo "[dry-run] update media source {$name}\n";
-        return $count + 1;
+    $applied = 0;
+    foreach ($sources as $sourceData) {
+        if (!is_array($sourceData) || empty($sourceData['name'])) {
+            continue;
+        }
+        $name = (string)$sourceData['name'];
+        $pathTpl = (string)($sourceData['basePath'] ?? '[[!site_resource_media_path? &createFolder=`1`]]');
+
+        $source = $modx->getObject(\MODX\Revolution\Sources\modMediaSource::class, ['name' => $name]);
+        if (!$source && $dryRun) {
+            echo "[dry-run] create media source {$name}\n";
+            $applied++;
+            continue;
+        }
+        if (!$source) {
+            $source = $modx->newObject(\MODX\Revolution\Sources\modFileMediaSource::class);
+        }
+
+        if ($dryRun) {
+            echo "[dry-run] update media source {$name}\n";
+            $applied++;
+            continue;
+        }
+
+        $source->fromArray([
+            'name' => $name,
+            'description' => (string)($sourceData['description'] ?? ''),
+            'class_key' => \MODX\Revolution\Sources\modFileMediaSource::class,
+            'is_stream' => 1,
+        ]);
+
+        $properties = [
+            'basePath' => [
+                'name' => 'basePath',
+                'desc' => 'prop_file.basePath_desc',
+                'type' => 'textfield',
+                'options' => [],
+                'value' => $pathTpl,
+                'lexicon' => 'core:source',
+            ],
+            'baseUrl' => [
+                'name' => 'baseUrl',
+                'desc' => 'prop_file.baseUrl_desc',
+                'type' => 'textfield',
+                'options' => [],
+                'value' => $pathTpl,
+                'lexicon' => 'core:source',
+            ],
+        ];
+
+        if (!empty($sourceData['properties']) && is_array($sourceData['properties'])) {
+            foreach ($sourceData['properties'] as $propertyKey => $propertyData) {
+                if (is_array($propertyData)) {
+                    $properties[$propertyKey] = array_merge([
+                        'name' => $propertyKey,
+                        'desc' => '',
+                        'type' => 'textfield',
+                        'options' => [],
+                        'value' => '',
+                        'lexicon' => '',
+                    ], $propertyData);
+                } else {
+                    $properties[$propertyKey] = [
+                        'name' => $propertyKey,
+                        'desc' => '',
+                        'type' => 'textfield',
+                        'options' => [],
+                        'value' => (string)$propertyData,
+                        'lexicon' => '',
+                    ];
+                }
+            }
+        }
+
+        $source->set('properties', $properties);
+
+        if (!$source->save()) {
+            throw new RuntimeException("Cannot save media source: {$name}");
+        }
+        $applied++;
     }
 
-    $source->fromArray([
-        'name' => $name,
-        'description' => (string)($sourceData['description'] ?? ''),
-        'class_key' => \MODX\Revolution\Sources\modFileMediaSource::class,
-        'is_stream' => 1,
-    ]);
-    $source->set('properties', [
-        'basePath' => [
-            'name' => 'basePath',
-            'desc' => 'prop_file.basePath_desc',
-            'type' => 'textfield',
-            'options' => [],
-            'value' => $pathTpl,
-            'lexicon' => 'core:source',
-        ],
-        'baseUrl' => [
-            'name' => 'baseUrl',
-            'desc' => 'prop_file.baseUrl_desc',
-            'type' => 'textfield',
-            'options' => [],
-            'value' => $pathTpl,
-            'lexicon' => 'core:source',
-        ],
-    ]);
-
-    if (!$source->save()) {
-        throw new RuntimeException("Cannot save media source: {$name}");
-    }
-
-    return $count + 1;
+    return $count + $applied;
 }
 
 function starter_clientconfig_xtype(string $xtype): string
@@ -539,9 +588,11 @@ function starter_apply_tvs($modx, array $tvs, bool $dryRun): int
             $sourceId = (int)$source;
         } elseif (is_string($source) && $source !== '') {
             // Logical key from .env settings: resolve to the real media source name.
-            $sourceName = $source === 'resource_media_source_name'
-                ? (string)$modx->getOption('resource_media_source_name', null, 'ResourceMediaPath')
-                : $source;
+            $sourceName = match ($source) {
+                'resource_media_source_name' => (string)$modx->getOption('resource_media_source_name', null, 'ResourceMediaPath'),
+                'resource_media_original_source_name' => (string)$modx->getOption('resource_media_original_source_name', null, 'ResourceMediaPathOriginal'),
+                default => $source,
+            };
             $sourceObject = $modx->getObject(
                 \MODX\Revolution\Sources\modMediaSource::class,
                 ['name' => $sourceName]

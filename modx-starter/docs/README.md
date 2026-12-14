@@ -9,6 +9,7 @@
 5. [`fenom.md`](fenom.md), [`clientconfig.md`](clientconfig.md), [`seo.md`](seo.md) — разработка шаблонов.
 6. [`integration-recipes.md`](integration-recipes.md) — готовые паттерны интеграции.
 7. [`deploy.md`](deploy.md), [`troubleshooting.md`](troubleshooting.md) — эксплуатация.
-8. [`packages.md`](packages.md), [`static-elements.md`](static-elements.md), [`ai/`](ai/) — справочники.
+8. [`image-optimization.md`](image-optimization.md) — WebP-оптимизация ResourceMediaPath и второй источник.
+9. [`packages.md`](packages.md), [`static-elements.md`](static-elements.md), [`ai/`](ai/) — справочники.
 
 Полное ТЗ — [`decisions/tz.md`](decisions/tz.md). Индекс обновляется при добавлении документа.

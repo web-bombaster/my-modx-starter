@@ -1,0 +1,14 @@
+---
+description: Оптимизация изображений ResourceMediaPath — WebP, лимиты, второй источник, нормализация
+alwaysApply: false
+---
+
+# Оптимизация изображений
+
+- Источник `ResourceMediaPath` оптимизирует загружаемые изображения через свойства: `optimize` (1/0), `max_width` (1200), `max_height` (1200), `quality` (90–95), `format` (`webp`), `keep_original` (0/1). Настройки задаются в `modx-starter/tools/bootstrap/media-sources.php`, плагин читает их у источника.
+- Плагин `resource_media_image_optimize` (`OnFileManagerUpload`, `OnDocFormSave`) конвертирует `jpg/jpeg/png/webp` в WebP, уменьшает до лимитов, сохраняет прозрачность, удаляет оригинал при `keep_original=0` и нормализует значения image/MIGX-TV `*.jpg|png` → `*.webp`, если файл существует. GIF/SVG не трогаются.
+- Окружение проверяется до конвертации: нужен Imagick с WebP или GD с WebP. Если драйвера нет — bootstrap выставляет `optimize=0`, плагин пропускает загрузку и отключает `optimize` у источника, оригиналы сохраняются.
+- Второй источник `ResourceMediaPathOriginal` использует тот же путь `site_resource_media_path`, но `optimize=0` со стандартными настройками (1200/1800 лимиты можно менять в свойствах источника). Для отдельного TV/MIGX-поля источник выбирается в `tvs.php`: `'source' => 'resource_media_original_source_name'` (или имя источника); `resource_media_original_source_name` — системная настройка/`.env`.
+- Массовая обработка существующих файлов: `dl exec "php modx-starter/tools/optimize-resource-media.php --dry-run"`, затем без `--dry-run`; скрипт обновляет TV и MIGX-значения.
+- `upload_maxsize` в `settings.php` — 25 МБ (26214400); на хостинге также проверить PHP `upload_max_filesize`/`post_max_size`.
+- pThumb (phpThumb 2.3.3) поддерживает WebP-вход/выход при GD с WebP или Imagick; для WebP-вывода используется опция `f=webp`. Responsive-версии — отдельный этап.

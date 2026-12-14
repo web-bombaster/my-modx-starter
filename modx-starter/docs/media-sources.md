@@ -20,6 +20,7 @@
 - `site_resource_media_path` определяет `docid` из `$_REQUEST['id']`, `$modx->resource`, плейсхолдера `docid` и `HTTP_REFERER`; реферер предварительно декодируется (`html_entity_decode`), т.к. `MODX::protect()` экранирует `&` в `&amp;`;
 - это предупреждение добавляется **только** к TV с источником `ResourceMediaPath`; у TV с источником Filesystem/default (`source` 0) его быть не должно;
 - глобальный `default_media_source` остаётся `1` (Filesystem).
+- оптимизация изображений и второй источник `ResourceMediaPathOriginal` — см. [image-optimization.md](image-optimization.md).
 
 ## Путь и fallback
 

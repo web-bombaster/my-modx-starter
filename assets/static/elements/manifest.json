@@ -93,16 +93,23 @@
         "OnFileManagerUpload"
       ]
     },
-    "site_redirect_canonical": {
+    "resource_media_image_optimize": {
       "category": "Плагины",
       "events": [
-        "OnWebPageInit"
+        "OnFileManagerUpload",
+        "OnDocFormSave"
       ]
     },
     "site_canonical_case": {
       "category": "Плагины",
       "events": [
         "OnWebPagePrerender"
+      ]
+    },
+    "site_redirect_canonical": {
+      "category": "Плагины",
+      "events": [
+        "OnWebPageInit"
       ]
     },
     "site_security_headers": {
