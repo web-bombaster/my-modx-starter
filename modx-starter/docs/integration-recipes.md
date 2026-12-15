@@ -168,13 +168,13 @@ $migx = static fn(array $rows): string => json_encode($rows, JSON_UNESCAPED_UNIC
 <img src="{'site_media_url' | snippet : ['file' => $image, 'docid' => $_modx->resource.id]}" alt="">
 ```
 
-Превью через pThumb:
+Превью через pThumb (в чанках все изображения — через `site_image` с размерами под контейнер: `w` + `h` + `zc=1` для `object-fit: cover`, только `w` или `h` для `contain`; в `href` галерей — оригинал через `site_media_url`):
 
 ```fenom
-<img src="{'site_image' | snippet : ['file' => $tv.hero_image, 'w' => 600, 'h' => 400, 'zc' => 1]}" alt="">
+<img src="{'site_image' | snippet : ['file' => $tv.hero_image, 'w' => 880, 'h' => 1100, 'zc' => 1]}" alt="">
 ```
 
-`site_image` возвращает оригинал, если pThumb не установлен, URL внешний или опции не заданы.
+`site_image` возвращает оригинал, если pThumb не установлен, URL внешний или опции не заданы. Формат вывода наследуется от исходника (WebP → WebP), опцию `f` можно переопределить.
 
 ## `site_lines`
 

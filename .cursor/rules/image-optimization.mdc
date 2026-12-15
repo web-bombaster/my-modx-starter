@@ -12,3 +12,4 @@ alwaysApply: false
 - Массовая обработка существующих файлов: `dl exec "php modx-starter/tools/optimize-resource-media.php --dry-run"`, затем без `--dry-run`; скрипт обновляет TV и MIGX-значения.
 - `upload_maxsize` в `settings.php` — 25 МБ (26214400); на хостинге также проверить PHP `upload_max_filesize`/`post_max_size`.
 - pThumb (phpThumb 2.3.3) поддерживает WebP-вход/выход при GD с WebP или Imagick; для WebP-вывода используется опция `f=webp`. Responsive-версии — отдельный этап.
+- В чанках изображения выводятся через `site_image` (pThumb) с размерами под CSS-контейнер (обычно 2x для retina): для `object-fit: cover` — `w` + `h` + `zc=1`; для `contain` — только `w` или только `h` (иначе пропорции искажаются); `href` галерей/лайтбоксов — оригинал через `site_media_url`. Формат вывода наследуется от исходника (WebP → WebP).

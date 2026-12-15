@@ -8,6 +8,7 @@
 - Шаблоны и чанки — Fenom; исключение — чанк формы FormIt (`[[!+fi.*]]`).
 - Клиентские данные — только ClientConfig; не дублировать в TV и чанках.
 - Файлы ресурса — источник `ResourceMediaPath`; TV получают его по имени, путь — из `resource_media_*`.
+- Изображения в чанках — `site_image` (pThumb) с размерами под контейнер: `zc=1` + `w`/`h` для cover, одна сторона для contain; в `href` галерей — оригинал.
 - TV и поля создаются bootstrap-скриптами, а не руками в manager.
 - Перед интеграцией вёрстки нужно утверждённое ТЗ (`modx-starter/docs/tz-integration.md`, статус `approved`).
 - Не коммитить `.env`, `core/config/*.inc.php`, `core/cache/`, `setup/`, дампы.
