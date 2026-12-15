@@ -13,3 +13,4 @@ alwaysApply: false
 - Соцсети: MIGX-TV `socials` (`icon` image + источник `SiteIcons` с требованиями в description, `title` aria-label, `url`), порядок строк = порядок вывода, вывод через `site_icon` инлайном.
 - ClientConfig при переходе: `clientconfig.php` возвращает `[]`, старые строки `clientconfig_*` удаляются; не дублировать ключи.
 - Подробно — `modx-starter/docs/site-settings.md`.
+- Email отправителя писем: TV `form_email_from` в группе «Настройки — Формы» (в description — формат и пример); по умолчанию `info@<домен сайта>` от `site_url`/`HTTP_HOST`, кириллический домен через `idn_to_ascii()`; передавать в FetchIt/FormIt `emailFrom` через сниппет `site_email_from` (валидация + punycode + fallback), не полагаться на `emailsender`/поле формы `email`.

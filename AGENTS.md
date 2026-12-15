@@ -9,6 +9,7 @@
 - Настройки сайта — единое место: служебный ресурс «Настройки сайта» (TV-группы) + кэширующий `site_settings`; ClientConfig — только для простых плоских полей, не дублировать; соцсети — MIGX + `site_icon` (`modx-starter/docs/site-settings.md`).
 - Файлы ресурса — источник `ResourceMediaPath`; TV получают его по имени, путь — из `resource_media_*`.
 - Иконки блоков — SVG в `assets/icons/ui/`, источник `SiteIcons`, MIGX-поле `image` с требованиями в description, вывод инлайном через `site_icon` (`modx-starter/docs/icons.md`).
+- Валидация форм — русские сообщения, имя 2–80, полный телефон (`site_validate_phone`/`site_format_phone`), маска с сохранением каретки (`modx-starter/docs/integration-recipes.md`, `.cursor/rules/forms.mdc`).
 - Изображения в чанках — `site_image` (pThumb) с размерами под контейнер: `zc=1` + `w`/`h` для cover, одна сторона для contain; в `href` галерей — оригинал.
 - TV и поля создаются bootstrap-скриптами, а не руками в manager.
 - Перед интеграцией вёрстки нужно утверждённое ТЗ (`modx-starter/docs/tz-integration.md`, статус `approved`).

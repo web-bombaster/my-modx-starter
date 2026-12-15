@@ -1,0 +1,15 @@
+---
+description: Формы — валидация, русские сообщения, маска телефона, ошибки и скролл
+alwaysApply: false
+---
+
+# Формы: валидация и UX
+
+- Все сообщения валидации — на русском: задавать `validationErrorMessage` и сообщения полей (`field.vTextRequired`, `field.vTextMinLength`, `field.vTextMaxLength`, `field.vTextRegexp`) в свойствах FetchIt/FormIt. Английский default FormIt не оставлять.
+- Имя: `name:required:minLength=2:maxLength=80` + `'use_multibyte' => 1` (кириллица считается по символам), сообщения «Имя должно содержать не меньше двух символов.» / «Имя должно содержать до 80 символов.».
+- Телефон: `phone:required:site_validate_phone`, `'customValidators' => 'site_validate_phone'`; валидатор требует полный российский номер (11 цифр с 7; принимает `+7`, `8`, 10 цифр без кода и нормализует); неполный номер — ошибка «Укажите номер телефона полностью в формате +7 (XXX) XXX-XX-XX.»
+- В `emailTpl` телефон выводить через `site_format_phone` (Fenom `$_pls.phone ?: $phone`), а не сырым вводом.
+- Клиентская маска телефона не должна сбрасывать курсор в конец: сохранять позицию по количеству цифр левее курсора и восстанавливать `setSelectionRange`; учитывать автопрефикс `+7`.
+- Ошибки полей показывать для `.field.is-invalid .field__error` и `.checkbox.is-invalid .field__error { display: block }`; у чекбокса текст и ошибка лежат в `.checkbox__content` справа от `.checkbox__box`, без `flex-wrap` на `.checkbox`.
+- Скролл формы — кастомный тонкий скроллбар (`scrollbar-width: thin`, `scrollbar-color`, `::-webkit-scrollbar` 6px, прозрачный трек, скруглённый thumb).
+- Подробно — `modx-starter/docs/integration-recipes.md` (раздел «Формы FormIt»).

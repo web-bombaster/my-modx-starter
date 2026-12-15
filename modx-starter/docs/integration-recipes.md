@@ -276,6 +276,52 @@ FormIt 5.x не рендерит форму сам: он обрабатывае�
 
 `form_email_to` и `form_subject` — ClientConfig группы «Формы». В локальном окружении письма приходят в MailHog.
 
+### Валидация, русские сообщения и маска телефона
+
+Правила валидации и сообщения задаются свойствами FetchIt/FormIt, а не только глобальными настройками:
+
+```fenom
+{'!FetchIt' | snippet : [
+    'form' => 'form_popup',
+    'snippet' => 'FormIt',
+    'hooks' => 'spam,email',
+    'validate' => 'name:required:minLength=2:maxLength=80,phone:required:site_validate_phone,consent:required,website:blank',
+    'customValidators' => 'site_validate_phone',
+    'use_multibyte' => 1,
+    'validationErrorMessage' => 'Проверьте правильность заполнения полей.',
+    'name.vTextRequired' => 'Укажите имя.',
+    'name.vTextMinLength' => 'Имя должно содержать не меньше двух символов.',
+    'name.vTextMaxLength' => 'Имя должно содержать до 80 символов.',
+    'phone.vTextRequired' => 'Укажите телефон.',
+    'consent.vTextRequired' => 'Подтвердите согласие на обработку персональных данных.',
+]}
+```
+
+- `validationErrorMessage` обязательно переопределять — иначе FormIt выведет английское «A form validation error occurred…».
+- Сообщения по полям задаются ключами `field.vTextRequired`, `field.vTextMinLength`, `field.vTextMaxLength`, `field.vTextRegexp` (и т. п.) в свойствах сниппета.
+- Для `minLength`/`maxLength` с кириллицей включайте `'use_multibyte' => 1`, иначе длина считается в байтах.
+- **Телефон:** `site_validate_phone` (готовый сниппет стартера) требует полный российский номер: принимает `+7 (XXX) XXX-XX-XX`, `8XXXXXXXXXX`, `7XXXXXXXXXX` или 10 цифр без кода страны (нормализует к 11 цифрам с `7`); неполные номера отклоняются с сообщением «Укажите номер телефона полностью в формате +7 (XXX) XXX-XX-XX.». Подключается через `'customValidators' => 'site_validate_phone'` и `phone:required:site_validate_phone`.
+- **Телефон в письме:** форматируйте через `site_format_phone`, чтобы нормализовать значение даже при отправке без JS:
+
+```fenom
+<p><strong>Телефон:</strong> {'site_format_phone' | snippet : ['value' => $_pls.phone ?: $phone]}</p>
+```
+
+- **Клиентская маска:** не переписывайте `input.value` без восстановления каретки — иначе курсор улетает в конец и нельзя удалить несколько символов подряд. Считайте количество цифр левее курсора в старом значении, форматируйте строку и ставьте курсор после того же числа цифр через `setSelectionRange`. Учитывайте автодобавление `+7` (если в старом значении нет первой `7`/`8`, к числу цифр до курсора прибавляется 1). Для пустого поля курсор ставится в конец.
+- **Ошибки полей и чекбокса:** CSS должен показывать `.field__error` не только у `.field.is-invalid`, но и у `.checkbox.is-invalid`:
+
+```css
+.field__error { display: none; }
+.field.is-invalid .field__error,
+.checkbox.is-invalid .field__error { display: block; }
+
+.checkbox { display: flex; align-items: flex-start; gap: 10px; }
+.checkbox__content { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+```
+
+В разметке чекбокса описание и `.field__error` оборачиваются в `.checkbox__content` справа от `.checkbox__box`; не ставьте `flex-wrap: wrap` на сам `.checkbox`, иначе длинный текст уедет под чекбокс.
+- **Скролл формы:** для прокручиваемой области формы задавайте аккуратный тонкий скроллбар (`scrollbar-width: thin`, `scrollbar-color`, `::-webkit-scrollbar { width: 6px }`, прозрачный трек, скруглённый полупрозрачный thumb).
+
 ## `$_pls['tv.*']` в pdoResources
 
 pdoResources передаёт TV в tpl с префиксом `tv.`. В Fenom это не `{$service_image}` и не `{$tv.service_image}`, а:

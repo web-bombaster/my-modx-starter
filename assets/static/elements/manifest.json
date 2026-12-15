@@ -68,6 +68,12 @@
     "site_date": {
       "category": "Сайт"
     },
+    "site_email_from": {
+      "category": "Сайт"
+    },
+    "site_format_phone": {
+      "category": "Сайт"
+    },
     "site_icon": {
       "category": "Сайт"
     },
@@ -84,6 +90,9 @@
       "category": "Сайт"
     },
     "site_settings": {
+      "category": "Сайт"
+    },
+    "site_validate_phone": {
       "category": "Сайт"
     },
     "site_video_poster": {

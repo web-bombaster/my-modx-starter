@@ -20,6 +20,7 @@ MODX Revolution 3.x, Deploy Local (`dl`), Docker, Fenom, ClientConfig, static el
 - хлебные крошки — `pdoCrumbs` + tpl-чанки (разметка проекта);
 - готовые паттерны — `modx-starter/docs/integration-recipes.md`;
 - формы — FormIt/FetchIt;
+- валидация форм: русские сообщения через `validationErrorMessage` и `field.vText*`; имя 2–80 с `use_multibyte=1`; телефон — полный российский номер через `site_validate_phone`, формат в письме — `site_format_phone`; маска на JS сохраняет каретку; ошибка чекбокса показывается через `.checkbox.is-invalid .field__error`; см. `docs/integration-recipes.md`;
 - повторяемые блоки — MIGX + `getImageList`;
 - простые поля — TV;
 - все блоки страницы (кроме сквозных: шапка/topbar, подвал, мобильное меню, попап, модалка видео) настраиваются через TV; тексты, надзаголовки, описания, подписи кнопок, ссылки (текст и URL), изображения и alt редактируются через TV;

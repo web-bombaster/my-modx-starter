@@ -55,3 +55,58 @@ TV `socials` (MIGX, источник `SiteIcons`): поля `icon` (`image`, о�
 ```
 
 Порядок строк в MIGX = порядок вывода в блоках; добавить/удалить/поменять соцсеть можно без правки кода и без отдельных полей ClientConfig.
+
+## Email отправителя писем сайта (From)
+
+Для писем с форм нужен отдельный адрес отправителя, не привязанный к `emailsender` (почте администратора):
+
+1. В `tvs.php` в группе настроек «Настройки — Формы» (шаблон `Settings`) добавить TV `form_email_from`:
+
+```php
+'form_email_from' => [
+    'type' => 'text',
+    'caption' => 'Email отправителя писем сайта',
+    'description' => 'Адрес в заголовке From для исходящих писем с сайта. По умолчанию генерируется info@<домен сайта> (например, info@example.com). Можно указать кириллический домен (info@медведи.рф) — при отправке он будет преобразован в punycode.',
+    'category' => 'Настройки — Формы',
+    'templates' => $settingsTemplates,
+],
+```
+
+2. Значение по умолчанию генерируется в `integration.php` от домена сайта: `site_url` → host, для кириллицы — `idn_to_ascii()` (например, `info@example.com` или `info@xn--...`). Если поле пустое или некорректное, сниппет `site_email_from` так же сгенерирует `info@<домен сайта>` как fallback.
+
+```php
+$settingsDomain = '';
+if (isset($modx) && is_object($modx)) {
+    $settingsDomain = (string)parse_url((string)$modx->getOption('site_url', null, ''), PHP_URL_HOST);
+}
+if ($settingsDomain === '') {
+    $settingsDomain = trim((string)starter_env('HTTP_HOST', ''));
+}
+if ($settingsDomain !== '' && function_exists('idn_to_ascii')) {
+    $settingsDomain = idn_to_ascii($settingsDomain, IDNA_DEFAULT, INTL_IDNA_VARIANT_UTS46) ?: $settingsDomain;
+}
+$defaultFromEmail = $settingsDomain !== '' ? 'info@' . $settingsDomain : '';
+```
+
+3. Вывод в форме через сниппет `site_email_from` (он же нормализует домен в punycode и валидирует адрес), передавать в `emailFrom` FetchIt/FormIt:
+
+```fenom
+{set $form_email_from = 'site_email_from' | snippet}
+{'!FetchIt' | snippet : [
+    'form' => 'form_popup',
+    'snippet' => 'FormIt',
+    'hooks' => 'spam,email',
+    'emailTo' => $form_email_to,
+    'emailFrom' => $form_email_from,
+    'emailSubject' => $_modx->config.form_subject,
+    'emailTpl' => 'tpl_email_request',
+    'validate' => 'name:required,phone:required,consent:required,website:blank',
+]}
+```
+
+- FormIt по умолчанию берёт `From` из поля формы `email` или `emailsender`; поэтому `emailFrom` нужно передавать явно.
+- `emailFromName` по умолчанию берётся из `site_name`; при необходимости передать `'emailFromName' => $_modx->config.brand_name`.
+- Если в форме есть поле посетителя `email`, FormIt автоматически ставит его в `Reply-To`; если такого поля нет — `Reply-To` совпадает с `emailFrom`.
+
+Примечание: для кириллического домена в формате почты при отправке используется punycode-форма (`info@xn--...`), так как не все почтовые серверы принимают Unicode в заголовках; в настройке можно хранить привычный `info@медведи.рф`.
+
