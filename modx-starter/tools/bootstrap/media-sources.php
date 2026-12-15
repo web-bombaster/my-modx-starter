@@ -106,6 +106,13 @@ return [
             'properties' => $originalProperties,
         ],
         [
+            'name' => 'SiteAssets',
+            'class_key' => 'MODX\\Revolution\\Sources\\modFileMediaSource',
+            'basePath' => 'assets/',
+            'baseUrl' => '/assets/',
+            'description' => 'Статические ассеты сайта: изображения, OG-картинки, favicon',
+        ],
+        [
             'name' => 'SiteIcons',
             'class_key' => 'MODX\\Revolution\\Sources\\modFileMediaSource',
             'basePath' => 'assets/icons/ui/',

@@ -23,7 +23,26 @@ require_once __DIR__ . '/lib.php';
 
 $warning = 'Перед загрузкой файлов сохраните ресурс хотя бы один раз — папка ресурса создаётся при сохранении.';
 
+$settingsTemplates = ['Settings'];
+
 return [
+    'socials' => [
+        'type' => 'migx',
+        'caption' => 'Соцсети',
+        'description' => '',
+        'source' => 'SiteIcons',
+        'category' => 'Настройки — Соцсети',
+        'templates' => $settingsTemplates,
+        'input_properties' => starter_migx_config(
+            [
+                ['field' => 'icon', 'caption' => 'Иконка', 'type' => 'image', 'description' => 'SVG-иконка соцсети из SiteIcons (assets/icons/ui/): квадратный viewBox, цвет через currentColor или без цветов, без скриптов и растровых PNG.'],
+                ['title', 'Название (aria-label)'],
+                ['url', 'Ссылка'],
+            ],
+            [['icon', 'Иконка'], ['title', 'Название'], ['url', 'Ссылка']]
+        ),
+    ],
+
     // 'example_hero_title' => [
     //     'type' => 'text',
     //     'caption' => 'Заголовок',

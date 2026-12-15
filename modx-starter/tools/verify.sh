@@ -106,6 +106,18 @@ else
     fi
 fi
 
+if [ -f assets/js/site.js ]; then
+    if command -v node >/dev/null 2>&1; then
+        if node --check assets/js/site.js >/dev/null 2>&1; then
+            ok "JS syntax (site.js)"
+        else
+            bad "JS syntax errors (site.js)"
+        fi
+    else
+        warn "JS syntax check skipped (node unavailable)"
+    fi
+fi
+
 manifest_out="$(run_manifest 2>&1)" && manifest_status=0 || manifest_status=$?
 if printf '%s' "$manifest_out" | grep -q '^\[manifest\] ERROR'; then
     bad "manifest.json"

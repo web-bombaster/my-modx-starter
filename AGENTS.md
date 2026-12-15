@@ -2,11 +2,11 @@
 
 Короткий указатель для ИИ. Полные правила — `modx-starter/docs/agents.md`, ТЗ — `modx-starter/docs/decisions/tz.md`.
 
-- Стек: MODX Revolution 3.x, Deploy Local (`dl`), Docker, Fenom, ClientConfig, static elements.
+- Стек: MODX Revolution 3.x, Deploy Local (`dl`), Docker, Fenom, static elements.
 - Служебные файлы стартера изолированы в `modx-starter/`; runtime — в корне проекта.
 - Источник правды: `assets/static/elements/`, `modx-starter/tools/bootstrap/`, `modx-starter/packages/`, `assets/`.
 - Шаблоны и чанки — Fenom; исключение — чанк формы FormIt (`[[!+fi.*]]`).
-- Настройки сайта — единое место: служебный ресурс «Настройки сайта» (TV-группы) + кэширующий `site_settings`; ClientConfig — только для простых плоских полей, не дублировать; соцсети — MIGX + `site_icon` (`modx-starter/docs/site-settings.md`).
+- Настройки сайта — служебный ресурс «Настройки сайта» (TV-группы) + кэширующий `site_settings`; соцсети — MIGX + `site_icon` (`modx-starter/docs/site-settings.md`).
 - Файлы ресурса — источник `ResourceMediaPath`; TV получают его по имени, путь — из `resource_media_*`.
 - Иконки блоков — SVG в `assets/icons/ui/`, источник `SiteIcons`, MIGX-поле `image` с требованиями в description, вывод инлайном через `site_icon` (`modx-starter/docs/icons.md`).
 - Валидация форм — русские сообщения, имя 2–80, полный телефон (`site_validate_phone`/`site_format_phone`), маска с сохранением каретки (`modx-starter/docs/integration-recipes.md`, `.cursor/rules/forms.mdc`).

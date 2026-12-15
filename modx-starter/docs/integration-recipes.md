@@ -274,7 +274,17 @@ FormIt 5.x не рендерит форму сам: он обрабатывае�
 <p>Отзыв: [[+reviews]]</p>
 ```
 
-`form_email_to` и `form_subject` — ClientConfig группы «Формы». В локальном окружении письма приходят в MailHog.
+`form_email_to` и `form_subject` — TV служебного ресурса «Настройки сайта» в группе «Настройки — Формы». В локальном окружении письма приходят в MailHog.
+
+### Несколько получателей заявок
+
+`form_email_to` в группе «Настройки — Формы» может содержать несколько email через запятую; сниппет `site_email_list` нормализует список (пробелы/`;`, невалидные адреса, дубли) и передаётся в `emailTo`:
+
+```fenom
+{set $form_email_to = 'site_email_list' | snippet : ['value' => $_modx->config.form_email_to]}
+```
+
+FormIt отправит первый адрес в `To`, остальные — в `CC`.
 
 ### Валидация, русские сообщения и маска телефона
 
@@ -356,7 +366,6 @@ pdoResources передаёт TV в tpl с префиксом `tv.`. В Fenom э
 | `content` ресурсов | только если пусто | перезаписывается |
 | `tv_values` | только пустые значения | перезаписываются все |
 | `settings` | применяются | применяются |
-| ClientConfig | только пустые значения | перезаписываются |
 
 `./modx-starter/tools/sync-static.sh import` использует `--no-delete`: удалённые из `assets/static/elements/` элементы остаются в БД. Удаляйте их в manager осознанно.
 
@@ -390,7 +399,7 @@ pdoResources передаёт TV в tpl с префиксом `tv.`. В Fenom э
 - title/description defaults — `modx-starter/tools/bootstrap/seosuite.php`;
 - для страницы поля (meta title/description, robots, canonical, OG/Twitter) — вкладка SEO Suite в ресурсе;
 - sitemap — ресурс с контентом `[[!SeoSuiteSitemap]]`; bootstrap создаёт `SeoSuiteResource` для published/searchable ресурсов;
-- SEO-TV (`og_*`, `seo_noindex`) и SEO-поля ClientConfig не заводить.
+- SEO-TV (`og_*`, `seo_noindex`) и SEO-поля в настройках сайта не заводить.
 
 ## Prune
 

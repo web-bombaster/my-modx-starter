@@ -6,7 +6,7 @@ alwaysApply: false
 # Fenom
 
 - В шаблонах и чанках только Fenom; `[[...]]` запрещены, кроме чанка формы FormIt.
-- ClientConfig/настройки: `{$_modx->config.key}`.
+- Настройки сайта/системные настройки: `{$_modx->config.key}`.
 - TV: `{$_modx->getResource($_modx->resource.id, ['includeTVs' => '...'])}`.
 - `!` перед сниппетом — без кэша.
 - `{php}` запрещён; логика — в сниппетах.

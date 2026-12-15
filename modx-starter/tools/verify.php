@@ -165,31 +165,6 @@ try {
         $admin && (int)$admin->get('active') === 1 && (int)$admin->get('sudo') === 1
     );
 
-    $clientConfigModel = rtrim(MODX_CORE_PATH, '/') . '/components/clientconfig/model/';
-    $check('ClientConfig installed', is_dir($clientConfigModel . 'clientconfig'));
-    if (is_dir($clientConfigModel . 'clientconfig')) {
-        $modx->addPackage('clientconfig', $clientConfigModel);
-        $clientConfig = require __DIR__ . '/bootstrap/clientconfig.php';
-        $defaultSource = (int)$modx->getOption('default_media_source', null, 1);
-        foreach ($clientConfig as $groupLabel => $settings) {
-            $group = $modx->getObject('cgGroup', ['label' => $groupLabel]);
-            $check("ClientConfig group {$groupLabel}", (bool)$group);
-            foreach ($settings as $key => $definition) {
-                $ccSetting = $modx->getObject('cgSetting', ['key' => $key]);
-                $expectedXtype = starter_clientconfig_xtype((string)($definition[1] ?? 'textfield'));
-                $expectedSource = in_array($expectedXtype, ['modx-panel-tv-image', 'modx-panel-tv-file'], true)
-                    ? $defaultSource
-                    : 0;
-                $ok = $ccSetting
-                    && (string)$ccSetting->get('xtype') === $expectedXtype
-                    && (int)$ccSetting->get('source') === $expectedSource
-                    && $group
-                    && (int)$ccSetting->get('group') === (int)$group->get('id');
-                $check("ClientConfig key {$key}", $ok, $ccSetting ? "xtype={$ccSetting->get('xtype')}" : 'missing');
-            }
-        }
-    }
-
     $mediaValues = starter_validate_media_settings(starter_media_settings());
     foreach ($mediaValues as $key => $expected) {
         $actual = $settingValue($key);
@@ -271,6 +246,120 @@ try {
             $redirectEvents[] = (string)$event->get('event');
         }
         $check('plugin event OnWebPageInit', in_array('OnWebPageInit', $redirectEvents, true), implode(',', $redirectEvents));
+    }
+
+    $settingsTemplate = $modx->getObject(\MODX\Revolution\modTemplate::class, ['templatename' => 'Settings']);
+    $check('template Settings exists', (bool)$settingsTemplate);
+    if ($settingsTemplate) {
+        $check('Settings template is static', (bool)$settingsTemplate->get('static'));
+    }
+    $settingsResource = $modx->getObject(\MODX\Revolution\modResource::class, ['alias' => 'site-settings', 'deleted' => 0]);
+    $check(
+        'resource site-settings (hidden service)',
+        $settingsResource
+            && $settingsTemplate
+            && (int)$settingsResource->get('template') === (int)$settingsTemplate->get('id')
+            && (int)$settingsResource->get('published') === 0
+            && (int)$settingsResource->get('hidemenu') === 1
+            && (int)$settingsResource->get('searchable') === 0
+            && (int)$settingsResource->get('cacheable') === 0,
+        $settingsResource ? "template={$settingsResource->get('template')}, published={$settingsResource->get('published')}" : 'missing'
+    );
+    if ($settingsResource) {
+        $check(
+            'setting site_settings_page_id',
+            (string)$settingValue('site_settings_page_id') === (string)$settingsResource->get('id'),
+            'expected ' . $settingsResource->get('id') . ', got ' . ($settingValue('site_settings_page_id') ?? 'missing')
+        );
+    }
+
+    $siteIconsSource = $modx->getObject(\MODX\Revolution\Sources\modMediaSource::class, ['name' => 'SiteIcons']);
+    $check('SiteIcons source exists', (bool)$siteIconsSource);
+    if ($siteIconsSource) {
+        $iconProps = $siteIconsSource->get('properties');
+        if (is_string($iconProps)) {
+            $iconProps = json_decode($iconProps, true) ?: [];
+        }
+        $allowedTypes = is_array($iconProps['allowedFileTypes'] ?? null) ? (string)($iconProps['allowedFileTypes']['value'] ?? '') : '';
+        $iconBasePath = is_array($iconProps['basePath'] ?? null) ? (string)($iconProps['basePath']['value'] ?? '') : '';
+        $iconBaseUrl = is_array($iconProps['baseUrl'] ?? null) ? (string)($iconProps['baseUrl']['value'] ?? '') : '';
+        $check(
+            'SiteIcons class + stream + svg only',
+            (string)$siteIconsSource->get('class_key') === \MODX\Revolution\Sources\modFileMediaSource::class
+                && (int)$siteIconsSource->get('is_stream') === 1
+                && str_contains(strtolower($allowedTypes), 'svg'),
+            "allowedFileTypes={$allowedTypes}"
+        );
+        $check(
+            'SiteIcons basePath/baseUrl',
+            str_contains($iconBasePath, 'assets/icons/ui') && str_contains($iconBaseUrl, 'assets/icons/ui'),
+            "basePath={$iconBasePath}, baseUrl={$iconBaseUrl}"
+        );
+    }
+    $check('assets/icons/ui directory exists', is_dir(MODX_BASE_PATH . 'assets/icons/ui'));
+
+    $siteAssetsSource = $modx->getObject(\MODX\Revolution\Sources\modMediaSource::class, ['name' => 'SiteAssets']);
+    $check('SiteAssets source exists', (bool)$siteAssetsSource);
+    if ($siteAssetsSource) {
+        $assetsProps = $siteAssetsSource->get('properties');
+        if (is_string($assetsProps)) {
+            $assetsProps = json_decode($assetsProps, true) ?: [];
+        }
+        $assetsBaseUrl = is_array($assetsProps['baseUrl'] ?? null) ? (string)($assetsProps['baseUrl']['value'] ?? '') : '';
+        $check('SiteAssets baseUrl', str_contains($assetsBaseUrl, 'assets'), "baseUrl={$assetsBaseUrl}");
+    }
+    if ($siteAssetsSource && $modx->getObject(\MODX\Revolution\modNamespace::class, ['name' => 'seosuite'])) {
+        $check(
+            'SeoSuite default media source = SiteAssets',
+            (string)$settingValue('seosuite.default_media_source') === (string)$siteAssetsSource->get('id'),
+            'expected ' . $siteAssetsSource->get('id') . ', got ' . ($settingValue('seosuite.default_media_source') ?? 'missing')
+        );
+        $ogDefault = (string)$settingValue('seosuite.tab_social.default_og_image');
+        $check(
+            'SeoSuite default_og_image relative to SiteAssets',
+            $ogDefault !== '' && !str_starts_with($ogDefault, '/') && !str_starts_with($ogDefault, 'assets/'),
+            $ogDefault
+        );
+    }
+
+    $requiredSnippets = ['site_settings', 'site_icon', 'site_email_from', 'site_email_list', 'site_validate_phone', 'site_format_phone'];
+    foreach ($requiredSnippets as $snippetName) {
+        $snippet = $modx->getObject(\MODX\Revolution\modSnippet::class, ['name' => $snippetName]);
+        $check("snippet {$snippetName} exists + static", $snippet && (bool)$snippet->get('static'));
+    }
+
+    $requiredPlugins = [
+        'site_settings_init' => ['OnWebPageInit'],
+        'site_settings_cache' => ['OnDocFormSave', 'OnSiteRefresh'],
+    ];
+    foreach ($requiredPlugins as $pluginName => $requiredEvents) {
+        $pluginObj = $modx->getObject(\MODX\Revolution\modPlugin::class, ['name' => $pluginName]);
+        $check("plugin {$pluginName}", $pluginObj && !(int)$pluginObj->get('disabled'));
+        if ($pluginObj) {
+            $events = [];
+            foreach ($modx->getCollection(\MODX\Revolution\modPluginEvent::class, ['pluginid' => $pluginObj->get('id')]) as $event) {
+                $events[] = (string)$event->get('event');
+            }
+            foreach ($requiredEvents as $requiredEvent) {
+                $check("plugin {$pluginName} event {$requiredEvent}", in_array($requiredEvent, $events, true), implode(',', $events));
+            }
+        }
+    }
+
+    $socialsTv = $modx->getObject(\MODX\Revolution\modTemplateVar::class, ['name' => 'socials']);
+    $check('TV socials exists', (bool)$socialsTv);
+    if ($socialsTv && $settingsTemplate && $siteIconsSource) {
+        $tvTemplates = [];
+        foreach ($modx->getCollection(\MODX\Revolution\modTemplateVarTemplate::class, ['tmplvarid' => $socialsTv->get('id')]) as $link) {
+            $tvTemplates[] = (int)$link->get('templateid');
+        }
+        $check(
+            'TV socials source = SiteIcons + Settings template',
+            (string)$socialsTv->get('type') === 'migx'
+                && (int)$socialsTv->get('source') === (int)$siteIconsSource->get('id')
+                && in_array((int)$settingsTemplate->get('id'), $tvTemplates, true),
+            'source=' . $socialsTv->get('source') . ', templates=' . implode(',', $tvTemplates)
+        );
     }
 
     $head = $modx->getObject(\MODX\Revolution\modChunk::class, ['name' => 'head']);

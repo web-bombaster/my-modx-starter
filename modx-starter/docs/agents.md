@@ -2,7 +2,7 @@
 
 ## Стек
 
-MODX Revolution 3.x, Deploy Local (`dl`), Docker, Fenom, ClientConfig, static elements.
+MODX Revolution 3.x, Deploy Local (`dl`), Docker, Fenom, static elements.
 
 ## Источник правды
 
@@ -31,20 +31,20 @@ MODX Revolution 3.x, Deploy Local (`dl`), Docker, Fenom, ClientConfig, static el
 - иконки блоков — статические SVG в `assets/icons/ui/`, источник `SiteIcons`, MIGX-поле `image` с этим источником и требованиями в description, вывод инлайном через `site_icon` (`currentColor`); см. `docs/icons.md`;
 - изображения в чанках — только через `site_image` (pThumb) с размерами под контейнер вёрстки: `w` + `h` + `zc=1` для `object-fit: cover`, одна сторона (`w` или `h`) для `object-fit: contain`; в галереях `href` — оригинал через `site_media_url`; см. `docs/fenom.md`;
 - файловые и изображенческие поля — TV с источником `ResourceMediaPath` (папка ресурса; предупреждение в `description` только у TV с этим источником, а не с Filesystem/default);
-- настройки сайта — единое хранилище: служебный ресурс «Настройки сайта» + TV-группы + кэширующий `site_settings` (рекомендуется, в т.ч. для MIGX-соцсетей) или ClientConfig для простых плоских полей; не дублировать между ними и чанками; см. `docs/site-settings.md`;
+- настройки сайта — служебный ресурс «Настройки сайта» + TV-группы + кэширующий `site_settings`; не дублировать в чанках; см. `docs/site-settings.md`;
 - проектный контент — `modx-starter/tools/bootstrap/integration.php` (`resources`, `tv_values`, `settings`, `resource_ids`), применяется `site-bootstrap.php`; по умолчанию TV-значения заполняются только если пусты, `--force` — перезаписывает; пример — `modx-starter/tools/bootstrap/integration.example.php`, валидация выполняется до применения.
 
 ## Fenom
 
 Только Fenom в шаблонах и чанках. Исключение — чанк формы FormIt (`[[!+fi.*]]`). `{php}` запрещён. Ошибки — `core/cache/logs/error.log`. В pdoResources `{$uri}` относительный: для ссылок — `{$id | url}` или `makeUrl(..., 'full')`.
 
-## ClientConfig
+## Настройки сайта
 
-Альтернатива / дополнение: единый служебный ресурс настроек с TV-группами и кэширующим сниппетом `site_settings` — см. `docs/site-settings.md`; соцсети удобнее хранить MIGX-таблицей в этом ресурсе. Не хранить секреты. Не дублировать один ключ в ClientConfig и TV/чанках.
+Служебный ресурс `Settings` с TV-группами и кэширующим сниппетом `site_settings` — см. `docs/site-settings.md`; соцсети — MIGX-таблицей в этом ресурсе. Не хранить секреты. Не дублировать ключи в TV/чанках.
 
 ## SEO
 
-SEO Suite — единственный источник: `{'!SeoSuiteMeta' | snippet}` в head, `[[!SeoSuiteSitemap]]` в sitemap, defaults в `modx-starter/tools/bootstrap/seosuite.php`. Не дублировать SEO в TV/ClientConfig. `robots.txt` и `sitemap.xml` — ресурсы; `privacy` — ресурс с `searchable=0`. Публичные URL со слешем, без `.html`/`.php`; HTML-страницы со слешем — `isfolder=1`, `robots`/`sitemap` — `isfolder=0`. `/index.php`, `/index.html` → 301 (`starter:seo-redirects`), регистр → 301 (`site_canonical_case`), `//` Apache схлопывает до rewrite; HTTPS/www и security headers — только прод (`APP_ENV`, `FORCE_HTTPS`, `CANONICAL_HOST`).
+SEO Suite — единственный источник: `{'!SeoSuiteMeta' | snippet}` в head, `[[!SeoSuiteSitemap]]` в sitemap, defaults в `modx-starter/tools/bootstrap/seosuite.php`. Не дублировать SEO в TV/настройках сайта. `robots.txt` и `sitemap.xml` — ресурсы; `privacy` — ресурс с `searchable=0`. Публичные URL со слешем, без `.html`/`.php`; HTML-страницы со слешем — `isfolder=1`, `robots`/`sitemap` — `isfolder=0`. `/index.php`, `/index.html` → 301 (`starter:seo-redirects`), регистр → 301 (`site_canonical_case`), `//` Apache схлопывает до rewrite; HTTPS/www и security headers — только прод (`APP_ENV`, `FORCE_HTTPS`, `CANONICAL_HOST`).
 
 ## Пакеты
 

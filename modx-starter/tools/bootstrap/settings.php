@@ -6,7 +6,17 @@
 
 require_once __DIR__ . '/lib.php';
 
-return [
+$preferredLocale = starter_env('LOCALE', 'ru_RU.utf8');
+if (@setlocale(LC_ALL, $preferredLocale) === false) {
+    foreach (['C.utf8', 'C.UTF-8', 'C'] as $fallbackLocale) {
+        if (@setlocale(LC_ALL, $fallbackLocale) !== false) {
+            $preferredLocale = $fallbackLocale;
+            break;
+        }
+    }
+}
+
+$settings = [
     // 7.1 URL и ЧПУ
     'friendly_urls' => '1',
     'use_alias_path' => '1',
@@ -30,7 +40,7 @@ return [
     'app_env' => starter_env('APP_ENV', 'local'),
     'cultureKey' => 'ru',
     'manager_language' => 'ru',
-    'locale' => 'ru_RU.utf8',
+    'locale' => $preferredLocale,
     'date_timezone' => 'Europe/Moscow',
     'modx_charset' => 'utf-8',
     'manager_date_format' => 'd-m-Y',
@@ -56,4 +66,23 @@ return [
     'feed_modx_news_enabled' => '0',
     'feed_modx_security_enabled' => '0',
     'log_deprecated' => '0',
+
+    // pThumb: пересобирать превью при изменении файла и чистить кэш по настройкам phpThumb
+    'phpthumbof.check_mod_time' => '1',
+    'pthumb.clean_level' => '1',
 ];
+
+if (starter_env('APP_ENV', 'local') === 'local') {
+    $settings = array_merge($settings, [
+        'mail_use_smtp' => '1',
+        'mail_smtp_hosts' => starter_env('MAIL_SMTP_HOSTS', 'mail'),
+        'mail_smtp_port' => starter_env('MAIL_SMTP_PORT', '1025'),
+        'mail_smtp_auth' => '0',
+        'mail_smtp_secure' => '',
+        'mail_smtp_user' => '',
+        'mail_smtp_pass' => '',
+        'mail_smtp_autotls' => '0',
+    ]);
+}
+
+return $settings;

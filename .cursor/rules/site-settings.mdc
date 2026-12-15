@@ -6,11 +6,11 @@ alwaysApply: false
 # Настройки сайта
 
 - Хранилище: скрытый служебный ресурс `site-settings` (шаблон `Settings`, `published=0`, `hidemenu=1`, `searchable=0`, `cacheable=0`), id — в системной настройке `site_settings_page_id` через `resource_ids`.
-- Поля — TV с шаблоном `Settings`, категории `Настройки: Контакты/Шаблон/Формы/Соцсети`; имена совпадают с ключами шаблонов (`{$_modx->config.key}`).
+- Поля — TV с шаблоном `Settings`, категории `Настройки — Контакты/Шаблон/Формы/Соцсети`; имена совпадают с ключами шаблонов (`{$_modx->config.key}`).
 - Доступ: плагин `site_settings_init` (`OnWebPageInit`) вызывает `site_settings` до рендера, чтобы Fenom App скопировал опции в `$_modx->config`; режимы сниппета `return => socials|array|key`. Не вызывать инициализацию в чанке `head` — поздно для `$_modx->config`. Кэш: `cache_key=site_settings`, item `data`, lifetime 0.
 - Инвалидация: плагин `site_settings_cache` на `OnDocFormSave` (служебный ресурс, + сброс `resource` cache) и `OnSiteRefresh`; событие определять по `$scriptProperties['resource']`, не по `$modx->event->name`.
 - Не читать TV служебного ресурса через `getResource`/`getImageList` в каждом чанке — только через `site_settings`.
 - Соцсети: MIGX-TV `socials` (`icon` image + источник `SiteIcons` с требованиями в description, `title` aria-label, `url`), порядок строк = порядок вывода, вывод через `site_icon` инлайном.
-- ClientConfig при переходе: `clientconfig.php` возвращает `[]`, старые строки `clientconfig_*` удаляются; не дублировать ключи.
 - Подробно — `modx-starter/docs/site-settings.md`.
+- Получатели заявок: TV `form_email_to` допускает несколько адресов через запятую; нормализация — сниппет `site_email_list` → `emailTo`; в description поля пример и пояснение To/CC.
 - Email отправителя писем: TV `form_email_from` в группе «Настройки — Формы» (в description — формат и пример); по умолчанию `info@<домен сайта>` от `site_url`/`HTTP_HOST`, кириллический домен через `idn_to_ascii()`; передавать в FetchIt/FormIt `emailFrom` через сниппет `site_email_from` (валидация + punycode + fallback), не полагаться на `emailsender`/поле формы `email`.

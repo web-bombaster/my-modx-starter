@@ -63,6 +63,10 @@ try {
     $count = starter_apply_settings($modx, $settings, $dryRun);
     echo "[site-bootstrap] settings: {$count}\n";
 
+    $media = require __DIR__ . '/bootstrap/media-sources.php';
+    $count = starter_apply_media_sources($modx, $media, $root, $dryRun);
+    echo "[site-bootstrap] media-sources: {$count}\n";
+
     $seosuiteFile = __DIR__ . '/bootstrap/seosuite.php';
     if (is_file($seosuiteFile) && $modx->getObject(\MODX\Revolution\modNamespace::class, ['name' => 'seosuite'])) {
         $seosuite = require $seosuiteFile;
@@ -73,10 +77,6 @@ try {
     $fenom = require __DIR__ . '/bootstrap/fenom.php';
     $count = starter_apply_settings($modx, $fenom, $dryRun);
     echo "[site-bootstrap] fenom: {$count}\n";
-
-    $media = require __DIR__ . '/bootstrap/media-sources.php';
-    $count = starter_apply_media_sources($modx, $media, $root, $dryRun);
-    echo "[site-bootstrap] media-sources: {$count}\n";
 
     $contentTypes = require __DIR__ . '/bootstrap/content-types.php';
     $count = starter_apply_content_types($modx, $contentTypes, $dryRun);
@@ -95,6 +95,12 @@ try {
     $resources = require __DIR__ . '/bootstrap/resources.php';
     $count = starter_apply_resources($modx, $resources, $dryRun, $force);
     echo "[site-bootstrap] resources: {$count}\n";
+    if (!$dryRun) {
+        $settingsResource = $modx->getObject(\MODX\Revolution\modResource::class, ['alias' => 'site-settings', 'deleted' => 0]);
+        if ($settingsResource) {
+            starter_apply_settings($modx, ['site_settings_page_id' => (string)$settingsResource->get('id')], false);
+        }
+    }
 
     $tvs = require __DIR__ . '/bootstrap/tvs.php';
     $count = starter_apply_tvs($modx, $tvs, $dryRun);

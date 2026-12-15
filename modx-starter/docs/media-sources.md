@@ -57,3 +57,5 @@
 - MIGX-поле иконки — тип `image` с источником `SiteIcons`, а вывод — инлайном через `site_icon`, чтобы работал `currentColor`.
 
 Подробно — [icons.md](icons.md).
+
+`SiteAssets` (`basePath = assets/`, `baseUrl = /assets/`) — статический источник для изображений/OG/favicon; используется SeoSuite как `seosuite.default_media_source`, а `seosuite.tab_social.default_og_image` хранится относительно него (`images/og-default.jpg`).

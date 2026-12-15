@@ -15,7 +15,7 @@
 - bootstrap создаёт записи `SeoSuiteResource` для опубликованных `searchable=1` ресурсов — без них sitemap остаётся пустым;
 - `seosuite.default_media_source=1` нужен для абсолютного URL OG-картинки.
 
-Не дублировать SEO в TV (`og_*`, `seo_noindex`) и ClientConfig (`seo_*`). Сниппеты `site_robots_meta`, `site_og_image`, `site_canonical` из стартера удалены: их роль выполняет SEO Suite.
+Не дублировать SEO в TV (`og_*`, `seo_noindex`) и настройках сайта (`seo_*`). Сниппеты `site_robots_meta`, `site_og_image`, `site_canonical` из стартера удалены: их роль выполняет SEO Suite.
 
 ## Ресурсы
 

@@ -288,6 +288,7 @@ function starter_apply_media_sources($modx, array $config, string $projectRoot, 
         }
         $name = (string)$sourceData['name'];
         $pathTpl = (string)($sourceData['basePath'] ?? '[[!site_resource_media_path? &createFolder=`1`]]');
+        $urlTpl = (string)($sourceData['baseUrl'] ?? $pathTpl);
 
         $source = $modx->getObject(\MODX\Revolution\Sources\modMediaSource::class, ['name' => $name]);
         if (!$source && $dryRun) {
@@ -326,7 +327,7 @@ function starter_apply_media_sources($modx, array $config, string $projectRoot, 
                 'desc' => 'prop_file.baseUrl_desc',
                 'type' => 'textfield',
                 'options' => [],
-                'value' => $pathTpl,
+                'value' => $urlTpl,
                 'lexicon' => 'core:source',
             ],
         ];
@@ -619,6 +620,9 @@ function starter_apply_tvs($modx, array $tvs, bool $dryRun): int
 
         $categoryId = 0;
         $categoryName = trim((string)($data['category'] ?? ''));
+        if ($categoryName !== '' && str_contains($categoryName, ':')) {
+            throw new RuntimeException("TV category name must not contain ':' ({$categoryName}); use '—' or '-' instead");
+        }
         if ($categoryName !== '') {
             if (!isset($categoryCache[$categoryName])) {
                 $category = $modx->getObject(\MODX\Revolution\modCategory::class, ['category' => $categoryName]);
@@ -647,6 +651,9 @@ function starter_apply_tvs($modx, array $tvs, bool $dryRun): int
         $tv->set('default_text', (string)($data['default'] ?? ''));
         $tv->set('input_properties', is_array($data['input_properties'] ?? null) ? $data['input_properties'] : []);
         $tv->set('output_properties', is_array($data['output_properties'] ?? null) ? $data['output_properties'] : []);
+        if (array_key_exists('elements', $data)) {
+            $tv->set('elements', (string)$data['elements']);
+        }
         $tv->set('category', $categoryId);
         $tv->set('rank', $tvRank);
 
@@ -879,6 +886,7 @@ function starter_apply_resources($modx, array $resources, bool $dryRun, bool $fo
 
         $resource->set('pagetitle', (string)$data['pagetitle']);
         $resource->set('longtitle', (string)($data['longtitle'] ?? ''));
+        $resource->set('menutitle', (string)($data['menutitle'] ?? ''));
         $resource->set('description', (string)($data['description'] ?? ''));
         $resource->set('introtext', (string)($data['introtext'] ?? ''));
         if (array_key_exists('publishedon', $data)) {

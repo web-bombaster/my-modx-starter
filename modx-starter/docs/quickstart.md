@@ -53,7 +53,7 @@ cp modx-starter/.env.example .env
 
 ## 6. Клиентские данные и файлы
 
-- контакты, соцсети и бренд — ClientConfig; SEO — только SEO Suite;
+- контакты, соцсети и бренд — служебный ресурс «Настройки сайта» (`site_settings`); SEO — только SEO Suite;
 - файлы TV — источник `ResourceMediaPath`, папка ресурса создаётся после первого сохранения; подробности — `modx-starter/docs/media-sources.md`.
 
 ## 7. Проверка

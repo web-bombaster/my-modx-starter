@@ -27,7 +27,7 @@ pdotools_fenom_options={"auto_escape":false}
 ## Правила
 
 1. Только Fenom, кроме чанка формы.
-2. ClientConfig/настройки — `{$_modx->config.key}`.
+2. Настройки сайта / системные настройки — `{$_modx->config.key}`.
 3. TV — через `getResource(..., ['includeTVs' => '...'])`: TV не попадают в объект ресурса автоматически.
 4. `!` перед сниппетом — без кэша; динамику (`pdoMenu`, `getImageList`, `pdoResources`) вызывать с `!`, статичные ассеты — без.
 5. Вывод сниппета **не переразбирается** Fenom: JSON/`<script>` можно отдавать из сниппета как есть.

@@ -71,6 +71,9 @@
     "site_email_from": {
       "category": "Сайт"
     },
+    "site_email_list": {
+      "category": "Сайт"
+    },
     "site_format_phone": {
       "category": "Сайт"
     },

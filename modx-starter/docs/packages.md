@@ -20,7 +20,7 @@
 
 MIGX должен содержать `migxResourceMediaPath` (namespace `migx`); проверить на MODX 3.2.4.
 
-SEO Suite — единственный источник SEO: базовые шаблоны используют `SeoSuiteMeta` и `SeoSuiteSitemap`; отдельные SEO-TV/ClientConfig-поля не дублируют его.
+SEO Suite — единственный источник SEO: базовые шаблоны используют `SeoSuiteMeta` и `SeoSuiteSitemap`; отдельные SEO-TV/поля настроек сайта не дублируют его.
 
 Запрещены: pdoTools 2, FormIt 4, phpThumbOf, AjaxForm, Collections 3, SimpleSearch 2.
 

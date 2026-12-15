@@ -19,7 +19,7 @@
 1. Корневой `start-local.sh` вызывает `modx-starter/start-local.sh`; скрипт проверяет окружение, создаёт `.env` из `modx-starter/.env.example`, поднимает `dl`.
 2. `modx-starter/tools/fetch-modx.sh` определяет версию и доставляет `core/` + runtime `setup/`.
 3. `modx-starter/tools/first-run.sh` устанавливает advanced-раскладку, extras, static elements.
-4. `modx-starter/tools/site-bootstrap.php` применяет настройки, Fenom, media source, content types, ClientConfig, ресурсы и TV.
+4. `modx-starter/tools/site-bootstrap.php` применяет настройки, Fenom, media sources, content types, служебный ресурс настроек, ресурсы и TV.
 5. `modx-starter/tools/post-install.php` делает пути переносимыми, настраивает админа, `Home`/`Base`.
 6. Раскладка `core/`, manager/connectors и корневые файлы коммитится в Git.
 
