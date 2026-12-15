@@ -12,5 +12,6 @@
 8. [`image-optimization.md`](image-optimization.md) — WebP-оптимизация ResourceMediaPath и второй источник.
 9. [`packages.md`](packages.md), [`static-elements.md`](static-elements.md), [`ai/`](ai/) — справочники.
 10. [`icons.md`](icons.md) — выбор иконок блоков: SiteIcons, MIGX `image` и инлайн `site_icon`.
+11. [`site-settings.md`](site-settings.md) — настройки сайта в служебном ресурсе, кэширующий `site_settings` и соцсети MIGX.
 
 Полное ТЗ — [`decisions/tz.md`](decisions/tz.md). Индекс обновляется при добавлении документа.

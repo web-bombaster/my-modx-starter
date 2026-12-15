@@ -39,3 +39,7 @@ $phone = $modx->getOption('contact_phone');
 $modx->cacheManager->delete('clientconfig', [xPDO::OPT_CACHE_KEY => 'system_settings']);
 $modx->cacheManager->refresh();
 ```
+
+## Альтернатива: служебный ресурс настроек
+
+Если нужен один ресурс для всех настроек (включая MIGX-таблицы вроде соцсетей), используйте схему из [site-settings.md](site-settings.md): TV-группы в скрытом ресурсе + кэширующий сниппет `site_settings` (по производительности сопоставимо с ClientConfig). Не дублируйте ключи между ClientConfig и TV.

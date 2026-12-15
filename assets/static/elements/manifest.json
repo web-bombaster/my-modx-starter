@@ -4,12 +4,16 @@
       "name": "Base",
       "category": "Шаблоны"
     },
+    "assets/static/elements/templates/contacts.template.tpl": {
+      "name": "Contacts",
+      "category": "Шаблоны"
+    },
     "assets/static/elements/templates/home.template.tpl": {
       "name": "Home",
       "category": "Шаблоны"
     },
-    "assets/static/elements/templates/contacts.template.tpl": {
-      "name": "Contacts",
+    "assets/static/elements/templates/settings.template.tpl": {
+      "name": "Settings",
       "category": "Шаблоны"
     }
   },
@@ -79,6 +83,9 @@
     "site_resource_media_path": {
       "category": "Сайт"
     },
+    "site_settings": {
+      "category": "Сайт"
+    },
     "site_video_poster": {
       "category": "Сайт"
     },
@@ -119,6 +126,19 @@
       "category": "Плагины",
       "events": [
         "OnHandleRequest"
+      ]
+    },
+    "site_settings_cache": {
+      "category": "Плагины",
+      "events": [
+        "OnDocFormSave",
+        "OnSiteRefresh"
+      ]
+    },
+    "site_settings_init": {
+      "category": "Плагины",
+      "events": [
+        "OnWebPageInit"
       ]
     }
   }

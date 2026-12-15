@@ -39,6 +39,19 @@ return [
             'searchable' => 1,
             'menuindex' => 0,
         ],
+        'site_settings' => [
+            'alias' => 'site-settings',
+            'pagetitle' => 'Настройки сайта',
+            'description' => 'Служебный ресурс настроек сайта.',
+            'content_type' => 'HTML',
+            'template_name' => 'Settings',
+            'parent' => 0,
+            'published' => 0,
+            'hidemenu' => 1,
+            'searchable' => 0,
+            'cacheable' => 0,
+            'menuindex' => 99,
+        ],
         'contacts' => [
             'alias' => 'contacts',
             'pagetitle' => 'Контакты',
@@ -75,5 +88,6 @@ return [
     // pdoResources parents in templates.
     'resource_ids' => [
         'services_container_id' => 'services',
+        'site_settings_page_id' => 'site-settings',
     ],
 ];
