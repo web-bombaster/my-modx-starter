@@ -684,22 +684,31 @@ function starter_apply_tvs($modx, array $tvs, bool $dryRun): int
             if ($contextKey === 'mgr') {
                 continue;
             }
-            $sourceElement = $modx->getObject(\MODX\Revolution\Sources\modMediaSourceElement::class, [
+            $existingElements = $modx->getCollection(\MODX\Revolution\Sources\modMediaSourceElement::class, [
                 'object' => $tv->get('id'),
                 'object_class' => $tv->_class,
                 'context_key' => $contextKey,
             ]);
+            foreach ($existingElements as $existingElement) {
+                if ((int)$existingElement->get('source') !== $sourceId) {
+                    $existingElement->remove();
+                }
+            }
             if ($sourceId > 0) {
+                $sourceElement = $modx->getObject(\MODX\Revolution\Sources\modMediaSourceElement::class, [
+                    'source' => $sourceId,
+                    'object' => $tv->get('id'),
+                    'object_class' => $tv->_class,
+                    'context_key' => $contextKey,
+                ]);
                 if (!$sourceElement) {
                     $sourceElement = $modx->newObject(\MODX\Revolution\Sources\modMediaSourceElement::class);
+                    $sourceElement->set('source', $sourceId);
                     $sourceElement->set('object', $tv->get('id'));
                     $sourceElement->set('object_class', $tv->_class);
                     $sourceElement->set('context_key', $contextKey);
+                    $sourceElement->save();
                 }
-                $sourceElement->set('source', $sourceId);
-                $sourceElement->save();
-            } elseif ($sourceElement) {
-                $sourceElement->remove();
             }
         }
 

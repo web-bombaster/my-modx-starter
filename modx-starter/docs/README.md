@@ -11,5 +11,6 @@
 7. [`deploy.md`](deploy.md), [`troubleshooting.md`](troubleshooting.md) — эксплуатация.
 8. [`image-optimization.md`](image-optimization.md) — WebP-оптимизация ResourceMediaPath и второй источник.
 9. [`packages.md`](packages.md), [`static-elements.md`](static-elements.md), [`ai/`](ai/) — справочники.
+10. [`icons.md`](icons.md) — выбор иконок блоков: SiteIcons, MIGX `image` и инлайн `site_icon`.
 
 Полное ТЗ — [`decisions/tz.md`](decisions/tz.md). Индекс обновляется при добавлении документа.

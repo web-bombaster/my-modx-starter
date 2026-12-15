@@ -105,5 +105,22 @@ return [
             'description' => 'Оригинальные изображения без сжатия (optimize=0)',
             'properties' => $originalProperties,
         ],
+        [
+            'name' => 'SiteIcons',
+            'class_key' => 'MODX\\Revolution\\Sources\\modFileMediaSource',
+            'basePath' => 'assets/icons/ui/',
+            'baseUrl' => 'assets/icons/ui/',
+            'description' => 'Общий набор SVG-иконок для выбора в MIGX-полях',
+            'properties' => [
+                'allowedFileTypes' => [
+                    'name' => 'allowedFileTypes',
+                    'desc' => 'prop_file.allowedFileTypes_desc',
+                    'type' => 'textfield',
+                    'options' => [],
+                    'value' => 'svg',
+                    'lexicon' => 'core:source',
+                ],
+            ],
+        ],
     ],
 ];

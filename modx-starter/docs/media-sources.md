@@ -47,3 +47,13 @@
 - нет папки — проверьте `resource_media_*` и `site_resource_media_path`;
 - TV пишет не туда — проверьте `source` и `description`;
 - MIGX не установлен — bootstrap падает с ошибкой.
+
+## Статические источники (пример `SiteIcons`)
+
+Для глобальных наборов файлов (иконок, логотипов и т. п.) используется отдельный файловый источник без привязки к ресурсу:
+
+- `modFileMediaSource`, `basePath`/`baseUrl` = `assets/icons/ui/`;
+- `allowedFileTypes=svg` ограничивает загрузку только SVG;
+- MIGX-поле иконки — тип `image` с источником `SiteIcons`, а вывод — инлайном через `site_icon`, чтобы работал `currentColor`.
+
+Подробно — [icons.md](icons.md).

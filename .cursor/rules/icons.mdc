@@ -1,0 +1,13 @@
+---
+description: Иконки блоков — SiteIcons, MIGX image, инлайн site_icon
+alwaysApply: false
+---
+
+# Иконки блоков
+
+- Иконки — статические SVG в `assets/icons/ui/`; отдельный Filesystem-источник `SiteIcons` (`basePath`/`baseUrl` = `assets/icons/ui/`, `allowedFileTypes=svg`).
+- MIGX-поле иконки: `type => 'image'`, у TV `source => 'SiteIcons'` (не ResourceMediaPath); в `description` поля обязательно требования: SVG, `viewBox="0 0 24 24"`, цвета через `currentColor` или без цветов, без скриптов и растровых PNG.
+- Вывод — только инлайном через `site_icon`, не `<img>`: нужен `currentColor` для окрашивания CSS блока.
+- `site_icon` принимает имя файла/путь/старый ключ, читает только `.svg` из `assets/icons/ui/` (проверка `realpath`), вырезает `<script>`, `on*`, `style`, внешние `href` и фиксированные цвета.
+- При смене источника у существующей TV bootstrap обновляет `media_sources_elements` (удаляет строки со старым `source`, создаёт с новым), иначе MIGX использует старый источник.
+- Подробно — `modx-starter/docs/icons.md`.
