@@ -1,7 +1,7 @@
 <?php
 /**
- * Base system settings (docs/decisions/tz.md §7.1–§7.4).
- * Skeleton stage 3: applied by site-bootstrap.php.
+ * Базовые системные настройки (docs/decisions/tz.md §7.1–§7.4).
+ * Этап скелета 3: применяются site-bootstrap.php.
  */
 
 require_once __DIR__ . '/lib.php';
@@ -15,6 +15,8 @@ if (@setlocale(LC_ALL, $preferredLocale) === false) {
         }
     }
 }
+
+$appEnv = starter_env('APP_ENV', 'local');
 
 $settings = [
     // 7.1 URL и ЧПУ
@@ -37,7 +39,7 @@ $settings = [
     // 7.2 Сайт, локаль, manager
     // site_start (1) и default_template (ID шаблона Base) назначает post-install.php.
     'site_name' => starter_env('SITE_NAME', 'MODX Starter'),
-    'app_env' => starter_env('APP_ENV', 'local'),
+    'app_env' => $appEnv,
     'cultureKey' => 'ru',
     'manager_language' => 'ru',
     'locale' => $preferredLocale,
@@ -72,7 +74,37 @@ $settings = [
     'pthumb.clean_level' => '1',
 ];
 
-if (starter_env('APP_ENV', 'local') === 'local') {
+// site_url и http_host — настройки в БД, а не в конфиге: при переносе дампа
+// на прод их нужно перезаписать под HTTP_HOST/SITE_URL из .env.
+$httpHost = trim(starter_env('HTTP_HOST', ''));
+$httpHost = (string)preg_replace('~^https?://~i', '', $httpHost);
+$httpHost = rtrim($httpHost, '/');
+if (($slashPos = strpos($httpHost, '/')) !== false) {
+    $httpHost = substr($httpHost, 0, $slashPos);
+}
+$siteUrl = trim(starter_env('SITE_URL', ''));
+if ($siteUrl === '' && $httpHost !== '') {
+    $siteUrl = ($appEnv === 'prod' ? 'https://' : 'http://') . $httpHost . '/';
+}
+if ($siteUrl !== '' && !str_ends_with($siteUrl, '/')) {
+    $siteUrl .= '/';
+}
+if ($httpHost === '' && $siteUrl !== '') {
+    $parts = parse_url($siteUrl);
+    if (!empty($parts['host'])) {
+        $httpHost = $parts['host'] . (!empty($parts['port']) ? ':' . $parts['port'] : '');
+    }
+}
+if ($httpHost !== '') {
+    $settings['http_host'] = $httpHost;
+}
+if ($siteUrl !== '') {
+    $settings['site_url'] = $siteUrl;
+}
+
+// Почта: local — MailHog, prod — MAIL_SMTP_* из .env; если их нет, явно
+// сбрасываем MailHog-настройки, которые могли приехать из локального дампа.
+if ($appEnv === 'local') {
     $settings = array_merge($settings, [
         'mail_use_smtp' => '1',
         'mail_smtp_hosts' => starter_env('MAIL_SMTP_HOSTS', 'mail'),
@@ -83,6 +115,37 @@ if (starter_env('APP_ENV', 'local') === 'local') {
         'mail_smtp_pass' => '',
         'mail_smtp_autotls' => '0',
     ]);
+} else {
+    $smtpHost = trim(starter_env('MAIL_SMTP_HOSTS', ''));
+    if ($smtpHost !== '') {
+        $smtpUser = starter_env('MAIL_SMTP_USER', '');
+        $settings = array_merge($settings, [
+            'mail_use_smtp' => starter_env('MAIL_USE_SMTP', '1'),
+            'mail_smtp_hosts' => $smtpHost,
+            'mail_smtp_port' => starter_env('MAIL_SMTP_PORT', '587'),
+            'mail_smtp_auth' => starter_env('MAIL_SMTP_AUTH', $smtpUser !== '' ? '1' : '0'),
+            'mail_smtp_secure' => starter_env('MAIL_SMTP_SECURE', ''),
+            'mail_smtp_user' => $smtpUser,
+            'mail_smtp_pass' => starter_env('MAIL_SMTP_PASS', ''),
+            'mail_smtp_autotls' => starter_env('MAIL_SMTP_AUTOTLS', '0'),
+        ]);
+    } else {
+        $settings = array_merge($settings, [
+            'mail_use_smtp' => '0',
+            'mail_smtp_hosts' => '',
+            'mail_smtp_port' => '25',
+            'mail_smtp_auth' => '0',
+            'mail_smtp_secure' => '',
+            'mail_smtp_user' => '',
+            'mail_smtp_pass' => '',
+            'mail_smtp_autotls' => '0',
+        ]);
+    }
+}
+
+$emailSender = trim(starter_env('EMAILSENDER', ''));
+if ($emailSender !== '') {
+    $settings['emailsender'] = $emailSender;
 }
 
 return $settings;

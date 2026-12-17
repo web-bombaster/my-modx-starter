@@ -28,6 +28,8 @@ cp modx-starter/.env.example .env
 
 Ключевые переменные: `SITE_NAME`, `HTTP_HOST`, `PHP_VERSION`, `APP_ENV`, `FORCE_HTTPS`, `CANONICAL_HOST`, `MODX_LANGUAGE`, `MODX_MANAGER_DIR`, `MODX_CONNECTORS_DIR`, `MODX_TABLE_PREFIX`, `MODX_CONFIG_KEY`, `ADMIN_USER`, `ADMIN_PASSWORD`, `ADMIN_EMAIL`, `MYSQL_*`, `RESOURCE_MEDIA_*`.
 
+`APP_ENV` (`local` | `prod`, по умолчанию `local`) задаётся вручную и переключает локальные/прод-настройки SMTP, кэш Fenom, редиректы и security headers — см. `modx-starter/docs/settings.md`.
+
 ## 3. Запуск
 
 ```bash
@@ -81,7 +83,7 @@ cp modx-starter/.env.example .env
 
 `db-restore.sh` перезаписывает таблицы и спрашивает подтверждение; для неинтерактивного запуска — `--force`.
 
-Деплой — `modx-starter/docs/deploy.md`.
+Деплой — `modx-starter/docs/deploy.md` (ручной перенос архивом): локально `./modx-starter/tools/prepare-deploy.sh` готовит дамп и пакет, на сервере — `php modx-starter/tools/deploy-prod.php --domain=<домен>` (см. §2, §4–5).
 
 ## 9. Ошибки
 
