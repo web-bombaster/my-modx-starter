@@ -64,6 +64,8 @@ check_file "$STARTER_ROOT/tools/verify.php"
 check_file "$STARTER_ROOT/tools/verify-manifest.php"
 check_file "$STARTER_ROOT/tools/verify-php-lint.php"
 check_file "$STARTER_ROOT/tools/patch-htaccess.php"
+check_file "$STARTER_ROOT/tools/deploy-prod.php"
+check_file "$STARTER_ROOT/tools/prepare-deploy.sh"
 check_file "$STARTER_ROOT/tools/status.sh"
 check_file "$STARTER_ROOT/tools/reset.sh"
 check_file assets/static/elements/manifest.json

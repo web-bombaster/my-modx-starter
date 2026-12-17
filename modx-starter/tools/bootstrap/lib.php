@@ -185,6 +185,18 @@ function starter_ensure_media_root(string $projectRoot, string $rootRel, bool $d
     }
 }
 
+function starter_is_secret_setting(string $key): bool
+{
+    return $key === 'mail_smtp_pass'
+        || str_contains($key, 'password')
+        || str_contains($key, 'secret');
+}
+
+function starter_mask_setting_value(string $key, string $value): string
+{
+    return starter_is_secret_setting($key) && $value !== '' ? '***' : $value;
+}
+
 function starter_apply_settings($modx, array $settings, bool $dryRun): int
 {
     $count = 0;
@@ -203,7 +215,7 @@ function starter_apply_settings($modx, array $settings, bool $dryRun): int
 
         $setting = $modx->getObject(\MODX\Revolution\modSystemSetting::class, ['key' => $key]);
         if (!$setting && $dryRun) {
-            echo "[dry-run] create setting {$key}={$value}\n";
+            echo "[dry-run] create setting {$key}=" . starter_mask_setting_value((string)$key, (string)$value) . "\n";
             $count++;
             continue;
         }
@@ -216,7 +228,7 @@ function starter_apply_settings($modx, array $settings, bool $dryRun): int
         }
 
         if ($dryRun) {
-            echo "[dry-run] update setting {$key}={$value}\n";
+            echo "[dry-run] update setting {$key}=" . starter_mask_setting_value((string)$key, (string)$value) . "\n";
             $count++;
             continue;
         }
