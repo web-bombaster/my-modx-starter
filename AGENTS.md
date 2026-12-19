@@ -14,5 +14,6 @@
 - TV и поля создаются bootstrap-скриптами, а не руками в manager.
 - Перед интеграцией вёрстки нужно утверждённое ТЗ (`modx-starter/docs/tz-integration.md`, статус `approved`).
 - Не коммитить `.env`, `core/config/*.inc.php`, `core/cache/`, `setup/`, дампы.
+- Коммиты и push — сразу в `main` (без создания отдельных веток, если пользователь явно не попросил ветку).
 - После изменений: `./modx-starter/tools/sync-static.sh import`, bootstrap, `./modx-starter/tools/verify.sh`.
 - Подробности и чек-лист — `modx-starter/docs/agents.md`.
