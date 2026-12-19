@@ -16,6 +16,8 @@
 
 ## Поток первого запуска
 
+Подробный разбор `./start-local.sh` по шагам (включая повторный запуск и отвязку Git) — в [`quickstart.md`](quickstart.md) §3.
+
 1. Корневой `start-local.sh` вызывает `modx-starter/start-local.sh`; скрипт проверяет окружение, создаёт `.env` из `modx-starter/.env.example`, поднимает `dl`.
 2. `modx-starter/tools/fetch-modx.sh` определяет версию и доставляет `core/` + runtime `setup/`.
 3. `modx-starter/tools/first-run.sh` устанавливает advanced-раскладку, extras, static elements.

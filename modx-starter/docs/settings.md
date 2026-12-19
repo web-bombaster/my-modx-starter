@@ -44,7 +44,7 @@
 Как выбрать режим:
 
 - **Локально** — оставить `APP_ENV=local` (значение по умолчанию в `.env.example`).
-- **На сервере** — запустить `php modx-starter/tools/deploy-prod.php --domain=<домен>` (подробно — `modx-starter/docs/deploy.md` §5): скрипт сам выставит `APP_ENV=prod`, `FORCE_HTTPS=1`, `CANONICAL_HOST`, `HTTP_HOST`, `SITE_URL`, `MAIL_*`, поправит конфиг/`.htaccess` и перезапустит bootstrap. Вручную: создать `.env` из `.env.example` (`chmod 600`), выставить значения и перезапустить `site-bootstrap.php` и `patch-htaccess.php`.
+- **На сервере** — запустить `php modx-starter/tools/deploy-prod.php --domain=<домен>` (подробно — `modx-starter/docs/deploy.md` §5; для кириллического домена/IDN — только Punycode `xn--...`): скрипт сам выставит `APP_ENV=prod`, `FORCE_HTTPS=1`, `CANONICAL_HOST`, `HTTP_HOST`, `SITE_URL`, `MAIL_*`, поправит конфиг/`.htaccess` и перезапустит bootstrap. Вручную: создать `.env` из `.env.example` (`chmod 600`), выставить значения и перезапустить `site-bootstrap.php` и `patch-htaccess.php`.
 - **После смены** значения перезапустить инструменты, читающие `.env`: `site-bootstrap.php` (настройки MODX/Fenom/SMTP/URL) и `patch-htaccess.php` (редиректы и заголовки), затем `verify.sh`.
 
 ## Файлы ресурса

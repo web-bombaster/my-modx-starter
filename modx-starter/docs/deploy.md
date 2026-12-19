@@ -41,7 +41,7 @@
    php modx-starter/tools/deploy-prod.php --domain=ваш-домен.ru --clean
    ```
 
-   `--clean` спросит подтверждение, перенесёт дамп из `dumps/` в backup-каталог вне webroot и почистит локальный мусор. Для неинтерактивного запуска добавить `--yes`. Скрипт обновит `.env`, `$http_host` в конфиге, `.htaccess`, применит настройки в БД через `site-bootstrap.php` и выполнит `verify.php`. Предупреждение про MailHog при запуске — ожидаемо. На shared-хостинге запускать от вашего SSH-пользователя, без `sudo`/`--web-user` (проверка пользователя — §4.5).
+   `--clean` спросит подтверждение, перенесёт дамп из `dumps/` в backup-каталог вне webroot и почистит локальный мусор (включая лишние файлы в `modx-starter/`). Для неинтерактивного запуска добавить `--yes`. Скрипт обновит `.env`, `$http_host` в конфиге, `.htaccess`, применит настройки в БД через `site-bootstrap.php` и выполнит `verify.php`. Предупреждение про MailHog при запуске — ожидаемо. На shared-хостинге запускать от вашего SSH-пользователя, без `sudo`/`--web-user` (проверка пользователя — §4.5). Для домена в зоне `.рф` и других кириллических IDN указывайте в `--domain` только Punycode (`--domain=xn--...`), см. §4.5.
 
 5. После запуска вручную:
    - **SMTP** для почты — указать в **System Settings** (админка MODX);
@@ -86,11 +86,11 @@
 6. `verify.sh` — локальная проверка должна завершиться `PASSED`;
 7. `db-dump.sh` — свежий дамп в `dumps/modx-YYYYMMDD-HHMMSS.sql`; проверяет, что файл не пустой, содержит `CREATE TABLE` и префикс таблиц из `.env`/конфига;
 8. собирает пакет для переноса **вне корня проекта** (по умолчанию `../<проект>-deploy-YYYYMMDD-HHMMSS/`, можно `--out-dir=DIR`):
-   - `site.tar.gz` — архив файлов сайта (без `.env`, `dumps/`, `.git/`, `.cache/`, `.docker/`, `verstka/`, `setup/`, `core/cache/`, `core/xpdo/cache/`, `assets/components/phpthumbof/cache/`, `assets/image-cache/`, `*.log`);
+   - `site.tar.gz` — архив файлов сайта: только необходимое для работы прода (без `.env`, `.env.*`, `dumps/`, `.git/`, `.gitignore`, `.gitattributes`, `.cursor/`, `.idea/`, `.vscode/`, `.detached-from-starter`, `.cache/`, `.docker/`, `verstka/`, `setup/`, `node_modules/`, `AGENTS.md`, `README.md`, `start-local.sh`, `*.log`, `core/cache/`, `core/xpdo/cache/`, `assets/components/phpthumbof/cache/`, `assets/image-cache/`, `assets/cache_image/`, а также локальных файлов `modx-starter/`: `docs/`, `packages/`, `start-local.sh` и локальных инструментов — в `modx-starter/` остаются только `.env.example`, `.htaccess`, `tools/bootstrap/`, `lib.sh`, `deploy-prod.php`, `site-bootstrap.php`, `patch-htaccess.php`, `verify.php`, `verify.sh`, `verify-manifest.php`, `verify-php-lint.php`);
    - `db/modx-YYYYMMDD-HHMMSS.sql` — копия дампа;
    - `SHA256SUMS` — контрольные суммы;
    - `README.txt` — состав и команда запуска на сервере.
-   Состав архива проверяется: обязательные файлы (`index.php`, `config.core.php`, `modx-starter/tools/deploy-prod.php`, конфиг MODX) на месте, исключённые не попали. Локальный `dumps/` не очищается.
+   Состав архива проверяется: обязательные файлы (`index.php`, `config.core.php`, `ht.access`, конфиг MODX, `.env.example`, `.htaccess`, `deploy-prod.php`, `site-bootstrap.php`, `patch-htaccess.php`, `verify.php`, `bootstrap/roots.php`) на месте, исключённые и лишние файлы `modx-starter/` не попали. Локальный `dumps/` не очищается.
 
 Опции (`--help`): `--dry-run`, `--yes`/`-y` (без подтверждений), `--with-og`, `--skip-sync`, `--skip-bootstrap`, `--skip-verify`, `--no-package` (только подготовка и дамп), `--allow-placeholders`, `--out-dir=DIR`.
 
@@ -126,14 +126,16 @@
 
 Ручная упаковка в этом проекте **не используется**: архив `site.tar.gz` и дамп в `db/` собирает `prepare-deploy.sh` (§2), применяя исключения ниже автоматически; на сервере после распаковки лишнее дополнительно убирает `deploy-prod.php --clean`. Раздел оставлен как справка — что должно попасть в архив и чего не должно остаться в webroot (полезно для проверки состава пакета).
 
-**Включить:** `core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`, `assets/` (включая `assets/components/` и `assets/resourcefiles/`), `index.php`, `config.core.php`, `ht.access`, `modx-starter/`, `robots.txt`/`sitemap.xml` (если это файлы), прочие корневые публичные файлы, локальный `core/config/<key>.inc.php` как шаблон.
+**Включить:** `core/`, `${MODX_MANAGER_DIR}/`, `${MODX_CONNECTORS_DIR}/`, `assets/` (включая `assets/components/`, `assets/resourcefiles/` и `assets/static/` — на static elements сайт ссылается в рантайме), `index.php`, `config.core.php`, `ht.access`, `.htaccess`, `.modx-version`, `modx-starter/` (только `.env.example`, `.htaccess` и прод-инструменты), `robots.txt`/`sitemap.xml` (если это файлы), прочие корневые публичные файлы, локальный `core/config/<key>.inc.php` как шаблон.
 
 **Исключить из архива (или удалить на сервере через `--clean` у `deploy-prod.php`; `prepare-deploy.sh` исключает их сам при упаковке):**
 
-- `dumps/` — дамп БД передавайте отдельно; **в `.htaccess` нет запрета на `/dumps/`**, и SQL-дамп иначе скачивается по HTTP вместе со всей БД. После импорта `--clean` перенесёт его в backup-каталог вне webroot;
-- `.git/` — на проде не используется; `verify.sh` на каталоге без репозитория запускается с `VERIFY_SKIP_GIT=1` (§4.7);
-- `.cache/`, `.docker/`, `verstka/`, `start.log`, `setup/`, локальный `.env`;
-- `core/cache/`, `core/xpdo/cache/`, `assets/components/phpthumbof/cache/`, `assets/image-cache/` — пересобираются; `--clean` очистит их после распаковки.
+- `dumps/` — дамп БД передавайте отдельно; **в `.htaccess` нет запрета на `/dumps/`**, и SQL-дамп иначе скачивается по HTTP вместе со всей БД. После импорта `--clean` перенесёт SQL в backup-каталог вне webroot и удалит `dumps/`;
+- `.git/`, `.gitignore`, `.gitattributes`, `.detached-from-starter` — на проде не используются; `verify.sh` в прод-режиме сам пропускает Git-раздел, если `.git` нет;
+- `.cursor/`, `.idea/`, `.vscode/`, `AGENTS.md`, `README.md`, `start-local.sh` — IDE-настройки и локальная документация/обвязка;
+- `.cache/`, `.docker/`, `verstka/`, `start.log`, `setup/`, локальный `.env` и `.env.*`, `node_modules/`, `*.log`;
+- локальная часть `modx-starter/`: `docs/`, `packages/` (transport-архивы установщика), `start-local.sh`, `tools/bootstrap/integration.example.php` и локальные инструменты (`prepare-deploy.sh`, `sync-static.sh`, `db-dump.sh`, `db-restore.sh`, `doctor.sh`, `fetch-modx.sh`, `first-run.sh`, `generate-setup-config.php`, `import-layout.sh`, `install-extras.php`, `modx-sync-static-elements.php`, `new-project.sh`, `optimize-resource-media.php`, `post-install.php`, `reset.sh`, `status.sh`, проектные сборщики вроде `build-og-images.php`/`build-*.mjs`). В архиве и на проде в `modx-starter/` остаются только `.env.example`, `.htaccess`, `tools/bootstrap/`, `lib.sh`, `deploy-prod.php`, `site-bootstrap.php`, `patch-htaccess.php`, `verify.php`, `verify.sh`, `verify-manifest.php`, `verify-php-lint.php`;
+- `core/cache/`, `core/xpdo/cache/`, `assets/components/phpthumbof/cache/`, `assets/image-cache/`, `assets/cache_image/` — пересобираются; `--clean` очистит их после распаковки.
 
 При распаковке «всё как есть» (если что-то всё же попало в webroot) запустите `deploy-prod.php` с `--clean`: он уберёт перечисленное (кроме `.env` — его перезапишет прод-значениями с бэкапом).
 
@@ -227,13 +229,15 @@ RESOURCE_MEDIA_FALLBACK=assets/resourcefiles/_no-docid/
 # EMAILSENDER=info@example.com
 ```
 
+Для кириллического домена (IDN, зона `.рф` и т.п.) `CANONICAL_HOST`, `HTTP_HOST` и `SITE_URL` также записывайте в Punycode (`xn--...`) — так же, как при передаче `--domain`/`--canonical-host` (см. §4.5). В `.env` это обычные ASCII-значения, без кириллицы.
+
 Локальные `MYSQL_*` и `ADMIN_PASSWORD` на прод не переносите как боевые: `MYSQL_*` нужны только `db-dump.sh`/`db-restore.sh` локально, `ADMIN_PASSWORD` используется только при установке (пароль администратора хранится в БД хешем; после импорта дампа локальные `admin`/`admin123` остаются — см. §4.5). Скрипт очищает `ADMIN_PASSWORD=admin123`, если строка приехала из локального `.env`.
 
 ### 4.5. Запуск `deploy-prod.php`
 
 Из корня проекта на сервере (обычный `php` CLI, не `dl exec`). Запускайте от пользователя веб-сервера либо от root с `--web-user`.
 
-**Обязательный параметр только один — `--domain`** (прод-домен без схемы, например `example.com`). Если его не указать, а STDIN — терминал, скрипт спросит домен интерактивно; в неинтерактивном режиме без `--domain` завершится ошибкой. Все остальные параметры — опциональные, со значениями по умолчанию.
+**Обязательный параметр только один — `--domain`** (прод-домен без схемы, например `example.com`; для кириллических доменов — только Punycode `xn--...`, см. ниже). Если его не указать, а STDIN — терминал, скрипт спросит домен интерактивно; в неинтерактивном режиме без `--domain` завершится ошибкой. Все остальные параметры — опциональные, со значениями по умолчанию.
 
 **Проверка пользователя перед запуском.** Скрипт (и запускаемые им `site-bootstrap.php`/`verify.php`) создаёт и перезаписывает `.env`, `core/config/<key>.inc.php`, `.htaccess`, пишет кэш и логи в `core/cache/` — владельцем этих файлов становится пользователь, от имени которого запущен `php`. Желательно, чтобы это был тот же пользователь, от которого работает веб-сервер/PHP-FPM, иначе веб-сервер не сможет писать в кэш/логи и файлы.
 
@@ -275,6 +279,17 @@ php modx-starter/tools/deploy-prod.php --domain=ваш-домен.ru --clean
 
 (в неинтерактивном режиме — с `--yes`; домен подставьте реальный, без схемы и слэша).
 
+**Кириллический домен (IDN, например `русские-медведи.рф`).** В `--domain` и `--canonical-host` указывайте **только Punycode-форму** (`xn--...`), не кириллицу:
+
+```bash
+php modx-starter/tools/deploy-prod.php --domain=xn----dtbfbbbcshlz7bna2a.xn--p1ai --clean
+```
+
+- `deploy-prod.php` проверяет домен как ASCII (`[A-Za-z0-9.-]`) и с кириллицей завершится `некорректный --domain`;
+- браузеры и Apache в `Host`/`HTTP_HOST` передают именно Punycode, поэтому `HTTP_HOST`, `CANONICAL_HOST`, `SITE_URL`, `$http_host` в конфиге и правило редиректа в `.htaccess` должны совпадать с ним;
+- перевести кириллический домен в Punycode: `python3 -c "print('русские-медведи.рф'.encode('idna').decode())"` (или `idn2`, онлайн-конвертеры),
+- использовать кириллицу можно в почтовых настройках (`form_email_from`, `emailsender`): сниппет `site_email_from` нормализует адрес в Punycode при отправке (`docs/site-settings.md`).
+
 Типовой запуск для этого проекта (все опции, когда они нужны):
 
 ```bash
@@ -291,7 +306,7 @@ php modx-starter/tools/deploy-prod.php \
 
 | Опция / группа | Поведение, если не указана |
 |----------------|----------------------------|
-| `--domain=HOST` | **Единственная обязательная.** Без неё — интерактивный вопрос или ошибка |
+| `--domain=HOST` | **Единственная обязательная.** Без неё — интерактивный вопрос или ошибка. Для кириллических доменов — Punycode (`xn--...`), не кириллицей |
 | `--db-host` / `--db-name` / `--db-user` / `--db-pass` | Учётные данные БД в `core/config/<key>.inc.php` остаются без изменений (конфиг должен быть уже правлен вручную). Передавать нужно **либо все четыре**, либо ни одного; неполный набор — ошибка |
 | `--smtp-host` и остальные `--smtp-*` | Почта не настраивается: `site-bootstrap.php` отключит MailHog (`mail_use_smtp=0`) и выведет предупреждение; настройте транспорт в System Settings или повторите `site-bootstrap.php` после правки `MAIL_SMTP_*` в `.env`. Если передаёте SMTP-опции, обязателен `--smtp-host`; `--smtp-pass` без него — ошибка |
 | `--emailsender=EMAIL` | Настройка `emailsender` не меняется |
@@ -300,7 +315,7 @@ php modx-starter/tools/deploy-prod.php \
 | `--admin-password` | Пароль пользователя `admin` не меняется. Если в БД остался локальный `admin`/`admin123`, скрипт предупредит (и очистит `ADMIN_PASSWORD=admin123` из `.env`) — смените пароль в менеджере или перезапустите скрипт с этой опцией |
 | `--web-user=USER` / `--web-group=GROUP` | `chown -R` не выполняется. При запуске от root скрипт предупредит, что созданные CLI-файлы будут принадлежать root; при запуске от пользователя веб-сервера — всё в порядке |
 | `--backup-dir=DIR` | Backup-каталог по умолчанию: `<родитель проекта>/<папка>-backup-<YYYYMMDD-HHMMSS>/` (вне webroot) |
-| `--canonical-host=HOST` | Совпадает с `--domain` |
+| `--canonical-host=HOST` | Совпадает с `--domain` (для IDN — тоже Punycode) |
 | `--site-url=URL` | `https://<домен>/` (или `http://<домен>/` при `--no-force-https`) |
 | `--no-force-https` | `FORCE_HTTPS=1` и HTTPS-редиректы включены |
 | `--no-smtp` | Не используется; явно сбрасывает `MAIL_SMTP_HOSTS` в `.env` (почта отключается), конфликтует с `--smtp-host` |
@@ -325,11 +340,12 @@ php modx-starter/tools/deploy-prod.php \
   UPDATE <MODX_TABLE_PREFIX>system_settings SET value = 'example.com' WHERE `key` = 'http_host';
   ```
   после чего сбросить кэш (`site-bootstrap.php` или менеджер).
+  Для кириллического домена (IDN) `site_url` и `http_host` хранятся в Punycode (`https://xn--.../`, `xn--...`), как и `HTTP_HOST`/`CANONICAL_HOST`/`SITE_URL` в `.env` (см. §4.5).
 - **Почта.** При `APP_ENV=local` bootstrap ставит MailHog (`mail:1025`), и эти настройки попадают в локальный дамп. При `APP_ENV=prod`:
   - если в `.env` задан `MAIL_SMTP_HOSTS`, `settings.php` применяет `MAIL_SMTP_*` (`mail_use_smtp`, `mail_smtp_hosts`, `mail_smtp_port`, `mail_smtp_auth`, `mail_smtp_user`, `mail_smtp_pass`, `mail_smtp_secure`, `mail_smtp_autotls`) и `EMAILSENDER` → `emailsender`;
   - если `MAIL_SMTP_HOSTS` не задан — сбрасываются MailHog-остатки (`mail_use_smtp=0`, пустой хост, порт `25`); скрипт печатает предупреждение. После этого настройте транспорт в System Settings или через `MAIL_SMTP_*` в `.env` + повторный `site-bootstrap.php`.
 
-  Проверить отправку тестовой заявки: письмо должно прийти на `form_email_to` (при нескольких адресах — первый `To`, остальные `CC`), а отправитель — `form_email_from` (из настроек сайта, группа «Настройки — Формы»).
+  Проверить отправку тестовой заявки: письмо должно прийти на `form_email_to` (при нескольких адресах — первый `To`, остальные `CC`), а отправитель — `form_email_from` (из настроек сайта, группа «Настройки — Формы»). В почтовых настройках (`form_email_from`, `emailsender`) кириллический домен использовать можно: при отправке `site_email_from` сам преобразует адрес в Punycode (`docs/site-settings.md`); это не относится к `--domain`/`--canonical-host` — там всегда Punycode.
 
 ### 4.7. Проверка после деплоя
 
@@ -341,7 +357,7 @@ VERIFY_SCHEME=https ./modx-starter/tools/verify.sh
 VERIFY_URL=http://example.com ./modx-starter/tools/verify.sh
 ```
 
-`deploy-prod.php` сам запускает `verify.php` (MODX-часть; отключается `--skip-verify`). `verify.sh` дополнительно проверяет PHP/JS-синтаксис, manifest, настройки, БД, статические элементы, HTTP-ответы, редиректы, закрытие `/core/`, `/assets/static/`, `/modx-starter/`, `RESOURCE_MEDIA_ROOT`. На каталоге без `.git` без `VERIFY_SKIP_GIT=1` проверка Git-раздела даст `FAIL not a git repository`. HTTP-проверки идут на `HTTP_HOST` из `.env`. Дополнительно вручную:
+`deploy-prod.php` сам запускает `verify.php` (MODX-часть; отключается `--skip-verify`). `verify.sh` дополнительно проверяет PHP/JS-синтаксис, manifest, настройки, БД, статические элементы, HTTP-ответы, редиректы, закрытие `/core/`, `/assets/static/`, `/modx-starter/`, `RESOURCE_MEDIA_ROOT`. В прод-архиве без `.git` и локальных инструментов Git-раздел и локальные проверки файлов пропускаются автоматически; `VERIFY_SKIP_GIT=1` можно не задавать. HTTP-проверки идут на `HTTP_HOST` из `.env`. Дополнительно вручную:
 
 - сайт и менеджер открываются по HTTPS, `<manager>/` — 200, `/manager/` и `/connectors/` — 404;
 - `robots.txt` и `sitemap.xml` содержат прод-домен, `/dumps/` недоступен по HTTP;
@@ -365,9 +381,10 @@ CLI-скрипт `modx-starter/tools/deploy-prod.php`: идемпотентны�
 3. **Патчит `core/config/<MODX_CONFIG_KEY>.inc.php`:** `$http_host` в CLI-ветке и fallback веб-ветки; опционально доступы к БД по `--db-*`; перед записью `php -l`; `$table_prefix` и пути не меняются; backup + `600`.
 4. **`.htaccess`:** если файла нет — копирует `ht.access`; делает backup `.htaccess`/`ht.access` и запускает `patch-htaccess.php` (блок `starter:seo-redirects`: HTTPS/www-редиректы, security headers, `Options -Indexes` по обновлённому `.env`).
 5. **Очистка — только с `--clean`** (показывает список и спрашивает подтверждение; неинтерактивно нужен `--yes`):
-   - очищает `core/cache/`, `core/xpdo/cache/`, `assets/components/phpthumbof/cache/` (каталоги остаются);
-   - удаляет `.git`, `.cache`, `.docker`, `verstka/`, `setup/`, `assets/image-cache/`, корневые `*.log`;
-   - `dumps/*.sql` **не удаляет, а переносит** в `<backup-dir>/dumps/` (вне webroot, `chmod 600`).
+   - очищает `core/cache/`, `core/xpdo/cache/`, `assets/components/phpthumbof/cache/`, `assets/cache_image/` (каталоги остаются);
+   - удаляет `.git`, `.gitignore`, `.gitattributes`, `.cursor`, `.idea`, `.vscode`, `.detached-from-starter`, `.cache`, `.docker`, `verstka/`, `setup/`, `node_modules/`, `assets/image-cache/`, `AGENTS.md`, `README.md`, `start-local.sh`, корневые `*.log`;
+   - `dumps/*.sql` **не удаляет, а переносит** в `<backup-dir>/dumps/` (вне webroot, `chmod 600`), после чего удаляет `dumps/`;
+   - в `modx-starter/` оставляет только `.env.example`, `.htaccess`, `tools/bootstrap/` (кроме `integration.example.php`), `lib.sh`, `deploy-prod.php`, `site-bootstrap.php`, `patch-htaccess.php`, `verify.php`, `verify.sh`, `verify-manifest.php`, `verify-php-lint.php`; `docs/`, `packages/`, `start-local.sh` и локальные инструменты удаляет.
 6. **Запускает `site-bootstrap.php`** — пишет в БД прод-настройки: `app_env=prod`, `site_url`, `http_host`, почту (из `MAIL_SMTP_*` или сброс MailHog), Fenom (`pdotools_fenom_cache=1`, `save_on_errors=0`), настройки ресурсов/медиаисточников; в конце сбрасывает кэш.
 7. **Пароль администратора — опционально:** `--admin-password` (без значения — скрытый ввод) через MODX API меняет пароль пользователя `admin`.
 8. **Права:** `chmod` на записываемые каталоги (`0775`/`0664`) и `0600` на `.env`/конфиг; `chown -R` — только по `--web-user` при запуске от root.
@@ -375,7 +392,7 @@ CLI-скрипт `modx-starter/tools/deploy-prod.php`: идемпотентны�
 
 **Бэкапы:** по умолчанию `<родитель проекта>/<папка>-backup-<YYYYMMDD-HHMMSS>/` вне webroot; можно `--backup-dir=DIR`. Туда сохраняются `.env`, конфиг MODX, `.htaccess`, `ht.access`, перенесённые дампы. Если файл не менялся — не перезаписывается.
 
-**Флаги** (`--help` печатает полный список): `--domain=HOST` (обязателен или интерактивный вопрос), `--canonical-host=HOST`, `--site-url=URL`, `--no-force-https`, `--smtp-host/PORT/USER/PASS/SECURE/AUTH/AUTOTLS`, `--emailsender=EMAIL`, `--no-smtp`, `--db-host/NAME/USER/PASS` (пароль можно ввести скрыто: `--db-pass`), `--admin-password`, `--clean`, `--yes`, `--backup-dir=DIR`, `--web-user=USER` / `--web-group=GROUP`, `--skip-verify`, `--dry-run`.
+**Флаги** (`--help` печатает полный список): `--domain=HOST` (обязателен или интерактивный вопрос; для IDN/кириллицы — только Punycode `xn--...`), `--canonical-host=HOST` (тоже Punycode для IDN), `--site-url=URL`, `--no-force-https`, `--smtp-host/PORT/USER/PASS/SECURE/AUTH/AUTOTLS`, `--emailsender=EMAIL`, `--no-smtp`, `--db-host/NAME/USER/PASS` (пароль можно ввести скрыто: `--db-pass`), `--admin-password`, `--clean`, `--yes`, `--backup-dir=DIR`, `--web-user=USER` / `--web-group=GROUP`, `--skip-verify`, `--dry-run`.
 
 ## 6. Безопасность и эксплуатация
 

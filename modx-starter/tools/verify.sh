@@ -50,43 +50,6 @@ run_manifest() {
     fi
 }
 
-check_file "$STARTER_ROOT/.env.example"
-check_file .gitignore
-check_file start-local.sh
-check_file "$STARTER_ROOT/tools/fetch-modx.sh"
-check_file "$STARTER_ROOT/tools/first-run.sh"
-check_file "$STARTER_ROOT/tools/generate-setup-config.php"
-check_file "$STARTER_ROOT/tools/install-extras.php"
-check_file "$STARTER_ROOT/tools/modx-sync-static-elements.php"
-check_file "$STARTER_ROOT/tools/post-install.php"
-check_file "$STARTER_ROOT/tools/site-bootstrap.php"
-check_file "$STARTER_ROOT/tools/verify.php"
-check_file "$STARTER_ROOT/tools/verify-manifest.php"
-check_file "$STARTER_ROOT/tools/verify-php-lint.php"
-check_file "$STARTER_ROOT/tools/patch-htaccess.php"
-check_file "$STARTER_ROOT/tools/deploy-prod.php"
-check_file "$STARTER_ROOT/tools/prepare-deploy.sh"
-check_file "$STARTER_ROOT/tools/status.sh"
-check_file "$STARTER_ROOT/tools/reset.sh"
-check_file assets/static/elements/manifest.json
-check_file assets/static/.htaccess
-
-for rule in '.env' 'core/cache/' '/setup/' '.modx-version'; do
-    if grep -qF "$rule" .gitignore; then
-        ok ".gitignore has $rule"
-    else
-        bad ".gitignore misses $rule"
-    fi
-done
-
-if [ -f .htaccess ]; then
-    if grep -q "starter:seo-redirects" .htaccess; then
-        ok "SEO redirects in .htaccess"
-    else
-        warn "SEO redirects not in .htaccess (run: php ${STARTER_REL}/tools/patch-htaccess.php)"
-    fi
-fi
-
 if [ ! -f .env ]; then
     bad ".env not found; run cp ${STARTER_REL}/.env.example .env"
     exit "$fail"
@@ -96,6 +59,59 @@ fi
 set -a
 . ./.env
 set +a
+
+# Прод-архив (prepare-deploy.sh) не содержит локальной обвязки разработки:
+# там проверяем только то, что нужно для работы сайта и деплоя.
+check_file "$STARTER_ROOT/.env.example"
+if [ "${APP_ENV:-local}" = "prod" ]; then
+    check_file "$STARTER_ROOT/.htaccess"
+    check_file "$STARTER_ROOT/tools/lib.sh"
+    check_file "$STARTER_ROOT/tools/site-bootstrap.php"
+    check_file "$STARTER_ROOT/tools/verify.php"
+    check_file "$STARTER_ROOT/tools/verify-manifest.php"
+    check_file "$STARTER_ROOT/tools/verify-php-lint.php"
+    check_file "$STARTER_ROOT/tools/patch-htaccess.php"
+    check_file "$STARTER_ROOT/tools/deploy-prod.php"
+    check_file "$STARTER_ROOT/tools/bootstrap/roots.php"
+    check_file assets/static/elements/manifest.json
+    check_file assets/static/.htaccess
+else
+    check_file .gitignore
+    check_file start-local.sh
+    check_file "$STARTER_ROOT/tools/fetch-modx.sh"
+    check_file "$STARTER_ROOT/tools/first-run.sh"
+    check_file "$STARTER_ROOT/tools/generate-setup-config.php"
+    check_file "$STARTER_ROOT/tools/install-extras.php"
+    check_file "$STARTER_ROOT/tools/modx-sync-static-elements.php"
+    check_file "$STARTER_ROOT/tools/post-install.php"
+    check_file "$STARTER_ROOT/tools/site-bootstrap.php"
+    check_file "$STARTER_ROOT/tools/verify.php"
+    check_file "$STARTER_ROOT/tools/verify-manifest.php"
+    check_file "$STARTER_ROOT/tools/verify-php-lint.php"
+    check_file "$STARTER_ROOT/tools/patch-htaccess.php"
+    check_file "$STARTER_ROOT/tools/deploy-prod.php"
+    check_file "$STARTER_ROOT/tools/prepare-deploy.sh"
+    check_file "$STARTER_ROOT/tools/status.sh"
+    check_file "$STARTER_ROOT/tools/reset.sh"
+    check_file assets/static/elements/manifest.json
+    check_file assets/static/.htaccess
+
+    for rule in '.env' 'core/cache/' '/setup/' '.modx-version'; do
+        if grep -qF "$rule" .gitignore; then
+            ok ".gitignore has $rule"
+        else
+            bad ".gitignore misses $rule"
+        fi
+    done
+fi
+
+if [ -f .htaccess ]; then
+    if grep -q "starter:seo-redirects" .htaccess; then
+        ok "SEO redirects in .htaccess"
+    else
+        warn "SEO redirects not in .htaccess (run: php ${STARTER_REL}/tools/patch-htaccess.php)"
+    fi
+fi
 
 if lint_php; then
     ok "PHP syntax"
@@ -254,6 +270,8 @@ fi
 
 if [ "${VERIFY_SKIP_GIT:-0}" = "1" ]; then
     warn "git checks skipped (VERIFY_SKIP_GIT=1)"
+elif [ "${APP_ENV:-local}" = "prod" ] && ! [ -d .git ]; then
+    warn "git checks skipped (prod archive without .git)"
 elif git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     for path in core "$MANAGER_DIR" "$CONNECTORS_DIR"; do
         if [ -n "$(git ls-files -- "$path" | head -1)" ]; then

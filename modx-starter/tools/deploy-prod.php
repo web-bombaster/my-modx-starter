@@ -131,10 +131,13 @@ function deploy_print_help(): void
 
 Обязательное:
   --domain=HOST          Прод-домен (без схемы), например example.com
+                         Для кириллических доменов/IDN (зона .рф и т.п.) —
+                         только Punycode: xn--... (не кириллицей)
                          (если не указан и STDIN — это TTY, скрипт спросит)
 
 Окружение:
-  --canonical-host=HOST  CANONICAL_HOST (по умолчанию: совпадает с --domain)
+  --canonical-host=HOST  CANONICAL_HOST (по умолчанию: совпадает с --domain;
+                         для IDN — тоже только Punycode)
   --no-force-https       Установить FORCE_HTTPS=0 (по умолчанию: 1)
   --site-url=URL         Переопределить SITE_URL (по умолчанию: https://HOST/ или http://HOST/)
   --no-smtp              Не настраивать SMTP в .env (bootstrap отключает локальный MailHog)
@@ -160,8 +163,12 @@ SMTP (записывается в .env как MAIL_*):
   --admin-password[=PASS] Сменить пароль пользователя admin после bootstrap
                          (без значения запрашивается скрыто)
   --clean                Удалить локальный мусор: кэши core/xpdo, кэш phtumb,
-                         .git, .cache, .docker, verstka/, setup/, *.log;
-                         перенести dumps/*.sql из webroot в каталог резервных копий
+                         .git, .cache, .docker, .cursor, .idea, .vscode,
+                         .gitignore, .detached-from-starter, AGENTS.md, README.md,
+                         start-local.sh, verstka/, setup/, assets/image-cache/,
+                         *.log; перенести dumps/*.sql из webroot в каталог резервных
+                         копий и удалить dumps/; в modx-starter/ оставить только
+                         .env.example, .htaccess и инструменты деплоя/проверки
   --yes                  Не запрашивать подтверждения (обязательно для --clean в неинтерактивном режиме)
   --backup-dir=DIR       Каталог резервных копий вне корня проекта
                          (по умолчанию: <parent>/<project>-backup-<timestamp>)
@@ -449,8 +456,45 @@ function deploy_chmod_tree(string $path, int $dirMode, int $fileMode, bool $dryR
 
 function deploy_cleanup(string $root, string $backupDir, bool $dryRun, bool $assumeYes): void
 {
-    $clearDirs = ['core/cache', 'core/xpdo/cache', 'assets/components/phpthumbof/cache'];
-    $removeTrees = ['.git', '.cache', '.docker', 'verstka', 'setup', 'assets/image-cache'];
+    $clearDirs = ['core/cache', 'core/xpdo/cache', 'assets/components/phpthumbof/cache', 'assets/cache_image'];
+    $removeTrees = [
+        '.git', '.gitignore', '.gitattributes', '.cursor', '.idea', '.vscode',
+        '.cache', '.docker', '.detached-from-starter',
+        'verstka', 'setup', 'node_modules', 'assets/image-cache', 'dumps',
+        'AGENTS.md', 'README.md', 'start-local.sh',
+    ];
+    // modx-starter/: на проде оставляем только .env.example, .htaccess и то,
+    // что нужно deploy-prod.php / site-bootstrap.php / verify.php/verify.sh.
+    $keepStarter = ['.env.example', '.htaccess', 'tools'];
+    $keepTools = [
+        'bootstrap', 'lib.sh', 'deploy-prod.php', 'site-bootstrap.php',
+        'patch-htaccess.php', 'verify.php', 'verify.sh',
+        'verify-manifest.php', 'verify-php-lint.php',
+    ];
+    $starterDir = $root . '/modx-starter';
+    if (is_dir($starterDir)) {
+        foreach (scandir($starterDir) ?: [] as $entry) {
+            if ($entry === '.' || $entry === '..') {
+                continue;
+            }
+            if (!in_array($entry, $keepStarter, true)) {
+                $removeTrees[] = 'modx-starter/' . $entry;
+            }
+        }
+        $toolsDir = $starterDir . '/tools';
+        if (is_dir($toolsDir)) {
+            foreach (scandir($toolsDir) ?: [] as $entry) {
+                if ($entry === '.' || $entry === '..') {
+                    continue;
+                }
+                if (!in_array($entry, $keepTools, true)) {
+                    $removeTrees[] = 'modx-starter/tools/' . $entry;
+                }
+            }
+        }
+    }
+    $removeTrees[] = 'modx-starter/tools/bootstrap/integration.example.php';
+    $removeTrees = array_values(array_unique($removeTrees));
     $dumpFiles = array_merge(
         glob($root . '/dumps/*.sql') ?: [],
         glob($root . '/dumps/*.sql.partial') ?: []
@@ -538,7 +582,7 @@ if ($opts['domain'] === null) {
 }
 $httpHost = deploy_normalize_host((string)$opts['domain']);
 if ($httpHost === '' || !preg_match('/^[A-Za-z0-9.-]+(?::\d+)?$/', $httpHost)) {
-    deploy_die("некорректный --domain: {$opts['domain']}");
+    deploy_die("некорректный --domain: {$opts['domain']} (домен без схемы; для кириллических доменов/IDN используйте Punycode xn--..., не кириллицу)");
 }
 $canonicalHost = $opts['canonical-host'] !== null
     ? deploy_normalize_host((string)$opts['canonical-host'])

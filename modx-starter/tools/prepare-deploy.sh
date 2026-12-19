@@ -40,8 +40,8 @@ usage() {
   5. build-og-images.php (только с --with-og, если скрипт есть в проекте);
   6. verify.sh (если не --skip-verify);
   7. db-dump.sh — свежий дамп в dumps/;
-  8. пакет вне корня проекта: site.tar.gz, db/<дамп>, SHA256SUMS, README.txt
-     (если не --no-package).
+  8. пакет вне корня проекта: site.tar.gz (только прод-файлы), db/<дамп>,
+     SHA256SUMS, README.txt (если не --no-package).
 
 Опции:
   --dry-run              Показать план и предупреждения, ничего не запускать
@@ -395,38 +395,126 @@ cp -p "$DUMP_ABS" "$OUT_DIR/db/$DUMP_BASENAME"
 
 ARCHIVE="$OUT_DIR/site.tar.gz"
 log "сборка архива: $ARCHIVE"
-if ! tar -czf "$ARCHIVE" -C "$ROOT" \
-    --exclude='./.env' \
-    --exclude='./dumps' \
-    --exclude='./.git' \
-    --exclude='./.cache' \
-    --exclude='./.docker' \
-    --exclude='./verstka' \
-    --exclude='./setup' \
-    --exclude='./core/cache' \
-    --exclude='./core/xpdo/cache' \
-    --exclude='./assets/components/phpthumbof/cache' \
-    --exclude='./assets/image-cache' \
-    --exclude='./*.log' \
-    .; then
+
+# В архив попадает только необходимое для работы сайта на проде.
+# Локальная обвязка разработки (Git/IDE/доки/локальные инструменты/пакеты
+# установщика) исключается; --clean в deploy-prod.php убирает те же пути,
+# если они всё же оказались на сервере.
+TAR_EXCLUDES="$OUT_DIR/.tar-excludes.tmp"
+cat > "$TAR_EXCLUDES" <<'EOF'
+./.env
+./.env.*
+./.git
+./.gitignore
+./.gitattributes
+./.cursor
+./.idea
+./.vscode
+./.detached-from-starter
+./.cache
+./.docker
+./verstka
+./setup
+./dumps
+./AGENTS.md
+./README.md
+./start-local.sh
+./node_modules
+./core/cache
+./core/xpdo/cache
+./assets/components/phpthumbof/cache
+./assets/image-cache
+./assets/cache_image
+*.log
+.DS_Store
+Thumbs.db
+EOF
+
+# modx-starter/ на проде: только .env.example, .htaccess и прод-инструменты.
+STARTER_ALLOWED=(.env.example .htaccess tools)
+STARTER_TOOLS_ALLOWED=(
+    bootstrap
+    lib.sh
+    deploy-prod.php
+    site-bootstrap.php
+    patch-htaccess.php
+    verify.php
+    verify.sh
+    verify-manifest.php
+    verify-php-lint.php
+)
+
+shopt -s nullglob dotglob
+for path in "$ROOT"/modx-starter/*; do
+    name="${path##*/}"
+    allowed=0
+    for keep in "${STARTER_ALLOWED[@]}"; do
+        if [ "$name" = "$keep" ]; then
+            allowed=1
+            break
+        fi
+    done
+    if [ "$allowed" = "0" ]; then
+        printf './modx-starter/%s\n' "$name" >> "$TAR_EXCLUDES"
+    fi
+done
+for path in "$ROOT"/modx-starter/tools/*; do
+    name="${path##*/}"
+    allowed=0
+    for keep in "${STARTER_TOOLS_ALLOWED[@]}"; do
+        if [ "$name" = "$keep" ]; then
+            allowed=1
+            break
+        fi
+    done
+    if [ "$allowed" = "0" ]; then
+        printf './modx-starter/tools/%s\n' "$name" >> "$TAR_EXCLUDES"
+    fi
+done
+printf './modx-starter/tools/bootstrap/integration.example.php\n' >> "$TAR_EXCLUDES"
+shopt -u nullglob dotglob
+
+if ! tar -czf "$ARCHIVE" -C "$ROOT" --exclude-from="$TAR_EXCLUDES" .; then
+    rm -f "$TAR_EXCLUDES"
     die "не удалось создать архив ${ARCHIVE}"
 fi
+rm -f "$TAR_EXCLUDES"
 
-# Проверяем состав архива: обязательные файлы на месте, исключения не попали
+# Проверяем состав архива: обязательные прод-файлы на месте, лишнее не попало
 LISTING="$OUT_DIR/.tar-listing.tmp"
 tar -tzf "$ARCHIVE" > "$LISTING" 2>/dev/null || {
     rm -f "$LISTING"
     die "не удалось прочитать созданный архив ${ARCHIVE}"
 }
-for need in "./index.php" "./config.core.php" "./modx-starter/tools/deploy-prod.php" "./core/config/${MODX_CONFIG_KEY}.inc.php"; do
+for need in \
+    "./index.php" \
+    "./config.core.php" \
+    "./ht.access" \
+    "./core/config/${MODX_CONFIG_KEY}.inc.php" \
+    "./modx-starter/.env.example" \
+    "./modx-starter/.htaccess" \
+    "./modx-starter/tools/deploy-prod.php" \
+    "./modx-starter/tools/site-bootstrap.php" \
+    "./modx-starter/tools/patch-htaccess.php" \
+    "./modx-starter/tools/verify.php" \
+    "./modx-starter/tools/bootstrap/roots.php"; do
     if ! grep -Fxq "$need" "$LISTING"; then
         rm -f "$LISTING"
         die "в архиве отсутствует обязательный файл: ${need}"
     fi
 done
-if grep -Eq '^\./(\.env$|dumps/|\.git/|core/cache/|core/xpdo/cache/|assets/image-cache/|assets/components/phpthumbof/cache/)' "$LISTING"; then
+if grep -Eq '^\./(\.env($|\.)|dumps/|\.git/|\.gitignore$|\.gitattributes$|\.cursor/|\.idea/|\.vscode/|\.detached-from-starter$|\.cache/|\.docker/|verstka/|setup/|AGENTS\.md$|README\.md$|start-local\.sh$|node_modules/|core/cache/|core/xpdo/cache/|assets/image-cache/|assets/cache_image/|assets/components/phpthumbof/cache/|modx-starter/docs/|modx-starter/packages/|modx-starter/start-local\.sh$|modx-starter/tools/bootstrap/integration\.example\.php$)' "$LISTING"; then
     rm -f "$LISTING"
     die "в архив попали исключённые файлы (проверьте список исключений)"
+fi
+unexpected_starter="$(grep -E '^\./modx-starter/[^/]+/?$' "$LISTING" \
+    | grep -Ev '^\./modx-starter/(\.env\.example|\.htaccess|tools)/?$' || true)"
+unexpected_tools="$(grep -E '^\./modx-starter/tools/[^/]+/?$' "$LISTING" \
+    | grep -Ev '^\./modx-starter/tools/(bootstrap|lib\.sh|deploy-prod\.php|site-bootstrap\.php|patch-htaccess\.php|verify\.php|verify\.sh|verify-manifest\.php|verify-php-lint\.php)/?$' || true)"
+if [ -n "$unexpected_starter$unexpected_tools" ]; then
+    printf '%s\n%s\n' "$unexpected_starter" "$unexpected_tools" | sed '/^$/d' >&2
+    rm -f "$LISTING"
+    die "в архиве есть лишние файлы modx-starter/ (разрешены только прод-инструменты)"
 fi
 rm -f "$LISTING"
 
@@ -449,13 +537,17 @@ cat > "$OUT_DIR/README.txt" <<EOF
        mysql -u <user> -p <db> < /путь/к/пакету/db/${DUMP_BASENAME}
      Префикс таблиц: ${MODX_TABLE_PREFIX:-не указан}.
   3. До запуска скрипта вручную пропишите доступы к БД в
-     core/config/${MODX_CONFIG_KEY}.inc.php (см. modx-starter/docs/deploy.md §4.3).
+     core/config/${MODX_CONFIG_KEY}.inc.php:
+       \$database_server, \$dbase, \$database_user, \$database_password, \$database_dsn
+     (\$table_prefix должен совпадать с дампом).
   4. Из корня сайта выполните:
        php modx-starter/tools/deploy-prod.php --domain=<ваш-домен> --clean
      (для неинтерактивного запуска добавьте --yes; опции --db-* не нужны).
+     Домен — без схемы и слэша; для кириллических доменов/IDN (зона .рф и т.п.)
+     указывайте только Punycode (xn--...), не кириллицей.
   5. После запуска: SMTP настроить в System Settings, пароль admin сменить в менеджере,
      проверить сайт: VERIFY_SKIP_GIT=1 ./modx-starter/tools/verify.sh.
-     Дальше — по modx-starter/docs/deploy.md §4–§5.
+     Локальные инструкции по деплою — modx-starter/docs/deploy.md §4–§5 (в архив docs не входят).
   Удалите пакет/дамп с сервера после импорта и проверки (в нём секреты).
 EOF
 

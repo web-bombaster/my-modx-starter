@@ -39,6 +39,40 @@ cp modx-starter/.env.example .env
 
 `doctor.sh` проверяет команды, доступ `dl` к Docker, ключи `.env`, пакеты, диск и порты. Пайплайн установки: fetch → install → extras → static → bootstrap → post-install.
 
+### Что делает `./start-local.sh` подробно
+
+Корневой `start-local.sh` — тонкая обёртка: он проверяет наличие `modx-starter/start-local.sh` и запускает его через `exec bash ... "$@"` (аргументы не разбираются). Вся логика — в `modx-starter/start-local.sh`:
+
+1. **Определяет корни проекта**: `ROOT` — папка проекта (родитель `modx-starter/`), `STARTER_REL=modx-starter`; имя проекта и `PROJECT_HOST` (для локального домена вида `<папка>.localhost`).
+2. **Проверяет команды** `dl`, `docker`, `git` в `PATH` — без них завершается ошибкой.
+3. **Готовит `.env`** (`ensure_env`):
+   - если `.env` нет — копирует `modx-starter/.env.example`;
+   - если `HTTP_HOST` пустой — прописывает `HTTP_HOST=<проект>.localhost` (существующее значение не меняется);
+   - если нет `PHP_VERSION` — дописывает `PHP_VERSION=8.2-apache`.
+4. **Загружает `.env`** в переменные окружения.
+5. **Проверяет MODX** (`prepare_modx`):
+   - нет `core/` — скачивает дистрибутив и `setup/` через `modx-starter/tools/fetch-modx.sh` и запоминает, что MODX устанавливался в этом запуске;
+   - `core/` есть, но нет `core/config/<MODX_CONFIG_KEY>.inc.php` — доставляет только runtime `setup/` (`fetch-modx.sh --setup`) для установки в существующее ядро;
+   - и `core/`, и конфиг уже есть — пишет `MODX already installed` и ничего не качает.
+6. **Запускает контейнеры** командой `dl up` (PHP/Apache, MySQL и локальный прокси для `HTTP_HOST` из `.env`).
+7. **Выполняет первичную инициализацию внутри PHP-контейнера**: `dl exec "bash modx-starter/tools/first-run.sh"`. `first-run.sh`:
+   - создаёт `.htaccess` из `ht.access` и `core/.htaccess` из `core/ht.access`, если их нет;
+   - создаёт и открывает на запись каталоги `core/cache`, `core/cache/<CONFIG_KEY>/setup/`, `core/config`, `core/export`, `core/import`, `core/packages`, `assets/components`;
+   - ждёт готовности MySQL (до 60 секунд);
+   - если конфига MODX нет — доставляет `setup/` при необходимости, генерирует `setup/config.xml` и запускает `php setup/index.php --installmode=new --config=setup/config.xml`, затем проверяет `core/config/<key>.inc.php` и файлы manager/connectors; если конфиг уже есть — установку MODX пропускает;
+   - применяет локальные SEO-редиректы через `patch-htaccess.php` (в `APP_ENV=local` — только `/index.php` и `/index.html` → 301);
+   - удаляет временный runtime `setup/`;
+   - устанавливает extras из `modx-starter/packages/*.transport.zip` через `install-extras.php` (уже установленные пропускаются);
+   - импортирует static elements из `assets/static/elements/` в БД: `modx-sync-static-elements.php --no-delete --clear-cache`;
+   - запускает `site-bootstrap.php` (настройки сайта, медиа-источники, Fenom, типы контента, ресурсы, TV и проектные данные из `bootstrap/integration.php`);
+   - запускает `post-install.php` и очищает кэш.
+8. **Проверяет установку** — наличие `core/config/<MODX_CONFIG_KEY>.inc.php`.
+9. **Отвязывает Git от стартера** (`detach_starter_git`): если проекта ещё нет `.git` — создаёт новый репозиторий, маркер `.detached-from-starter` и первый коммит; если репозиторий является клоном стартера — переинициализирует его без remote; если `.detached-from-starter` уже есть — ничего не делает. Режим задаёт `DETACH_STARTER_GIT` (`auto` | `1` | `0`).
+10. **Коммитит раскладку MODX** (`commit_layout`) — только если MODX устанавливался в этом запуске и проект не отвязан от Git этим же запуском: добавляет `core/`, каталоги manager/connectors и корневые `index.php`, `config.core.php`, `ht.access` (коммит `chore: add MODX <версия> distribution`). `setup/` не коммитится.
+11. **Печатает сводку**: адреса сайта (`https://<HTTP_HOST>/` и `http://<HTTP_HOST>/`), менеджер `/<MODX_MANAGER_DIR>/`, логин/пароль из `ADMIN_USER`/`ADMIN_PASSWORD`, версию MODX и подсказки (`dl down` — остановить, `dl bash` — зайти в контейнер, дальнейшие шаги).
+
+**Повторный запуск** `./start-local.sh` на уже установленном проекте ничего не переустанавливает и не удаляет БД, но заново выполняет шаги `first-run.sh`: синхронизирует static elements из `assets/static/elements/` в БД (с `--no-delete`), применяет bootstrap и post-install. Поэтому шаблоны/чанки/плагины в БД могут быть перезаписаны текущими файлами из `assets/static/elements/`, а настройки — значениями из bootstrap. Скрипт не собирает вёрстку из `verstka/` и не выполняет прод-деплой — для этого есть `verstka/vite` и `prepare-deploy.sh`/`deploy-prod.php`.
+
 ## 4. Адреса и вход
 
 - сайт: адрес печатает `start-local.sh`;
@@ -83,7 +117,7 @@ cp modx-starter/.env.example .env
 
 `db-restore.sh` перезаписывает таблицы и спрашивает подтверждение; для неинтерактивного запуска — `--force`.
 
-Деплой — `modx-starter/docs/deploy.md` (ручной перенос архивом): локально `./modx-starter/tools/prepare-deploy.sh` готовит дамп и пакет, на сервере — `php modx-starter/tools/deploy-prod.php --domain=<домен>` (см. §2, §4–5).
+Деплой — `modx-starter/docs/deploy.md` (ручной перенос архивом): локально `./modx-starter/tools/prepare-deploy.sh` готовит дамп и пакет, на сервере — `php modx-starter/tools/deploy-prod.php --domain=<домен>` (см. §2, §4–5). Для кириллических доменов/IDN (зона `.рф` и т.п.) домен указывается только в Punycode (`xn--...`).
 
 ## 9. Ошибки
 
