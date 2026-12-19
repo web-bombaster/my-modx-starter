@@ -84,13 +84,13 @@
 4. `site-bootstrap.php` — применение настроек и проектных данных из `bootstrap/*.php`;
 5. `build-og-images.php` — только с `--with-og` (если скрипт есть в проекте и менялись обложки новостей/проектов);
 6. `verify.sh` — локальная проверка должна завершиться `PASSED`;
-7. `db-dump.sh` — свежий дамп в `dumps/modx-YYYYMMDD-HHMMSS.sql`; проверяет, что файл не пустой, содержит `CREATE TABLE` и префикс таблиц из `.env`/конфига;
+7. `db-dump.sh` — свежий дамп: при сборке пакета он создаётся сразу в `db/modx-YYYYMMDD-HHMMSS.sql` пакета (копия в `dumps/` проекта не создаётся), с `--no-package` — в `dumps/` проекта; проверяет, что файл не пустой, содержит `CREATE TABLE` и префикс таблиц из `.env`/конфига;
 8. собирает пакет для переноса **вне корня проекта** (по умолчанию `../<проект>-deploy-YYYYMMDD-HHMMSS/`, можно `--out-dir=DIR`):
    - `site.tar.gz` — архив файлов сайта: только необходимое для работы прода (без `.env`, `.env.*`, `dumps/`, `.git/`, `.gitignore`, `.gitattributes`, `.cursor/`, `.idea/`, `.vscode/`, `.detached-from-starter`, `.cache/`, `.docker/`, `verstka/`, `setup/`, `node_modules/`, `AGENTS.md`, `README.md`, `start-local.sh`, `*.log`, `core/cache/`, `core/xpdo/cache/`, `assets/components/phpthumbof/cache/`, `assets/image-cache/`, `assets/cache_image/`, а также локальных файлов `modx-starter/`: `docs/`, `packages/`, `start-local.sh` и локальных инструментов — в `modx-starter/` остаются только `.env.example`, `.htaccess`, `tools/bootstrap/`, `lib.sh`, `deploy-prod.php`, `site-bootstrap.php`, `patch-htaccess.php`, `verify.php`, `verify.sh`, `verify-manifest.php`, `verify-php-lint.php`);
-   - `db/modx-YYYYMMDD-HHMMSS.sql` — копия дампа;
+   - `db/modx-YYYYMMDD-HHMMSS.sql` — свежий дамп БД (создаётся сразу в пакете, не в `dumps/`);
    - `SHA256SUMS` — контрольные суммы;
    - `README.txt` — состав и команда запуска на сервере.
-   Состав архива проверяется: обязательные файлы (`index.php`, `config.core.php`, `ht.access`, конфиг MODX, `.env.example`, `.htaccess`, `deploy-prod.php`, `site-bootstrap.php`, `patch-htaccess.php`, `verify.php`, `bootstrap/roots.php`) на месте, исключённые и лишние файлы `modx-starter/` не попали. Локальный `dumps/` не очищается.
+   Состав архива проверяется: обязательные файлы (`index.php`, `config.core.php`, `ht.access`, конфиг MODX, `.env.example`, `.htaccess`, `deploy-prod.php`, `site-bootstrap.php`, `patch-htaccess.php`, `verify.php`, `bootstrap/roots.php`) на месте, исключённые и лишние файлы `modx-starter/` не попали. Локальный `dumps/` при сборке пакета не изменяется (дамп сразу пишется в пакет).
 
 Опции (`--help`): `--dry-run`, `--yes`/`-y` (без подтверждений), `--with-og`, `--skip-sync`, `--skip-bootstrap`, `--skip-verify`, `--no-package` (только подготовка и дамп), `--allow-placeholders`, `--out-dir=DIR`.
 

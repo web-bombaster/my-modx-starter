@@ -39,7 +39,7 @@ usage() {
   4. site-bootstrap.php (если не --skip-bootstrap);
   5. build-og-images.php (только с --with-og, если скрипт есть в проекте);
   6. verify.sh (если не --skip-verify);
-  7. db-dump.sh — свежий дамп в dumps/;
+  7. db-dump.sh — свежий дамп (при сборке пакета сразу в db/ пакета; с --no-package — в dumps/);
   8. пакет вне корня проекта: site.tar.gz (только прод-файлы), db/<дамп>,
      SHA256SUMS, README.txt (если не --no-package).
 
@@ -50,7 +50,7 @@ usage() {
   --skip-sync            Не запускать sync-static.sh import
   --skip-bootstrap       Не запускать site-bootstrap.php
   --skip-verify          Не запускать verify.sh
-  --no-package           Не собирать архив/пакет (только подготовка и дамп)
+  --no-package           Не собирать архив/пакет (только подготовка и дамп в dumps/)
   --allow-placeholders   Продолжить, даже если найдены контентные заглушки
   --out-dir=DIR          Каталог пакета (по умолчанию ../<проект>-deploy-<дата>)
   -h, --help             Показать эту справку
@@ -264,7 +264,11 @@ fi
 if [ "$SKIP_VERIFY" != "1" ]; then
     PLAN_LINES+=("verify.sh")
 fi
-PLAN_LINES+=("db-dump.sh")
+if [ "$NO_PACKAGE" = "1" ]; then
+    PLAN_LINES+=("db-dump.sh (в dumps/)")
+else
+    PLAN_LINES+=("db-dump.sh (в ${OUT_DIR}/db)")
+fi
 if [ "$NO_PACKAGE" != "1" ]; then
     PLAN_LINES+=("сборка пакета: $OUT_DIR (site.tar.gz, db/<дамп>, SHA256SUMS, README.txt)")
 else
@@ -354,20 +358,38 @@ if [ "$SKIP_VERIFY" != "1" ]; then
 fi
 
 # ---------- Дамп БД ----------
+# При сборке пакета дамп создаётся сразу в <пакет>/db/ и не дублируется в dumps/ проекта.
+# С --no-package дамп остаётся в dumps/ проекта.
 
-DUMP_REL=""
-dump_output="$(bash "$STARTER_TOOLS/db-dump.sh" 2>&1)" || {
+if [ "$NO_PACKAGE" = "1" ]; then
+    DUMP_DIR="$ROOT/dumps"
+    DUMP_DIR_REL="dumps"
+else
+    if [ -e "$OUT_DIR" ]; then
+        die "каталог пакета уже существует: $OUT_DIR"
+    fi
+    if ! mkdir -p "$OUT_DIR/db"; then
+        die "не удалось создать каталог пакета: $OUT_DIR"
+    fi
+    DUMP_DIR="$OUT_DIR/db"
+    DUMP_DIR_REL="$OUT_DIR/db"
+fi
+
+DUMP_CMD=(bash "$STARTER_TOOLS/db-dump.sh" --out-dir="$DUMP_DIR")
+dump_output="$("${DUMP_CMD[@]}" 2>&1)" || {
     printf '%s\n' "$dump_output" >&2
     die "db-dump.sh завершился с ошибкой"
 }
 printf '%s\n' "$dump_output"
-DUMP_REL="$(printf '%s\n' "$dump_output" | grep -oE 'dumps/modx-[0-9]{8}-[0-9]{6}\.sql' | tail -n1 || true)"
-if [ -z "$DUMP_REL" ]; then
-    DUMP_REL="$(ls -t dumps/modx-*.sql 2>/dev/null | head -n1 || true)"
+DUMP_BASENAME="$(printf '%s\n' "$dump_output" | grep -oE 'modx-[0-9]{8}-[0-9]{6}\.sql' | tail -n1 || true)"
+if [ -z "$DUMP_BASENAME" ]; then
+    DUMP_BASENAME="$(ls -t "$DUMP_DIR"/modx-*.sql 2>/dev/null | head -n1 || true)"
 fi
-[ -n "$DUMP_REL" ] && [ -s "$ROOT/$DUMP_REL" ] || die "не найден непустой дамп БД в dumps/"
-DUMP_ABS="$ROOT/$DUMP_REL"
-DUMP_BASENAME="$(basename "$DUMP_ABS")"
+[ -n "$DUMP_BASENAME" ] || die "не найден дамп БД в ${DUMP_DIR_REL}"
+DUMP_BASENAME="$(basename "$DUMP_BASENAME")"
+DUMP_ABS="$DUMP_DIR/$DUMP_BASENAME"
+[ -s "$DUMP_ABS" ] || die "не найден непустой дамп БД в ${DUMP_DIR_REL}"
+DUMP_REL="${DUMP_ABS#"$ROOT"/}"
 
 if ! grep -q 'CREATE TABLE' "$DUMP_ABS"; then
     die "дамп ${DUMP_REL} не похож на SQL-дамп (нет CREATE TABLE)"
@@ -381,17 +403,9 @@ log "дамп БД: ${DUMP_REL} ($(du -h "$DUMP_ABS" | cut -f1))"
 
 if [ "$NO_PACKAGE" = "1" ]; then
     log "сборка пакета пропущена (--no-package)"
-    log "готово: дамп ${DUMP_REL}; локальная БД не изменялась, dumps/ не очищался"
+    log "готово: дамп ${DUMP_REL}; локальная БД не изменялась"
     exit 0
 fi
-
-if [ -e "$OUT_DIR" ]; then
-    die "каталог пакета уже существует: $OUT_DIR"
-fi
-if ! mkdir -p "$OUT_DIR/db"; then
-    die "не удалось создать каталог пакета: $OUT_DIR"
-fi
-cp -p "$DUMP_ABS" "$OUT_DIR/db/$DUMP_BASENAME"
 
 ARCHIVE="$OUT_DIR/site.tar.gz"
 log "сборка архива: $ARCHIVE"

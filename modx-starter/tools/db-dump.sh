@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Dump the project database to dumps/modx-YYYYMMDD-HHMMSS.sql.
+# Dump the project database to dumps/modx-YYYYMMDD-HHMMSS.sql (or --out-dir=DIR).
 # Runs mysqldump inside the Deploy Local MySQL container.
+# Usage: ./modx-starter/tools/db-dump.sh [--out-dir=DIR]
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -12,6 +13,22 @@ cd "$ROOT"
 
 log() { printf '[db-dump] %s\n' "$*"; }
 die() { printf '[db-dump] ERROR: %s\n' "$*" >&2; exit 1; }
+
+OUT_DIR="dumps"
+for arg in "$@"; do
+    case "$arg" in
+        --out-dir=*) OUT_DIR="${arg#*=}" ;;
+        --out-dir) die "используйте --out-dir=DIR" ;;
+        -h|--help)
+            printf 'Использование: %s [--out-dir=DIR]\n' "$0"
+            printf '  --out-dir=DIR   Каталог для дампа (по умолчанию dumps/)\n'
+            exit 0
+            ;;
+        *) die "неизвестный аргумент: ${arg}" ;;
+    esac
+done
+
+[ -n "$OUT_DIR" ] || die "--out-dir не должен быть пустым"
 
 command -v docker >/dev/null 2>&1 || die "docker not found in PATH"
 
@@ -25,8 +42,9 @@ starter_load_env || die ".env not found; run ./start-local.sh first"
 CONTAINER="$(starter_db_container)"
 [ -n "$CONTAINER" ] || die "MySQL container is not running; start the project with ./start-local.sh"
 
-mkdir -p dumps
-DUMP="dumps/modx-$(date +%Y%m%d-%H%M%S).sql"
+OUT_DIR="${OUT_DIR%/}"
+mkdir -p "$OUT_DIR"
+DUMP="${OUT_DIR}/modx-$(date +%Y%m%d-%H%M%S).sql"
 PARTIAL="${DUMP}.partial"
 trap 'rm -f "$PARTIAL"' EXIT
 
