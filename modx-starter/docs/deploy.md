@@ -53,7 +53,7 @@
 
 - PHP 8.2 с расширениями: `pdo_mysql`, `mbstring`, `intl` (нужен для punycode/кириллических доменов в email), `gd` с WebP **или** `imagick` с WebP, `curl`, `openssl`, `fileinfo`, `xml`.
 - PHP CLI на сервере (`php` в PATH) — для `deploy-prod.php`, `site-bootstrap.php`, `verify.php`.
-- MySQL 8.0 (кодировка `utf8mb4`).
+- MySQL 8.0 (или MySQL 5.7+ / MariaDB 10.x), кодировка `utf8mb4`.
 - Apache с `mod_rewrite` и `AllowOverride All` (`.htaccess` должен работать); `mod_headers` желателен (без него security headers для статики не отдаются, но динамические страницы получают их от плагина `site_security_headers`).
 - Права на запись: `core/cache/`, `assets/resourcefiles/`, `assets/components/phpthumbof/cache/`, при необходимости `assets/image-cache/`.
 - PHP-лимиты под `upload_maxsize` (25 МБ): `upload_max_filesize >= 25M`, `post_max_size >= 25M`; разумные `memory_limit`, `max_execution_time`.
@@ -155,7 +155,7 @@ tar -xzf site.tar.gz
 
 ### 4.2. База данных и импорт дампа
 
-`db-dump.sh` делает дамп одной БД без `CREATE DATABASE`/`USE`. Создайте БД и пользователя (MySQL 8, `utf8mb4`) и импортируйте дамп из пакета (`db/modx-YYYYMMDD-HHMMSS.sql`) или из `dumps/`:
+`db-dump.sh` делает дамп одной БД без `CREATE DATABASE`/`USE` и нормализует collation MySQL 8.0 (`utf8mb4_0900_ai_ci` → `utf8mb4_unicode_ci`, `utf8mb3` → `utf8`), поэтому дамп подходит для MySQL 8, MySQL 5.7 и MariaDB 10.x. Создайте БД и пользователя (кодировка `utf8mb4`, collation `utf8mb4_unicode_ci`) и импортируйте дамп из пакета (`db/modx-YYYYMMDD-HHMMSS.sql`) или из `dumps/`:
 
 ```bash
 mysql -u <user> -p -e "CREATE DATABASE <db> CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
@@ -165,6 +165,8 @@ mysql -u <user> -p <db> < dumps/modx-YYYYMMDD-HHMMSS.sql
 ```
 
 Проверьте, что префикс таблиц в дампе совпадает с `$table_prefix` в конфиге MODX (и `MODX_TABLE_PREFIX` в `.env`). Если на проде используется Deploy Local/Docker, можно `./modx-starter/tools/db-restore.sh --force /путь/к/dumps/modx-YYYYMMDD-HHMMSS.sql`.
+
+Если импорт более старого дампа падает с `#1273 Unknown collation: 'utf8mb4_0900_ai_ci'`, значит на хостинге MariaDB или MySQL < 8.0: замените collation в файле (`sed -i 's/utf8mb4_0900_ai_ci/utf8mb4_unicode_ci/g; s/utf8mb3_general_ci/utf8_general_ci/g; s/CHARACTER SET utf8mb3/CHARACTER SET utf8/g' modx-YYYYMMDD-HHMMSS.sql`) и импортируйте снова.
 
 `site_url` и `http_host` из локального дампа (локальный домен вида `<проект>.localhost`) перезапишет `deploy-prod.php` через `site-bootstrap.php` — отдельно править их в SQL не нужно (вручную — см. §4.6).
 

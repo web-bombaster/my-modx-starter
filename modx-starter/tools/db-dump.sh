@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Dump the project database to dumps/modx-YYYYMMDD-HHMMSS.sql (or --out-dir=DIR).
 # Runs mysqldump inside the Deploy Local MySQL container.
+# Normalizes MySQL 8.0-only collations (utf8mb4_0900_ai_ci -> utf8mb4_unicode_ci,
+# utf8mb3 -> utf8) so the dump imports on MariaDB / MySQL 5.7 hosts too.
 # Usage: ./modx-starter/tools/db-dump.sh [--out-dir=DIR]
 set -euo pipefail
 
@@ -46,7 +48,7 @@ OUT_DIR="${OUT_DIR%/}"
 mkdir -p "$OUT_DIR"
 DUMP="${OUT_DIR}/modx-$(date +%Y%m%d-%H%M%S).sql"
 PARTIAL="${DUMP}.partial"
-trap 'rm -f "$PARTIAL"' EXIT
+trap 'rm -f "$PARTIAL" "${PARTIAL}.norm"' EXIT
 
 log "dumping ${MYSQL_DATABASE} to ${DUMP}"
 if ! docker exec "$CONTAINER" sh -c \
@@ -55,6 +57,18 @@ if ! docker exec "$CONTAINER" sh -c \
         --routines --triggers --default-character-set=utf8mb4 "$MYSQL_DATABASE"' >"$PARTIAL"; then
     die "mysqldump failed"
 fi
+
+# MySQL 8.0 пишет COLLATE=utf8mb4_0900_ai_ci, которого нет в MariaDB и MySQL 5.7.
+# Меняем только имена collation в DDL на utf8mb4_unicode_ci (как при создании БД),
+# чтобы один и тот же дамп импортировался и в MySQL 8, и на shared-хостингах.
+if ! sed -E \
+    -e 's/utf8mb4_0900_ai_ci/utf8mb4_unicode_ci/g' \
+    -e 's/utf8mb3_general_ci/utf8_general_ci/g' \
+    -e 's/CHARACTER SET utf8mb3/CHARACTER SET utf8/g' \
+    "$PARTIAL" >"${PARTIAL}.norm"; then
+    die "failed to normalize dump collations"
+fi
+mv "${PARTIAL}.norm" "$PARTIAL"
 
 [ -s "$PARTIAL" ] || die "dump is empty"
 mv "$PARTIAL" "$DUMP"
